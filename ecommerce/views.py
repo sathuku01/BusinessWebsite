@@ -13,6 +13,8 @@ from django.db import transaction, IntegrityError
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.views import redirect_to_login
+from django.core.cache import cache
+from django.http import HttpResponse
 from decimal import Decimal
 
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile
@@ -76,6 +78,36 @@ def get_safe_redirect_url(request, fallback='dashboard'):
     ):
         return redirect_to
     return fallback
+
+
+def rate_limit(key_prefix, max_requests=10, window=300):
+    """
+    Simple rate limiter using Django cache.
+    :param key_prefix: Prefix for cache key (e.g., 'login', 'register')
+    :param max_requests: Maximum requests allowed in window
+    :param window: Time window in seconds (default 5 minutes)
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapped(request, *args, **kwargs):
+            if request.method != 'POST':
+                return view_func(request, *args, **kwargs)
+            
+            # Use IP address as identifier
+            ip = request.META.get('REMOTE_ADDR', 'unknown')
+            cache_key = f"ratelimit:{key_prefix}:{ip}"
+            
+            current = cache.get(cache_key, 0)
+            if current >= max_requests:
+                return HttpResponse(
+                    "Too many requests. Please try again later.",
+                    status=429
+                )
+            
+            cache.set(cache_key, current + 1, window)
+            return view_func(request, *args, **kwargs)
+        return wrapped
+    return decorator
 
 
 # -------------------
@@ -184,6 +216,7 @@ def csp_report_view(request):
     return HttpResponse(status=204)
 
 
+@rate_limit('register', max_requests=5, window=300)
 def register_view(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
@@ -207,6 +240,7 @@ def register_view(request):
     return render(request, 'auth/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
+@rate_limit('login', max_requests=10, window=300)
 def login_view(request):
     if request.method == 'POST':
         form = CustomAuthenticationForm(request, data=request.POST)
@@ -700,6 +734,7 @@ def payment_list_view(request):
     })
 
 
+@rate_limit('login', max_requests=10, window=300)
 def custom_login(request):
     if request.method == "POST":
         form = CustomAuthenticationForm(request, data=request.POST)
