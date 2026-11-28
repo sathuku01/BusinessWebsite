@@ -14,26 +14,13 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 
-# Load environment variables first: the Cloudinary SDK reads CLOUDINARY_URL once,
-# at `import cloudinary`, so .env / vercel-pulled .env.local must load before it.
+# Load environment variables first
 load_dotenv()
 load_dotenv(".env.local")  # output of `vercel env pull`; never overrides existing vars
 
 import dj_database_url
-import cloudinary
-
-if not cloudinary.config().api_key:
-    _cld_vars = sorted(name for name in os.environ if name.startswith("CLOUDINARY"))
-    raise ValueError(
-        "Cloudinary credentials not loaded. Set CLOUDINARY_URL="
-        "'cloudinary://API_KEY:API_SECRET@CLOUD_NAME' in the deployment environment. "
-        f"CLOUDINARY_* variables present: {_cld_vars or 'none'}"
-    )
-
-# Without this, cloudinary.utils builds `http://res.cloudinary.com/...` URLs, which both
-# the CSP (img-src allows https only) and the browser's mixed-content rules reject.
-# Neither CLOUDINARY_SECURE nor CLOUDINARY_SETTINGS is honoured by the SDK.
-cloudinary.config(secure=True)
+# Cloudinary config moved to ecommerce.apps.EcommerceConfig.ready()
+# to avoid import-time side effects and fail-fast on missing credentials
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
