@@ -308,6 +308,22 @@ class Order(models.Model):
             ),
         ]
 
+    def save(self, *args, **kwargs):
+        if not self.store_id:
+            # Try to infer store from order items
+            if self.pk:
+                first_item = self.items.select_related('product__store').first()
+                if first_item and first_item.product.store:
+                    self.store = first_item.product.store
+            if not self.store_id:
+                # Fallback to default store
+                default_store, _ = Store.objects.get_or_create(
+                    code='DEFAULT',
+                    defaults={'name': 'Default Store', 'address': 'Auto-assigned'}
+                )
+                self.store = default_store
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"Order {self.id} by {self.customer.user.username}"
 
