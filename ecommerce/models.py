@@ -261,29 +261,36 @@ class OrderItem(models.Model):
             raise ValidationError(f"Only {available_stock} items left in stock.")
 
     def save(self, *args, **kwargs):
-        # Run validation first
-        if self.pk:
-            # If updating, restore old quantity before checking
-            old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-            available_stock = self.product.stock + old_quantity
-        else:
-            available_stock = self.product.stock
+        # Run validation and stock update atomically with row locking
+        from django.db import transaction
 
-        if self.quantity > available_stock:
-            raise ValidationError(f"Only {available_stock} items left in stock.")
+        with transaction.atomic():
+            # Lock the product row for update
+            product = Product.objects.select_for_update().get(pk=self.product.pk)
 
-        super().save(*args, **kwargs)
+            # Run validation
+            if self.pk:
+                # If updating, restore old quantity before checking
+                old_quantity = OrderItem.objects.get(pk=self.pk).quantity
+                available_stock = product.stock + old_quantity
+            else:
+                available_stock = product.stock
 
-        # Subtract new quantity safely
-        if self.pk:
-            # If updating, restore old quantity before subtracting
-            old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-            self.product.stock += old_quantity
+            if self.quantity > available_stock:
+                raise ValidationError(f"Only {available_stock} items left in stock.")
 
-        self.product.stock -= self.quantity
-        if self.product.stock < 0:
-            self.product.stock = 0  # safeguard
-        self.product.save()
+            super().save(*args, **kwargs)
+
+            # Subtract new quantity safely
+            if self.pk:
+                # If updating, restore old quantity before subtracting
+                old_quantity = OrderItem.objects.get(pk=self.pk).quantity
+                product.stock += old_quantity
+
+            product.stock -= self.quantity
+            if product.stock < 0:
+                product.stock = 0  # safeguard
+            product.save()
 
     def delete(self, *args, **kwargs):
         #  Restore stock when item is removed
