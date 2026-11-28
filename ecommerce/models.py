@@ -149,6 +149,15 @@ class StaffProfile(models.Model):
     def is_admin(self):
         return self.role == 'admin'
 
+    def clean(self):
+        if self.role == 'manager' and not self.store_id:
+            from django.core.exceptions import ValidationError
+            raise ValidationError("Managers must be assigned to a store.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
