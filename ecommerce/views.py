@@ -630,12 +630,7 @@ def change_password_view(request):
 @require_POST
 @rate_limit('add_to_cart', max_requests=30, window=60)
 def add_to_cart_view(request, product_id):
-    product = get_object_or_404(Product, pk=product_id)
-    if product.stock <= 0:
-        messages.error(request, f"{product.name} is out of stock.")
-        return redirect('product_detail', pk=product.id)
-
-    # Validate quantity
+    # Validate quantity first
     quantity_str = request.POST.get('quantity', '1')
     try:
         quantity = int(quantity_str)
@@ -645,17 +640,24 @@ def add_to_cart_view(request, product_id):
     if quantity <= 0:
         return HttpResponseBadRequest("Quantity must be greater than zero.")
 
-    # Check stock availability
-    if quantity > product.stock:
-        return HttpResponseBadRequest(f"Insufficient stock. Only {product.stock} available.")
+    with transaction.atomic():
+        # Lock the product row for stock check
+        product = Product.objects.select_for_update().get(pk=product_id)
+        
+        if product.stock <= 0:
+            return HttpResponseBadRequest(f"{product.name} is out of stock.")
 
-    cart = get_cart_for_request(request)
-    try:
-        add_item_to_cart(cart, product, quantity)
-    except ValidationError as e:
-        return HttpResponseBadRequest(str(e))
+        # Check stock availability inside transaction
+        if quantity > product.stock:
+            return HttpResponseBadRequest(f"Insufficient stock. Only {product.stock} available.")
 
-    # Check for AJAX request
+        cart = get_cart_for_request(request)
+        try:
+            add_item_to_cart(cart, product, quantity)
+        except ValidationError as e:
+            return HttpResponseBadRequest(str(e))
+
+    # Check for AJAX request (outside transaction)
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         cart = get_cart_for_request(request)
         return JsonResponse({
