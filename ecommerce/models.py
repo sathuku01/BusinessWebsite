@@ -211,6 +211,16 @@ class Product(models.Model):
             models.Index(fields=['store', '-id']),             # recent products
         ]
 
+    def save(self, *args, **kwargs):
+        if not self.store_id:
+            # Assign default store if none provided
+            default_store, _ = Store.objects.get_or_create(
+                code='DEFAULT',
+                defaults={'name': 'Default Store', 'address': 'Auto-assigned'}
+            )
+            self.store = default_store
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.name
 
