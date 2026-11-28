@@ -381,6 +381,14 @@ class OrderItem(models.Model):
     quantity = models.PositiveIntegerField()
     price = models.DecimalField(max_digits=14, decimal_places=2)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['order', 'product'],
+                name='unique_order_product'
+            ),
+        ]
+
     def __str__(self):
         return f"{self.quantity} x {self.product.name} in Order {self.order.id}"
 
