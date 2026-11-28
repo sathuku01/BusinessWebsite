@@ -42,6 +42,8 @@ class CustomUserCreationForm(UserCreationForm):
         user.email = self.cleaned_data["email"]
         user.first_name = self.cleaned_data["first_name"]
         user.last_name = self.cleaned_data["last_name"]
+        # Ensure password is hashed (UserCreationForm handles this in super().save()
+        # but we call with commit=False so we need to ensure it's set)
         if commit:
             user.save()
             customer = user.customer
