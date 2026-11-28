@@ -30,12 +30,37 @@ def destroy_cloudinary_asset(value):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
+    email_verified = models.BooleanField(default=False)
 
     class Meta:
         swappable = 'AUTH_USER_MODEL'
 
     def __str__(self):
         return self.username
+
+
+class EmailVerificationToken(models.Model):
+    """Token for email verification after registration."""
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='email_verification_token'
+    )
+    token = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['token']),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+        return timezone.now() < self.expires_at
+
+    def __str__(self):
+        return f"Email verification for {self.user.username}"
 
 
 class Store(models.Model):

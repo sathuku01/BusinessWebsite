@@ -243,10 +243,42 @@ def register_view(request):
             try:
                 with transaction.atomic():
                     user = form.save()
-                    login(request, user)
-                    merge_guest_cart_into_user_cart(request, user)
-                    messages.success(request, 'Account created successfully! Welcome.')
-                    return redirect(get_safe_redirect_url(request, 'dashboard'))
+                    # Create email verification token
+                    import secrets
+                    from django.utils import timezone
+                    from datetime import timedelta
+                    from .models import EmailVerificationToken
+                    
+                    token = secrets.token_urlsafe(32)
+                    expires_at = timezone.now() + timedelta(hours=24)
+                    EmailVerificationToken.objects.create(
+                        user=user,
+                        token=token,
+                        expires_at=expires_at
+                    )
+                    
+                    # Send verification email (if email backend configured)
+                    from django.core.mail import send_mail
+                    from django.conf import settings
+                    verification_url = request.build_absolute_uri(
+                        reverse('verify_email', kwargs={'token': token})
+                    )
+                    try:
+                        send_mail(
+                            'Verify your BizStore account',
+                            f'Click the link to verify your email: {verification_url}\n\nThis link expires in 24 hours.',
+                            settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
+                            [user.email],
+                            fail_silently=True,
+                        )
+                    except Exception:
+                        pass  # Fail silently if email not configured
+                    
+                    messages.success(
+                        request, 
+                        'Account created successfully! Please check your email to verify your account.'
+                    )
+                    return redirect('login')
             except IntegrityError:
                 form.add_error(None, "A user with these details already exists.")
             except Exception as e:
@@ -259,12 +291,43 @@ def register_view(request):
     return render(request, 'auth/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
+def verify_email(request, token):
+    """Verify user's email address using token."""
+    from .models import EmailVerificationToken
+    from django.utils import timezone
+    
+    try:
+        verification = EmailVerificationToken.objects.select_related('user').get(token=token)
+    except EmailVerificationToken.DoesNotExist:
+        messages.error(request, 'Invalid verification link.')
+        return redirect('login')
+    
+    if not verification.is_valid():
+        messages.error(request, 'Verification link has expired.')
+        verification.delete()
+        return redirect('register')
+    
+    # Mark user as verified
+    user = verification.user
+    user.email_verified = True
+    user.save(update_fields=['email_verified'])
+    
+    # Delete the token
+    verification.delete()
+    
+    messages.success(request, 'Email verified successfully! You can now log in.')
+    return redirect('login')
+
+
 @rate_limit('login', max_requests=10, window=300)
 def login_view(request):
     if request.method == 'POST':
         form = CustomAuthenticationForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
+            if not user.email_verified:
+                messages.error(request, 'Please verify your email address before logging in. Check your inbox for the verification link.')
+                return redirect('login')
             login(request, user)
             merge_guest_cart_into_user_cart(request, user)
             messages.success(request, 'You have been logged in successfully.')

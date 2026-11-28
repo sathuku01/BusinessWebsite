@@ -17,7 +17,7 @@ from .views import (
     consignment_list, add_consignment, add_supplier, add_expense, expense_list, financial_report,
     add_to_cart_view, cart_detail_view, update_cart_item_view, remove_cart_item_view, clear_cart_view, checkout_view,
     staff_list, staff_create, staff_edit, staff_delete,
-    health_check
+    health_check, verify_email
 )
 
 
@@ -40,6 +40,7 @@ urlpatterns = [
     # Authentication endpoints
     path('auth/login/', obtain_auth_token, name='api_token_auth'),   # token login
     path('auth/register/', register_view, name='register'),          # function view
+    path('auth/verify-email/<str:token>/', verify_email, name='verify_email'),
     path('auth/login-page/', custom_login, name='login'),            # custom login with redirect logic
     path('auth/logout/', logout_view, name='logout'),                # logout
     path('auth/profile/', ProfileView.as_view(), name='profile'),    # APIView class
