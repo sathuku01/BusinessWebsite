@@ -621,19 +621,27 @@ class ConsignmentItem(models.Model):
         return self.quantity * self.cost_per_unit
 
 
-EXPENSE_CATEGORIES = [
-    ('transport', 'Transport'),
-    ('salaries', 'Salaries'),
-    ('rent', 'Rent'),
-    ('utilities', 'Utilities'),
-    ('marketing', 'Marketing'),
-    ('supplies', 'Supplies'),
-    ('other', 'Other'),
-]
+class ExpenseCategory(models.Model):
+    """Extensible expense categories - replaces hardcoded EXPENSE_CATEGORIES."""
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = "Expense categories"
+
+    def __str__(self):
+        return self.name
 
 
 class Expense(models.Model):
-    category = models.CharField(max_length=50, choices=EXPENSE_CATEGORIES)
+    category = models.ForeignKey(
+        ExpenseCategory,
+        on_delete=models.PROTECT,
+        related_name='expenses',
+        help_text="Expense category (manageable via admin)"
+    )
     description = models.CharField(max_length=200, blank=True)
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     date = models.DateField()
@@ -648,4 +656,4 @@ class Expense(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_category_display()}: KSh {self.amount}"
+        return f"{self.category.name}: KSh {self.amount}"
