@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.conf import settings
 from decimal import Decimal
 
@@ -627,26 +627,43 @@ def change_password_view(request):
     next_url = request.GET.get('next', 'profile_page')
     return render(request, 'ecommerce/change_password.html', {'form': form, 'next': next_url})
 
+@require_POST
+@rate_limit('add_to_cart', max_requests=30, window=60)
 def add_to_cart_view(request, product_id):
-    if request.method != 'POST':
-        return HttpResponse(status=405)
-
     product = get_object_or_404(Product, pk=product_id)
     if product.stock <= 0:
         messages.error(request, f"{product.name} is out of stock.")
         return redirect('product_detail', pk=product.id)
 
+    # Validate quantity
+    quantity_str = request.POST.get('quantity', '1')
     try:
-        quantity = int(request.POST.get('quantity', 1))
+        quantity = int(quantity_str)
     except (TypeError, ValueError):
-        quantity = 1
+        return HttpResponseBadRequest("Invalid quantity. Must be a positive integer.")
+
+    if quantity <= 0:
+        return HttpResponseBadRequest("Quantity must be greater than zero.")
+
+    # Check stock availability
+    if quantity > product.stock:
+        return HttpResponseBadRequest(f"Insufficient stock. Only {product.stock} available.")
 
     cart = get_cart_for_request(request)
     try:
         add_item_to_cart(cart, product, quantity)
     except ValidationError as e:
-        messages.error(request, str(e))
-        return HttpResponse(status=400)
+        return HttpResponseBadRequest(str(e))
+
+    # Check for AJAX request
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        cart = get_cart_for_request(request)
+        return JsonResponse({
+            'success': True,
+            'message': f"{product.name} added to cart.",
+            'cart_count': cart.items.count()
+        })
+
     messages.success(request, f"{product.name} added to cart.")
     return redirect('cart_detail')
 

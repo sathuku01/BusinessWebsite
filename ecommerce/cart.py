@@ -51,14 +51,16 @@ def add_item_to_cart(cart, product, quantity=1):
     if quantity <= 0:
         raise ValidationError('Quantity must be greater than zero.')
 
-    item, created = CartItem.objects.get_or_create(
-        cart=cart,
-        product=product,
-        defaults={'quantity': quantity},
-    )
-    if not created:
-        item.quantity += quantity
-        item.save(update_fields=['quantity', 'updated_at'])
+    with transaction.atomic():
+        # Lock the cart item row for update to prevent race conditions
+        item, created = CartItem.objects.select_for_update().get_or_create(
+            cart=cart,
+            product=product,
+            defaults={'quantity': quantity},
+        )
+        if not created:
+            item.quantity += quantity
+            item.save(update_fields=['quantity', 'updated_at'])
     return item
 
 
