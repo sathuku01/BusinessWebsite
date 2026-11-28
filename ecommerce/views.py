@@ -582,25 +582,38 @@ def admin_dashboard(request):
         order_status_breakdown = list(Order.objects.filter(store=store).values('status').annotate(count=Count('status')))
 
     today = date.today()
+    # Get revenue trend in a single query using TruncMonth
+    from django.db.models.functions import TruncMonth
+    
+    if is_admin:
+        payments_qs = Payment.objects.all()
+    else:
+        store = request.user.staff_profile.store
+        payments_qs = Payment.objects.filter(order__store=store)
+    
+    # Get 6 months of data in one query
+    six_months_ago = today - relativedelta(months=6)
+    revenue_data = payments_qs.filter(
+        payment_date__gte=six_months_ago
+    ).annotate(
+        month=TruncMonth('payment_date')
+    ).values('month').annotate(
+        total=Sum('amount'),
+        count=Count('id')
+    ).order_by('month')
+    
+    # Build complete 6-month trend (fill missing months with zeros)
     revenue_trend = []
+    revenue_dict = {item['month']: item for item in revenue_data}
+    
     for i in range(5, -1, -1):
         month_date = today - relativedelta(months=i)
-        if is_admin:
-            result = Payment.objects.filter(
-                payment_date__year=month_date.year,
-                payment_date__month=month_date.month
-            ).aggregate(total=Sum('amount'), count=Count('id'))
-        else:
-            store = request.user.staff_profile.store
-            result = Payment.objects.filter(
-                payment_date__year=month_date.year,
-                payment_date__month=month_date.month,
-                order__store=store
-            ).aggregate(total=Sum('amount'), count=Count('id'))
+        month_start = month_date.replace(day=1)
+        data = revenue_dict.get(month_start)
         revenue_trend.append({
             'month': month_date.strftime('%b %Y'),
-            'total': result['total'] or 0,
-            'count': result['count'] or 0,
+            'total': float(data['total']) if data and data['total'] else 0,
+            'count': data['count'] if data else 0,
         })
 
     status_choices = [
