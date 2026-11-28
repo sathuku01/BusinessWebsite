@@ -322,6 +322,7 @@ class OrderItem(models.Model):
     def save(self, *args, **kwargs):
         # Run validation and stock update atomically with row locking
         from django.db import transaction
+        from django.db.models import F
 
         with transaction.atomic():
             # Lock the product row for update
@@ -340,22 +341,24 @@ class OrderItem(models.Model):
 
             super().save(*args, **kwargs)
 
-            # Subtract new quantity safely
+            # Subtract new quantity safely using F() expression to avoid race conditions
             if self.pk:
                 # If updating, restore old quantity before subtracting
                 old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-                product.stock += old_quantity
+                Product.objects.filter(pk=product.pk).update(stock=F('stock') + old_quantity)
 
-            product.stock -= self.quantity
-            if product.stock < 0:
-                product.stock = 0  # safeguard
-            product.save()
+            Product.objects.filter(pk=product.pk).update(stock=F('stock') - self.quantity)
+            # Refresh product instance if needed later
+            product.refresh_from_db()
 
     def delete(self, *args, **kwargs):
-        #  Restore stock when item is removed
-        self.product.stock += self.quantity
-        self.product.save()
-        super().delete(*args, **kwargs)
+        # Restore stock when item is removed atomically
+        from django.db import transaction
+        from django.db.models import F
+
+        with transaction.atomic():
+            Product.objects.filter(pk=self.product.pk).update(stock=F('stock') + self.quantity)
+            super().delete(*args, **kwargs)
 
 
 class Payment(models.Model):
