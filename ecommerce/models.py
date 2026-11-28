@@ -331,14 +331,18 @@ class Payment(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()  # run validation before saving
-        super().save(*args, **kwargs)
+        # Determine status for this payment based on order totals
         total_paid = sum(p.amount for p in self.order.payments.all())
+        # Include this payment if it's new (not yet in DB)
+        if not self.pk:
+            total_paid += self.amount
+        
         if total_paid >= self.order.get_total_amount():
-            # fully paid -> mark all as completed
-            self.order.payments.update(status='completed')
+            self.status = 'completed'
         else:
-            # still balance -> mark all as pending
-            self.order.payments.update(status='pending')
+            self.status = 'pending'
+        
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.amount} via {self.payment_method} for Order {self.order.id}"
