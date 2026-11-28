@@ -1274,7 +1274,7 @@ def add_consignment(request):
     store = None if is_admin else user.staff_profile.store
     
     if request.method == 'POST':
-        form = ConsignmentForm(request.POST)
+        form = ConsignmentForm(request.POST, user=user)
         if form.is_valid():
             consignment = form.save(commit=False)
             if not is_admin:
@@ -1283,7 +1283,7 @@ def add_consignment(request):
             messages.success(request, f"Consignment {consignment.reference_number} created.")
             return redirect('consignment_list')
     else:
-        form = ConsignmentForm()
+        form = ConsignmentForm(user=user)
     
     return render(request, 'ecommerce/consignment_form.html', {'form': form, 'is_admin': is_admin})
 
@@ -1309,7 +1309,7 @@ def add_expense(request):
     store = None if is_admin else user.staff_profile.store
     
     if request.method == 'POST':
-        form = ExpenseForm(request.POST)
+        form = ExpenseForm(request.POST, user=user)
         if form.is_valid():
             expense = form.save(commit=False)
             expense.recorded_by = request.user
@@ -1319,7 +1319,7 @@ def add_expense(request):
             messages.success(request, f"Expense recorded: {expense.get_category_display()}")
             return redirect('expense_list')
     else:
-        form = ExpenseForm()
+        form = ExpenseForm(user=user)
     
     return render(request, 'ecommerce/expense_form.html', {'form': form, 'is_admin': is_admin})
 
