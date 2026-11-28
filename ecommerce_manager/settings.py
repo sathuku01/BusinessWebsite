@@ -147,11 +147,13 @@ AUTH_USER_MODEL = 'ecommerce.User'
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+database_url = os.environ.get("DATABASE_URL", "sqlite:///db.sqlite3")
+is_sqlite = database_url.startswith("sqlite")
 DATABASES = {
     "default": dj_database_url.parse(
-        os.environ.get("DATABASE_URL"),
+        database_url,
         conn_max_age=0,
-        ssl_require=True,
+        ssl_require=not is_sqlite,
     )
 }
 

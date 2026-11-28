@@ -391,21 +391,17 @@ def change_password_view(request):
         field.widget.attrs.update({'class': 'form-control'})
     return render(request, 'ecommerce/change_password.html', {'form': form})
 
-def order_product_view(request):
-    product_id = request.GET.get('product_id')
-    if not product_id:
-        return redirect('product_list')
-    return add_to_cart_view(request, product_id)
-
-
 def add_to_cart_view(request, product_id):
+    if request.method != 'POST':
+        return HttpResponse(status=405)
+
     product = get_object_or_404(Product, pk=product_id)
     if product.stock <= 0:
         messages.error(request, f"{product.name} is out of stock.")
         return redirect('product_detail', pk=product.id)
 
     try:
-        quantity = int(request.POST.get('quantity', request.GET.get('quantity', 1)))
+        quantity = int(request.POST.get('quantity', 1))
     except (TypeError, ValueError):
         quantity = 1
 

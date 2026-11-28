@@ -116,10 +116,13 @@
         <div class="d-flex justify-content-between align-items-center mt-2">
           <div class="product-price">KSh {{ product.price }}</div>
           {% if product.stock > 0 %}
-            <a href="{% url 'order_product' %}?product_id={{ product.id }}"
-               class="btn btn-primary btn-sm">
-              <i class="bi bi-cart-plus me-1"></i> Order
-            </a>
+            <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="quantity" value="1">
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-cart-plus me-1"></i> Order
+              </button>
+            </form>
           {% else %}
             <button class="btn btn-sm" disabled
                     style="background:#F3F4F6;color:var(--muted);border-radius:8px;

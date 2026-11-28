@@ -11,7 +11,7 @@ from .views import (
     PaymentViewSet, DebtViewSet, add_payment, add_payment_standalone, update_payment, delete_payment,
     register_view, login_view, logout_view, csp_report_view,
     dashboard_view, orders_list_view, order_detail_view, debts_list_view,
-    profile_view, ProfileView, order_product_view, change_password_view,
+    profile_view, ProfileView, change_password_view,
     custom_login, admin_dashboard, payment_list_view, update_order_status, add_product, update_product, delete_product, product_list, admin_products_list, reports_view,
     admin_update_order, admin_delete_order, adjust_stock, product_detail, mark_payment_paid,
     consignment_list, add_consignment, add_supplier, add_expense, expense_list, financial_report,
@@ -53,7 +53,6 @@ urlpatterns = [
     path('my-debts/', debts_list_view, name='debts_list'),
     path('profile-page/', profile_view, name='profile_page'),        # template profile
      path('auth/change-password/', change_password_view, name='change_password'),
-    path('order-product/', order_product_view, name='order_product'),
     path('cart/add/<int:product_id>/', add_to_cart_view, name='add_to_cart'),
     path('cart/', cart_detail_view, name='cart_detail'),
     path('cart/items/<int:pk>/update/', update_cart_item_view, name='update_cart_item'),
