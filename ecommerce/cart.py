@@ -101,8 +101,12 @@ def create_order_from_cart(cart, customer):
     if invalid_items:
         raise ValidationError('Cart contains items that exceed available stock.')
 
+    # Get store from first cart item's product (all items should be from same store)
+    first_item = cart.items.select_related('product').first()
+    store = first_item.product.store if first_item and first_item.product else None
+
     with transaction.atomic():
-        order = Order.objects.create(customer=customer, status='pending')
+        order = Order.objects.create(customer=customer, store=store, status='pending')
         for cart_item in cart.items.select_related('product'):
             OrderItem.objects.create(
                 order=order,
