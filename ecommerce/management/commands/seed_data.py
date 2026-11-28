@@ -9,10 +9,22 @@ User = get_user_model()
 class Command(BaseCommand):
     help = 'Seed the database with test data'
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--no-input',
+            action='store_true',
+            help='Skip confirmation prompt (useful for CI/CD)',
+        )
+
     def handle(self, *args, **options):
+        no_input = options.get('no_input', False)
+        
         with transaction.atomic():
             # Check if data already exists (more than just admin)
             if User.objects.count() > 1:
+                if no_input:
+                    self.stdout.write(self.style.WARNING('Database already has users. Skipping due to --no-input.'))
+                    return
                 try:
                     answer = input("Database already has users. Continue? (yes/no): ")
                 except EOFError:
