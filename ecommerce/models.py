@@ -248,6 +248,10 @@ class OrderItem(models.Model):
     def __str__(self):
         return f"{self.quantity} x {self.product.name} in Order {self.order.id}"
 
+    @property
+    def total(self):
+        return self.price * self.quantity
+
     def clean(self):
         #  Prevent ordering more than available stock
         if self.pk:

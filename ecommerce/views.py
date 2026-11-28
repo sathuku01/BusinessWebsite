@@ -370,10 +370,6 @@ def order_detail_view(request, pk):
             return redirect('dashboard')
         order = get_object_or_404(Order, pk=pk, customer=customer)
     
-    # Attach total attribute to each order item for template use
-    items = order.items.all()
-    for item in items:
-        item.total = item.price * item.quantity
     return render(request, 'ecommerce/order_detail.html', {'order': order, 'is_admin': is_admin, 'is_manager': is_manager})
 
 
