@@ -225,13 +225,39 @@ def csp_report_view(request):
     except ValueError:
         return HttpResponse(status=400)
     body = report.get("csp-report", report)
+    
+    blocked_uri = body.get("blocked-uri", "?")
+    violated_directive = body.get("violated-directive", "?")
+    document_uri = body.get("document-uri", "?")
+    source_file = body.get("source-file", "?")
+    
     csp_logger.warning(
         "CSP: %s blocked %s (document: %s, source: %s)",
-        body.get("blocked-uri", "?"),
-        body.get("violated-directive", "?"),
-        body.get("document-uri", "?"),
-        body.get("source-file", "?"),
+        blocked_uri, violated_directive, document_uri, source_file
     )
+    
+    # Alert on critical violations (script-src, object-src, etc.)
+    critical_directives = ['script-src', 'object-src', 'frame-ancestors', 'base-uri']
+    if any(d in violated_directive for d in critical_directives):
+        # Send alert email to admins (if email configured)
+        from django.core.mail import mail_admins
+        from django.conf import settings
+        try:
+            mail_admins(
+                subject=f'CSP Violation Alert: {violated_directive}',
+                message=(
+                    f'A Content Security Policy violation was detected:\n\n'
+                    f'Blocked URI: {blocked_uri}\n'
+                    f'Violated Directive: {violated_directive}\n'
+                    f'Document URI: {document_uri}\n'
+                    f'Source File: {source_file}\n\n'
+                    f'This may indicate a security issue or misconfiguration.'
+                ),
+                fail_silently=True,
+            )
+        except Exception:
+            pass  # Fail silently if email not configured
+    
     return HttpResponse(status=204)
 
 
