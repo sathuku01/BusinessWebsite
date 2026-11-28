@@ -1335,18 +1335,16 @@ def financial_report(request):
     expenses = expenses_qs.filter(date__range=[start, end])
     total_expenses = sum(e.amount for e in expenses)
     
-    # Current stock value (simplified - actual COGS needed)
+    # Current stock value (at retail price)
     current_stock_value = sum(p.price * p.stock for p in products_qs)
     
-    # COGS (using average cost or from consignments - simplified)
-    cogs = stock_sold * 0  # Will need unit cost tracking
-    
-    # Calculate average product cost from consignments
+    # COGS: Calculate weighted average cost from period consignments only
+    # This is more accurate than using all-time average
     total_units_received = sum(
         sum(item.quantity for item in c.items.all())
-        for c in consignments_qs
+        for c in consignments
     )
-    total_cost_all = sum(c.get_total_cost() for c in consignments_qs)
+    total_cost_all = sum(c.get_total_cost() for c in consignments)
     avg_unit_cost = (total_cost_all / total_units_received) if total_units_received > 0 else 0
     cogs = stock_sold * avg_unit_cost
     
