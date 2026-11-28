@@ -1606,6 +1606,8 @@ def expense_list(request):
 @manager_required
 def financial_report(request):
     from datetime import datetime, timedelta
+    from django.db.models import Sum, Count, F, DecimalField
+    from django.db.models.functions import Coalesce
     
     user = request.user
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
@@ -1614,7 +1616,7 @@ def financial_report(request):
     # Get date range from request or default to today
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
-   
+    
     today = date.today()
     if start_date and end_date:
         start = datetime.strptime(start_date, '%Y-%m-%d').date()
@@ -1635,32 +1637,40 @@ def financial_report(request):
         expenses_qs = expenses_qs.filter(store=store)
         products_qs = products_qs.filter(store=store)
     
-    # Calculate metrics
+    # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
-    stock_received = sum(c.get_total_quantity() for c in consignments)
     
-    # Purchases = cost from consignments in period
-    total_purchases = sum(c.get_total_cost() for c in consignments)
+    # Stock received and purchases from consignments
+    consignment_aggregates = consignments.aggregate(
+        total_quantity=Sum('items__quantity'),
+        total_cost=Sum('items__total_cost'),
+    )
+    stock_received = consignment_aggregates['total_quantity'] or 0
+    total_purchases = consignment_aggregates['total_cost'] or 0
     
-    # Sales in period
-    orders = orders_qs.filter(order_date__date__range=[start, end])
-    total_sales = sum(o.get_total_amount() for o in orders)
-    stock_sold = sum(sum(i.quantity for i in o.items.all()) for o in orders)
+    # Sales in period - use OrderItem aggregation
+    order_items = OrderItem.objects.filter(order__in=orders_qs.filter(order_date__date__range=[start, end]))
+    sales_aggregates = order_items.aggregate(
+        total_sales=Sum(F('price') * F('quantity'), output_field=DecimalField(max_digits=18, decimal_places=2)),
+        stock_sold=Sum('quantity'),
+    )
+    total_sales = sales_aggregates['total_sales'] or 0
+    stock_sold = sales_aggregates['stock_sold'] or 0
     
     # Expenses in period
     expenses = expenses_qs.filter(date__range=[start, end])
-    total_expenses = sum(e.amount for e in expenses)
+    total_expenses = expenses.aggregate(total=Sum('amount'))['total'] or 0
     
     # Current stock value (at retail price)
-    current_stock_value = sum(p.price * p.stock for p in products_qs)
+    stock_value_agg = products_qs.aggregate(
+        total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
+    )
+    current_stock_value = stock_value_agg['total'] or 0
     
     # COGS: Calculate weighted average cost from period consignments only
-    # This is more accurate than using all-time average
-    total_units_received = sum(
-        sum(item.quantity for item in c.items.all())
-        for c in consignments
-    )
-    total_cost_all = sum(c.get_total_cost() for c in consignments)
+    # Use the same aggregates we already computed
+    total_units_received = consignment_aggregates['total_quantity'] or 0
+    total_cost_all = consignment_aggregates['total_cost'] or 0
     avg_unit_cost = (total_cost_all / total_units_received) if total_units_received > 0 else 0
     cogs = stock_sold * avg_unit_cost
     
