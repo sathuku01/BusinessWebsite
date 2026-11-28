@@ -63,7 +63,7 @@ CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if os.ge
 CSRF_COOKIE_SECURE = env_flag('CSRF_COOKIE_SECURE', not DEBUG)
 SESSION_COOKIE_SECURE = env_flag('SESSION_COOKIE_SECURE', not DEBUG)
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_AGE = 9600
+SESSION_COOKIE_AGE = 86400  # 24 hours (was 2.6 hours)
 SESSION_SAVE_EVERY_REQUEST = True
 
 # 36000 is too short for preload, which browsers only honour at one year or more.
