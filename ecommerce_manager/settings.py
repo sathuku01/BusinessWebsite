@@ -78,6 +78,9 @@ SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 # Proxy SSL header for Nginx/load balancer
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# Login URL - use custom login page instead of Django default /accounts/login/
+LOGIN_URL = 'login'
+
 # Application definition
 
 INSTALLED_APPS = [
