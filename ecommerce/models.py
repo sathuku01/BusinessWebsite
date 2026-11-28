@@ -188,7 +188,7 @@ class Customer(models.Model):
 class Product(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=14, decimal_places=2)
     stock = models.PositiveIntegerField()
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
@@ -298,7 +298,7 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField()
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=14, decimal_places=2)
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name} in Order {self.order.id}"
@@ -364,7 +364,7 @@ class OrderItem(models.Model):
 class Payment(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='payments')
     payment_date = models.DateTimeField(auto_now_add=True)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
     payment_method = models.CharField(
         max_length=50,
         choices=[('cash','Cash'), ('mpesa', 'M-pesa'), ('bank', 'Bank Transfer')],
@@ -418,7 +418,7 @@ class Payment(models.Model):
 class Debt(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='debts')
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
-    outstanding_balance = models.DecimalField(max_digits=10, decimal_places=2)
+    outstanding_balance = models.DecimalField(max_digits=14, decimal_places=2)
     paid_at = models.DateField(null=True, blank=True)
     is_paid = models.BooleanField(default=False)
 
@@ -495,9 +495,9 @@ class Consignment(models.Model):
     supplier = models.ForeignKey(Supplier, on_delete=models.SET_NULL, null=True, blank=True)
     store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='consignments', null=True, blank=True)
     date_received = models.DateField()
-    freight_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    customs_tax = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    other_expenses = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    freight_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    customs_tax = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    other_expenses = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 
     class Meta:
         ordering = ['-date_received']
@@ -517,8 +517,8 @@ class ConsignmentItem(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField()
     units_per_box = models.PositiveIntegerField(default=1)
-    cost_per_box = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    cost_per_unit = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    cost_per_box = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    cost_per_unit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name}"
@@ -546,7 +546,7 @@ EXPENSE_CATEGORIES = [
 class Expense(models.Model):
     category = models.CharField(max_length=50, choices=EXPENSE_CATEGORIES)
     description = models.CharField(max_length=200, blank=True)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
     date = models.DateField()
     store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='expenses', null=True, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
