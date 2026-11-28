@@ -192,7 +192,7 @@ class Product(models.Model):
     stock = models.PositiveIntegerField()
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
-    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='products', null=True, blank=True)
+    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='products')
 
     class Meta:
         indexes = [
@@ -266,7 +266,7 @@ class ProductImage(models.Model):
 
 class Order(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE)
-    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='orders', null=True, blank=True)
+    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='orders')
     order_date = models.DateTimeField(auto_now_add=True)
     shipped_date = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=50, choices=[
