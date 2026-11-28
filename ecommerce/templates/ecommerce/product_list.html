@@ -273,6 +273,8 @@
    const categoryFilter = document.getElementById('categoryFilter');
    const brandFilter = document.getElementById('brandFilter');
    const stockFilter = document.getElementById('stockFilter');
+   const minPriceInput = document.querySelector('input[name="min_price"]');
+   const maxPriceInput = document.querySelector('input[name="max_price"]');
    const items = document.querySelectorAll('.product-item');
    const countEl = document.getElementById('productCount');
 
@@ -302,16 +304,22 @@
    
    function applyUrlFilters() {
      const params = new URLSearchParams();
+     if (searchInput.value) params.set('q', searchInput.value);
      if (categoryFilter.value) params.set('category', categoryFilter.value);
      if (brandFilter.value) params.set('brand', brandFilter.value);
-     const url = params.toString() ? `?${params.toString()}` : '?';
+     if (stockFilter.value !== 'all') params.set('stock', stockFilter.value);
+     if (minPriceInput && minPriceInput.value) params.set('min_price', minPriceInput.value);
+     if (maxPriceInput && maxPriceInput.value) params.set('max_price', maxPriceInput.value);
+     const url = params.toString() ? `?${params.toString()}` : window.location.pathname;
      window.history.replaceState({}, '', url);
    }
 
-   searchInput.addEventListener('input', filterProducts);
+   searchInput.addEventListener('input', () => { filterProducts(); applyUrlFilters(); });
    categoryFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
    brandFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
-   stockFilter.addEventListener('change', filterProducts);
+   stockFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
+   if (minPriceInput) minPriceInput.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
+   if (maxPriceInput) maxPriceInput.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
 </script>
 {% endblock %}
 
