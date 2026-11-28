@@ -630,9 +630,20 @@ def change_password_view(request):
 @require_POST
 @rate_limit('add_to_cart', max_requests=30, window=60)
 def add_to_cart_view(request, product_id):
+    # Only allow POST method (decorator handles 405 with Allow header)
+    if request.method != 'POST':
+        return HttpResponse(
+            "Method not allowed",
+            status=405,
+            headers={'Allow': 'POST'}
+        )
+
     # Validate quantity first
     quantity_str = request.POST.get('quantity', '1')
     try:
+        # Reject float values that would truncate
+        if '.' in quantity_str or ',' in quantity_str:
+            return HttpResponseBadRequest("Invalid quantity. Must be an integer.")
         quantity = int(quantity_str)
     except (TypeError, ValueError):
         return HttpResponseBadRequest("Invalid quantity. Must be a positive integer.")
@@ -660,14 +671,19 @@ def add_to_cart_view(request, product_id):
     # Check for AJAX request (outside transaction)
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         cart = get_cart_for_request(request)
-        return JsonResponse({
+        response = JsonResponse({
             'success': True,
             'message': f"{product.name} added to cart.",
             'cart_count': cart.items.count()
         })
+        # Prevent caching for user-specific cart data
+        response['Vary'] = 'Cookie'
+        return response
 
     messages.success(request, f"{product.name} added to cart.")
-    return redirect('cart_detail')
+    response = redirect('cart_detail')
+    response['Vary'] = 'Cookie'
+    return response
 
 
 
