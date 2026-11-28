@@ -127,7 +127,7 @@ class Command(BaseCommand):
                 products.append(product)
 
             # Orders and payments
-            status_choices = ['pending', 'shipped', 'delivered', 'canceled']
+            status_choices = ['pending', 'shipped', 'delivered', 'cancelled']
             payment_methods = ['cash', 'mpesa', 'bank']
 
             orders_created = 0

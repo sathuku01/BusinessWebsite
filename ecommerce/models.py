@@ -217,7 +217,7 @@ class Order(models.Model):
         ('pending', 'Pending'),
         ('shipped', 'Shipped'),
         ('delivered', 'Delivered'),
-        ('canceled', 'Canceled')], default='pending')
+        ('cancelled', 'Cancelled')], default='pending')
 
     def __str__(self):
         return f"Order {self.id} by {self.customer.user.username}"
