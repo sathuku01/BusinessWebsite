@@ -379,23 +379,29 @@ def debts_list_view(request):
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
     is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
     
+    # Annotate amount_paid to avoid N+1 queries
+    from django.db.models import Sum
+    
     if is_admin:
-        debts = Debt.objects.select_related('customer__user', 'order').order_by('-outstanding_balance')
+        debts = Debt.objects.select_related('customer__user', 'order').annotate(
+            amount_paid=Sum('order__payments__amount')
+        ).order_by('-outstanding_balance')
     elif is_manager:
         store = user.staff_profile.store
-        debts = Debt.objects.filter(order__store=store).select_related('customer__user', 'order').order_by('-outstanding_balance')
+        debts = Debt.objects.filter(order__store=store).select_related('customer__user', 'order').annotate(
+            amount_paid=Sum('order__payments__amount')
+        ).order_by('-outstanding_balance')
     else:
         try:
             customer = Customer.objects.get(user=user)
-            debts = Debt.objects.filter(customer=customer).select_related('order')
+            debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
+                amount_paid=Sum('order__payments__amount')
+            )
         except Customer.DoesNotExist:
             debts = []
 
     total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)
     paid_count = debts.filter(is_paid=True).count()
-
-    for debt in debts:
-        debt.amount_paid = debt.order.get_total_amount() - debt.outstanding_balance
 
     return render(request, 'ecommerce/debts_list.html', {
         'debts': debts,
