@@ -110,6 +110,25 @@ def rate_limit(key_prefix, max_requests=10, window=300):
     return decorator
 
 
+def health_check(request):
+    """
+    Health check endpoint for load balancers / orchestration.
+    Returns 200 if database is accessible, 503 otherwise.
+    """
+    from django.db import connection
+    from django.http import JsonResponse
+    
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return JsonResponse({"status": "healthy", "database": "connected"})
+    except Exception as e:
+        return JsonResponse(
+            {"status": "unhealthy", "database": "disconnected", "error": str(e)},
+            status=503
+        )
+
+
 # -------------------
 # DRF ViewSets
 # -------------------

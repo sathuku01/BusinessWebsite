@@ -16,7 +16,8 @@ from .views import (
     admin_update_order, admin_delete_order, adjust_stock, product_detail, mark_payment_paid,
     consignment_list, add_consignment, add_supplier, add_expense, expense_list, financial_report,
     add_to_cart_view, cart_detail_view, update_cart_item_view, remove_cart_item_view, clear_cart_view, checkout_view,
-    staff_list, staff_create, staff_edit, staff_delete
+    staff_list, staff_create, staff_edit, staff_delete,
+    health_check
 )
 
 
@@ -45,6 +46,9 @@ urlpatterns = [
 
     # Browser-posted CSP violation reports (no CSRF token, logs only)
     path('csp-report/', csp_report_view, name='csp_report'),
+
+    # Health check endpoint (for load balancers / orchestration)
+    path('health/', health_check, name='health_check'),
 
     # Customer pages
     path('dashboard/', dashboard_view, name='dashboard'),
