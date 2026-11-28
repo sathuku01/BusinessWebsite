@@ -349,15 +349,20 @@ class Order(models.Model):
         return f"Order {self.id} by {self.customer.user.username}"
 
     def get_total_amount(self):
-        """Calculate total order amount from items"""
-        return sum(item.price * item.quantity for item in self.items.all())
+        """Calculate total order amount from items - uses aggregate for efficiency"""
+        from django.db.models import Sum, F, DecimalField
+        result = self.items.aggregate(
+            total=Sum(F('price') * F('quantity'), output_field=DecimalField(max_digits=18, decimal_places=2))
+        )
+        return result['total'] or 0
 
     def get_total_paid(self):
-        """Calculate total completed + pending payments"""
-        return sum(
-            payment.amount
-            for payment in self.payments.filter(status__in=['completed', 'pending'])
+        """Calculate total completed + pending payments - uses aggregate"""
+        from django.db.models import Sum
+        result = self.payments.filter(status__in=['completed', 'pending']).aggregate(
+            total=Sum('amount')
         )
+        return result['total'] or 0
 
     def get_outstanding_balance(self):
         """Calculate outstanding balance (total - paid)"""
