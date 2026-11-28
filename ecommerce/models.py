@@ -34,6 +34,16 @@ class User(AbstractUser):
 
     class Meta:
         swappable = 'AUTH_USER_MODEL'
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower('email'),
+                name='unique_user_email_ci'
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.username
