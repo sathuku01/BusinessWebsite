@@ -1011,7 +1011,19 @@ def add_product(request):
             if not is_admin:
                 product.store = store
             product.save()
-            for image in request.FILES.getlist('images'):
+            # Validate and save images
+            images = request.FILES.getlist('images')
+            allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            max_size = 5 * 1024 * 1024  # 5MB
+            for image in images:
+                if image.content_type not in allowed_types:
+                    messages.error(request, f"Invalid file type: {image.name}. Allowed: JPEG, PNG, WebP, GIF.")
+                    product.delete()
+                    return redirect("add_product")
+                if image.size > max_size:
+                    messages.error(request, f"File too large: {image.name}. Maximum size is 5MB.")
+                    product.delete()
+                    return redirect("add_product")
                 ProductImage.objects.create(product=product, image=image)
             messages.success(request, f"Product '{product.name}' added successfully.")
             return redirect("admin_products_list")
@@ -1036,7 +1048,17 @@ def update_product(request, pk):
         form = ProductForm(request.POST, instance=product, user=user)
         if form.is_valid():
             form.save()
-            for image in request.FILES.getlist('images'):
+            # Validate and save images
+            images = request.FILES.getlist('images')
+            allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            max_size = 5 * 1024 * 1024  # 5MB
+            for image in images:
+                if image.content_type not in allowed_types:
+                    messages.error(request, f"Invalid file type: {image.name}. Allowed: JPEG, PNG, WebP, GIF.")
+                    return redirect("update_product", pk=pk)
+                if image.size > max_size:
+                    messages.error(request, f"File too large: {image.name}. Maximum size is 5MB.")
+                    return redirect("update_product", pk=pk)
                 ProductImage.objects.create(product=product, image=image)
             delete_ids = request.POST.getlist('delete_images')
             if delete_ids:
