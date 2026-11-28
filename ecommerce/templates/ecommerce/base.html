@@ -363,10 +363,12 @@
              class="nav-link {% if request.resolver_match.url_name == 'payment_list' %}active{% endif %}">
              <i class="bi bi-credit-card me-1"></i> Payments
            </a>
+           {% if not user.is_staff %}
            <a href="{% url 'debts_list' %}"
              class="nav-link {% if request.resolver_match.url_name == 'debts_list' %}active{% endif %}">
              <i class="bi bi-wallet2 me-1"></i> Debts
            </a>
+           {% endif %}
            <a href="{% url 'consignment_list' %}"
              class="nav-link {% if request.resolver_match.url_name == 'consignment_list' %}active{% endif %}">
              <i class="bi bi-truck me-1"></i> Consignments
@@ -393,10 +395,12 @@
      <a href="{% url 'product_list' %}" class="nav-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'webcat' or request.resolver_match.url_name == 'product_detail' %}active{% endif %}">
        <i class="bi bi-grid me-1"></i> Products
      </a>
+     {% if not user.is_staff %}
      <a href="{% url 'cart_detail' %}" class="nav-link {% if request.resolver_match.url_name == 'cart_detail' %}active{% endif %} position-relative">
        <i class="bi bi-cart3 me-1"></i> Cart
        <span class="badge rounded-pill text-bg-primary position-absolute translate-middle ms-1" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
      </a>
+     {% endif %}
      <a href="{% url 'checkout' %}" class="nav-link {% if request.resolver_match.url_name == 'checkout' %}active{% endif %}">
        <i class="bi bi-bag-check me-1"></i> Checkout
      </a>
@@ -408,10 +412,12 @@
        <a href="{% url 'orders_list' %}" class="nav-link {% if request.resolver_match.url_name == 'orders_list' %}active{% endif %}">
          <i class="bi bi-receipt me-1"></i> Orders
        </a>
+       {% if not user.is_staff %}
        <a href="{% url 'debts_list' %}" 
           class="nav-link {% if request.resolver_match.url_name == 'debts_list' %}active{% endif %}">
          <i class="bi bi-wallet2 me-1"></i> Debts
        </a>
+       {% endif %}
         <a href="{% url 'profile_page' %}" class="nav-link">
           <i class="bi bi-person-circle me-1"></i> {{ user.username }}
         </a>
