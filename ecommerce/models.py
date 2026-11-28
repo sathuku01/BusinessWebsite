@@ -281,6 +281,12 @@ class Order(models.Model):
             models.Index(fields=['customer', '-order_date']),  # customer dashboard
             models.Index(fields=['store', 'status']),          # status breakdown
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['pending', 'shipped', 'delivered', 'cancelled']),
+                name='order_status_valid'
+            ),
+        ]
 
     def __str__(self):
         return f"Order {self.id} by {self.customer.user.username}"
@@ -390,6 +396,16 @@ class Payment(models.Model):
         indexes = [
             models.Index(fields=['order', '-payment_date']),   # payment_list
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['pending', 'completed']),
+                name='payment_status_valid'
+            ),
+            models.CheckConstraint(
+                condition=models.Q(payment_method__in=['cash', 'mpesa', 'bank']),
+                name='payment_method_valid'
+            ),
+        ]
 
     def clean(self):
         # Exclude current payment when editing
@@ -435,7 +451,11 @@ class Debt(models.Model):
             models.UniqueConstraint(
                 fields=['order', 'customer'],
                 name='unique_debt_per_order_customer'
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(outstanding_balance__gte=0),
+                name='debt_balance_nonnegative'
+            ),
         ]
         indexes = [
             models.Index(fields=['customer', 'is_paid']),      # debts_list filter
