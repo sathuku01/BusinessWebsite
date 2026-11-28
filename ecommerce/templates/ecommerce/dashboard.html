@@ -94,7 +94,7 @@
           <tr>
             <td><span class="fw-600">#{{ order.id }}</span></td>
             <td>{{ order.order_date|date:"M d, Y" }}</td>
-            <td>{{ order.orderitem_set.count }} item(s)</td>
+            <td>{{ order.items.count }} item(s)</td>
             <td>KSh {{ order.get_total_amount }}</td>
             <td>KSh {{ order.get_total_paid }}</td>
             <td>

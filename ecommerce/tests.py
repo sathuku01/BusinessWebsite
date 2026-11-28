@@ -58,6 +58,62 @@ class EcommerceFeatureTests(TestCase):
         # Expect redirect to login because cart is empty
         self.assertRedirects(response, f"{reverse('login')}?next={reverse('checkout')}")
 
+    def test_add_quantity_exceeds_stock(self):
+        """Quantity > stock should return 400."""
+        self.product.stock = 1
+        self.product.save()
+        response = self.client.post(reverse('add_to_cart', args=[self.product.pk]), data={'quantity': 5})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b'Insufficient stock', response.content)
+
+    def test_add_to_cart_ajax_returns_json(self):
+        """AJAX request returns JSON response."""
+        response = self.client.post(
+            reverse('add_to_cart', args=[self.product.pk]),
+            data={'quantity': 1},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['success'])
+        self.assertIn('cart_count', response.json())
+
+    def test_add_to_cart_get_returns_405_with_allow(self):
+        """GET request returns 405 with Allow: POST header."""
+        response = self.client.get(reverse('add_to_cart', args=[self.product.pk]))
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(response['Allow'], 'POST')
+
+    def test_add_to_cart_rejects_float_quantity(self):
+        """Float quantity strings rejected (no silent truncation)."""
+        response = self.client.post(reverse('add_to_cart', args=[self.product.pk]), data={'quantity': '1.5'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b'Must be an integer', response.content)
+
+    def test_add_to_cart_rate_limited(self):
+        """Rate limit returns 429 after 30 requests/minute."""
+        from django.core.cache import cache
+        from django.test import override_settings
+        
+        # Use a custom cache key for this test to avoid interference
+        with override_settings(CACHES={
+            'default': {
+                'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+                'LOCATION': 'test-ratelimit',
+            }
+        }):
+            # Clear the test cache
+            from django.core.cache import cache
+            cache.clear()
+            
+            # Make 30 requests
+            for _ in range(30):
+                response = self.client.post(reverse('add_to_cart', args=[self.product.pk]), data={'quantity': 1})
+                self.assertEqual(response.status_code, 302)  # Should redirect
+            
+            # 31st request should be rate limited
+            response = self.client.post(reverse('add_to_cart', args=[self.product.pk]), data={'quantity': 1})
+            self.assertEqual(response.status_code, 429)
+
 
 class ThreeTierRoleTests(TestCase):
     def setUp(self):
