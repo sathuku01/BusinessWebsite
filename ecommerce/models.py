@@ -344,6 +344,14 @@ class Debt(models.Model):
     paid_at = models.DateField(null=True, blank=True)
     is_paid = models.BooleanField(default=False)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['order', 'customer'],
+                name='unique_debt_per_order_customer'
+            )
+        ]
+
     def calculate_outstanding_balance(self):
         # Sum of payments (only completed ones should reduce debt)
         total_paid = sum(
@@ -370,7 +378,8 @@ class Debt(models.Model):
             self.is_paid = False
             self.paid_at = None
 
-        self.save()
+        # Use update_fields to avoid triggering signals unnecessarily
+        self.save(update_fields=['outstanding_balance', 'is_paid', 'paid_at'])
 
     def __str__(self):
         return f"Debt of {self.outstanding_balance} for {self.customer.user.username}"
