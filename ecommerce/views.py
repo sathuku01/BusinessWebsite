@@ -146,12 +146,11 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
 
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Product.objects.all()
     serializer_class = ProductSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Product.objects.select_related('store', 'category', 'brand')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(store=user.staff_profile.store)
@@ -159,12 +158,11 @@ class ProductViewSet(viewsets.ModelViewSet):
 
 
 class OrderViewSet(viewsets.ModelViewSet):
-    queryset = Order.objects.all()
     serializer_class = OrderSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Order.objects.select_related('store', 'customer__user')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(store=user.staff_profile.store)
@@ -172,12 +170,11 @@ class OrderViewSet(viewsets.ModelViewSet):
 
 
 class OrderItemViewSet(viewsets.ModelViewSet):
-    queryset = OrderItem.objects.all()
     serializer_class = OrderItemSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = OrderItem.objects.select_related('order', 'product__store', 'product__category', 'product__brand')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(order__store=user.staff_profile.store)
@@ -185,12 +182,11 @@ class OrderItemViewSet(viewsets.ModelViewSet):
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
-    queryset = Payment.objects.all()
     serializer_class = PaymentSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Payment.objects.select_related('order__store', 'order__customer__user', 'created_by')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(order__store=user.staff_profile.store)
@@ -198,12 +194,11 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
 
 class DebtViewSet(viewsets.ModelViewSet):
-    queryset = Debt.objects.all()
     serializer_class = DebtSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Debt.objects.select_related('order__store', 'customer__user')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(order__store=user.staff_profile.store)
@@ -495,6 +490,9 @@ def orders_list_view(request):
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
     is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
     
+    from django.db.models import Sum, F, DecimalField
+    from django.db.models.functions import Coalesce
+    
     if is_admin:
         orders = Order.objects.select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
@@ -513,7 +511,23 @@ def orders_list_view(request):
     total_orders = orders.count()
     pending_orders = orders.filter(status='pending').count()
     delivered_orders = orders.filter(status='delivered').count()
-    outstanding_total = sum(o.get_outstanding_balance() for o in orders)
+    
+    # Calculate outstanding_total using database aggregate instead of Python loop
+    # outstanding = total_amount - total_paid (only completed payments)
+    outstanding_total = orders.aggregate(
+        total=Coalesce(
+            Sum(
+                F('items__price') * F('items__quantity'),
+                output_field=DecimalField(max_digits=18, decimal_places=2)
+            ) - Sum(
+                'payments__amount',
+                filter=Q(payments__status='completed'),
+                output_field=DecimalField(max_digits=18, decimal_places=2)
+            ),
+            0,
+            output_field=DecimalField(max_digits=18, decimal_places=2)
+        )
+    )['total'] or 0
 
     context = {
         'orders': orders,
