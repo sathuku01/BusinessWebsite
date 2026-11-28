@@ -15,6 +15,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.views import redirect_to_login
 from django.core.cache import cache
 from django.http import HttpResponse
+from django.conf import settings
 from decimal import Decimal
 
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile
@@ -622,7 +623,9 @@ def change_password_view(request):
         form = PasswordChangeForm(request.user)
     for field in form.fields.values():
         field.widget.attrs.update({'class': 'form-control'})
-    return render(request, 'ecommerce/change_password.html', {'form': form})
+    # Pass next parameter for redirect after success
+    next_url = request.GET.get('next', 'profile_page')
+    return render(request, 'ecommerce/change_password.html', {'form': form, 'next': next_url})
 
 def add_to_cart_view(request, product_id):
     if request.method != 'POST':
@@ -735,6 +738,8 @@ def admin_dashboard(request):
     user = request.user
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
     
+    low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
+
     if is_admin:
         total_revenue = Payment.objects.aggregate(total=Sum('amount'))['total'] or 0
         total_orders = Order.objects.count()
@@ -742,7 +747,7 @@ def admin_dashboard(request):
         outstanding_debt = Debt.objects.filter(is_paid=False).aggregate(total=Sum('outstanding_balance'))['total'] or 0
         unpaid_debt_count = Debt.objects.filter(is_paid=False).count()
         total_products = Product.objects.count()
-        low_stock_products = Product.objects.filter(stock__lte=5).order_by('stock')[:10]
+        low_stock_products = Product.objects.filter(stock__lte=low_stock_threshold).order_by('stock')[:10]
         recent_payments = Payment.objects.select_related('order__customer__user').order_by('-payment_date')[:8]
         top_debtors = Debt.objects.filter(is_paid=False).select_related('customer__user').order_by('-outstanding_balance')[:5]
         order_status_breakdown = list(Order.objects.values('status').annotate(count=Count('status')))
@@ -754,7 +759,7 @@ def admin_dashboard(request):
         outstanding_debt = Debt.objects.filter(is_paid=False, order__store=store).aggregate(total=Sum('outstanding_balance'))['total'] or 0
         unpaid_debt_count = Debt.objects.filter(is_paid=False, order__store=store).count()
         total_products = Product.objects.filter(store=store).count()
-        low_stock_products = Product.objects.filter(store=store, stock__lte=5).order_by('stock')[:10]
+        low_stock_products = Product.objects.filter(store=store, stock__lte=low_stock_threshold).order_by('stock')[:10]
         recent_payments = Payment.objects.filter(order__store=store).select_related('order__customer__user').order_by('-payment_date')[:8]
         top_debtors = Debt.objects.filter(is_paid=False, order__store=store).select_related('customer__user').order_by('-outstanding_balance')[:5]
         order_status_breakdown = list(Order.objects.filter(store=store).values('status').annotate(count=Count('status')))
@@ -1627,8 +1632,9 @@ def financial_report(request):
     gross_profit = total_sales - cogs
     net_profit = gross_profit - total_expenses
     
-    # Low stock alerts
-    low_stock_products = products_qs.filter(stock__lte=5, stock__gt=0)
+    # Low stock alerts - use configurable threshold
+    low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
+    low_stock_products = products_qs.filter(stock__lte=low_stock_threshold, stock__gt=0)
     
     context = {
         'start_date': start,
