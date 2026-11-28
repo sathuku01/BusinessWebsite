@@ -219,6 +219,12 @@ class Order(models.Model):
         ('delivered', 'Delivered'),
         ('cancelled', 'Cancelled')], default='pending')
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['store', 'status', 'order_date']),
+            models.Index(fields=['customer', 'order_date']),
+        ]
+
     def __str__(self):
         return f"Order {self.id} by {self.customer.user.username}"
 
@@ -320,6 +326,11 @@ class Payment(models.Model):
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments_created')
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['order', 'status', 'payment_date']),
+        ]
+
     def clean(self):
         # Exclude current payment when editing
         total_paid_excluding_current = sum(
@@ -365,6 +376,9 @@ class Debt(models.Model):
                 fields=['order', 'customer'],
                 name='unique_debt_per_order_customer'
             )
+        ]
+        indexes = [
+            models.Index(fields=['customer', 'is_paid', 'outstanding_balance']),
         ]
 
     def calculate_outstanding_balance(self):
