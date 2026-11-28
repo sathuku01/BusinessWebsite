@@ -951,7 +951,7 @@ def add_product(request):
     store = None if is_admin else user.staff_profile.store
     
     if request.method == "POST":
-        form = ProductForm(request.POST)
+        form = ProductForm(request.POST, user=user)
         if form.is_valid():
             product = form.save(commit=False)
             if not is_admin:
@@ -962,7 +962,7 @@ def add_product(request):
             messages.success(request, f"Product '{product.name}' added successfully.")
             return redirect("admin_products_list")
     else:
-        form = ProductForm()
+        form = ProductForm(user=user)
 
     return render(request, "ecommerce/product_form.html", {"form": form, "is_admin": is_admin})
 
@@ -979,7 +979,7 @@ def update_product(request, pk):
         product = get_object_or_404(Product, pk=pk, store=store)
     
     if request.method == "POST":
-        form = ProductForm(request.POST, instance=product)
+        form = ProductForm(request.POST, instance=product, user=user)
         if form.is_valid():
             form.save()
             for image in request.FILES.getlist('images'):
@@ -990,7 +990,7 @@ def update_product(request, pk):
             messages.success(request, f"Product '{product.name}' updated successfully.")
             return redirect("admin_products_list")
     else:
-        form = ProductForm(instance=product)
+        form = ProductForm(instance=product, user=user)
 
     return render(request, "ecommerce/product_form.html", {"form": form, "product": product, "is_admin": is_admin})
 

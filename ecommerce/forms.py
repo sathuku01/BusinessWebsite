@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth import get_user_model
-from .models import Product, OrderItem, Payment, Customer, Consignment, ConsignmentItem, Expense, Supplier
+from .models import Product, OrderItem, Payment, Customer, Consignment, ConsignmentItem, Expense, Supplier, Store
 
 User = get_user_model()
 
@@ -96,7 +96,7 @@ class PaymentForm(forms.ModelForm):
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "description", "price", "stock", "category", "brand"]
+        fields = ["name", "description", "price", "stock", "category", "brand", "store"]
         widgets = {
             "name": forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g Samsung Galaxy S22'}),
             "description": forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Describe the product'}),
@@ -104,7 +104,16 @@ class ProductForm(forms.ModelForm):
             "stock": forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0', 'min': '0'}),
             "category": forms.Select(attrs={'class': 'form-select'}),
             "brand": forms.Select(attrs={'class': 'form-select'}),
+            "store": forms.Select(attrs={'class': 'form-select'}),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # For managers, limit store choices to their store
+        if user and hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            self.fields['store'].queryset = Store.objects.filter(pk=user.staff_profile.store.pk)
+            self.fields['store'].initial = user.staff_profile.store
+            self.fields['store'].widget.attrs['disabled'] = True
 
 
 class ConsignmentForm(forms.ModelForm):
