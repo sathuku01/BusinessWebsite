@@ -212,11 +212,19 @@ LOGGING = {
             'format': '{levelname} {asctime} {module} {message}',
             'style': '{',
         },
+        'sql': {
+            'format': '[{asctime}] {levelname} {message}',
+            'style': '{',
+        },
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'verbose',
+        },
+        'sql_console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'sql',
         },
     },
     'root': {
@@ -232,6 +240,11 @@ LOGGING = {
         'django.security': {
             'handlers': ['console'],
             'level': 'WARNING',
+            'propagate': False,
+        },
+        'django.db.backends': {
+            'handlers': ['sql_console'],
+            'level': 'WARNING',  # Log slow queries (>100ms by default)
             'propagate': False,
         },
         'csp.violations': {
