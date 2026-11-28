@@ -30,12 +30,61 @@ def destroy_cloudinary_asset(value):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
+    email_verified = models.BooleanField(default=False)
 
     class Meta:
         swappable = 'AUTH_USER_MODEL'
 
     def __str__(self):
         return self.username
+
+
+class EmailVerificationToken(models.Model):
+    """Token for email verification after registration."""
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='email_verification_token'
+    )
+    token = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['token']),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+        return timezone.now() < self.expires_at
+
+    def __str__(self):
+        return f"Email verification for {self.user.username}"
+
+
+class PasswordResetToken(models.Model):
+    """Token for password reset requests."""
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='password_reset_token'
+    )
+    token = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['token']),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+        return timezone.now() < self.expires_at
+
+    def __str__(self):
+        return f"Password reset for {self.user.username}"
 
 
 class Store(models.Model):
@@ -217,7 +266,13 @@ class Order(models.Model):
         ('pending', 'Pending'),
         ('shipped', 'Shipped'),
         ('delivered', 'Delivered'),
-        ('canceled', 'Canceled')], default='pending')
+        ('cancelled', 'Cancelled')], default='pending')
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['store', 'status', 'order_date']),
+            models.Index(fields=['customer', 'order_date']),
+        ]
 
     def __str__(self):
         return f"Order {self.id} by {self.customer.user.username}"
@@ -248,6 +303,10 @@ class OrderItem(models.Model):
     def __str__(self):
         return f"{self.quantity} x {self.product.name} in Order {self.order.id}"
 
+    @property
+    def total(self):
+        return self.price * self.quantity
+
     def clean(self):
         #  Prevent ordering more than available stock
         if self.pk:
@@ -261,29 +320,36 @@ class OrderItem(models.Model):
             raise ValidationError(f"Only {available_stock} items left in stock.")
 
     def save(self, *args, **kwargs):
-        # Run validation first
-        if self.pk:
-            # If updating, restore old quantity before checking
-            old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-            available_stock = self.product.stock + old_quantity
-        else:
-            available_stock = self.product.stock
+        # Run validation and stock update atomically with row locking
+        from django.db import transaction
 
-        if self.quantity > available_stock:
-            raise ValidationError(f"Only {available_stock} items left in stock.")
+        with transaction.atomic():
+            # Lock the product row for update
+            product = Product.objects.select_for_update().get(pk=self.product.pk)
 
-        super().save(*args, **kwargs)
+            # Run validation
+            if self.pk:
+                # If updating, restore old quantity before checking
+                old_quantity = OrderItem.objects.get(pk=self.pk).quantity
+                available_stock = product.stock + old_quantity
+            else:
+                available_stock = product.stock
 
-        # Subtract new quantity safely
-        if self.pk:
-            # If updating, restore old quantity before subtracting
-            old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-            self.product.stock += old_quantity
+            if self.quantity > available_stock:
+                raise ValidationError(f"Only {available_stock} items left in stock.")
 
-        self.product.stock -= self.quantity
-        if self.product.stock < 0:
-            self.product.stock = 0  # safeguard
-        self.product.save()
+            super().save(*args, **kwargs)
+
+            # Subtract new quantity safely
+            if self.pk:
+                # If updating, restore old quantity before subtracting
+                old_quantity = OrderItem.objects.get(pk=self.pk).quantity
+                product.stock += old_quantity
+
+            product.stock -= self.quantity
+            if product.stock < 0:
+                product.stock = 0  # safeguard
+            product.save()
 
     def delete(self, *args, **kwargs):
         #  Restore stock when item is removed
@@ -309,6 +375,11 @@ class Payment(models.Model):
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments_created')
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['order', 'status', 'payment_date']),
+        ]
+
     def clean(self):
         # Exclude current payment when editing
         total_paid_excluding_current = sum(
@@ -324,14 +395,18 @@ class Payment(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()  # run validation before saving
-        super().save(*args, **kwargs)
+        # Determine status for this payment based on order totals
         total_paid = sum(p.amount for p in self.order.payments.all())
+        # Include this payment if it's new (not yet in DB)
+        if not self.pk:
+            total_paid += self.amount
+        
         if total_paid >= self.order.get_total_amount():
-            # fully paid -> mark all as completed
-            self.order.payments.update(status='completed')
+            self.status = 'completed'
         else:
-            # still balance -> mark all as pending
-            self.order.payments.update(status='pending')
+            self.status = 'pending'
+        
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.amount} via {self.payment_method} for Order {self.order.id}"
@@ -343,6 +418,17 @@ class Debt(models.Model):
     outstanding_balance = models.DecimalField(max_digits=10, decimal_places=2)
     paid_at = models.DateField(null=True, blank=True)
     is_paid = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['order', 'customer'],
+                name='unique_debt_per_order_customer'
+            )
+        ]
+        indexes = [
+            models.Index(fields=['customer', 'is_paid', 'outstanding_balance']),
+        ]
 
     def calculate_outstanding_balance(self):
         # Sum of payments (only completed ones should reduce debt)
@@ -370,7 +456,8 @@ class Debt(models.Model):
             self.is_paid = False
             self.paid_at = None
 
-        self.save()
+        # Use update_fields to avoid triggering signals unnecessarily
+        self.save(update_fields=['outstanding_balance', 'is_paid', 'paid_at'])
 
     def __str__(self):
         return f"Debt of {self.outstanding_balance} for {self.customer.user.username}"

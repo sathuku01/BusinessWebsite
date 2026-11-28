@@ -13,6 +13,9 @@ from django.db import transaction, IntegrityError
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.views import redirect_to_login
+from django.core.cache import cache
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
+from django.conf import settings
 from decimal import Decimal
 
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile
@@ -76,6 +79,55 @@ def get_safe_redirect_url(request, fallback='dashboard'):
     ):
         return redirect_to
     return fallback
+
+
+def rate_limit(key_prefix, max_requests=10, window=300):
+    """
+    Simple rate limiter using Django cache.
+    :param key_prefix: Prefix for cache key (e.g., 'login', 'register')
+    :param max_requests: Maximum requests allowed in window
+    :param window: Time window in seconds (default 5 minutes)
+    """
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapped(request, *args, **kwargs):
+            if request.method != 'POST':
+                return view_func(request, *args, **kwargs)
+            
+            # Use IP address as identifier
+            ip = request.META.get('REMOTE_ADDR', 'unknown')
+            cache_key = f"ratelimit:{key_prefix}:{ip}"
+            
+            current = cache.get(cache_key, 0)
+            if current >= max_requests:
+                return HttpResponse(
+                    "Too many requests. Please try again later.",
+                    status=429
+                )
+            
+            cache.set(cache_key, current + 1, window)
+            return view_func(request, *args, **kwargs)
+        return wrapped
+    return decorator
+
+
+def health_check(request):
+    """
+    Health check endpoint for load balancers / orchestration.
+    Returns 200 if database is accessible, 503 otherwise.
+    """
+    from django.db import connection
+    from django.http import JsonResponse
+    
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return JsonResponse({"status": "healthy", "database": "connected"})
+    except Exception as e:
+        return JsonResponse(
+            {"status": "unhealthy", "database": "disconnected", "error": str(e)},
+            status=503
+        )
 
 
 # -------------------
@@ -174,16 +226,43 @@ def csp_report_view(request):
     except ValueError:
         return HttpResponse(status=400)
     body = report.get("csp-report", report)
+    
+    blocked_uri = body.get("blocked-uri", "?")
+    violated_directive = body.get("violated-directive", "?")
+    document_uri = body.get("document-uri", "?")
+    source_file = body.get("source-file", "?")
+    
     csp_logger.warning(
         "CSP: %s blocked %s (document: %s, source: %s)",
-        body.get("blocked-uri", "?"),
-        body.get("violated-directive", "?"),
-        body.get("document-uri", "?"),
-        body.get("source-file", "?"),
+        blocked_uri, violated_directive, document_uri, source_file
     )
+    
+    # Alert on critical violations (script-src, object-src, etc.)
+    critical_directives = ['script-src', 'object-src', 'frame-ancestors', 'base-uri']
+    if any(d in violated_directive for d in critical_directives):
+        # Send alert email to admins (if email configured)
+        from django.core.mail import mail_admins
+        from django.conf import settings
+        try:
+            mail_admins(
+                subject=f'CSP Violation Alert: {violated_directive}',
+                message=(
+                    f'A Content Security Policy violation was detected:\n\n'
+                    f'Blocked URI: {blocked_uri}\n'
+                    f'Violated Directive: {violated_directive}\n'
+                    f'Document URI: {document_uri}\n'
+                    f'Source File: {source_file}\n\n'
+                    f'This may indicate a security issue or misconfiguration.'
+                ),
+                fail_silently=True,
+            )
+        except Exception:
+            pass  # Fail silently if email not configured
+    
     return HttpResponse(status=204)
 
 
+@rate_limit('register', max_requests=5, window=300)
 def register_view(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
@@ -191,10 +270,42 @@ def register_view(request):
             try:
                 with transaction.atomic():
                     user = form.save()
-                    login(request, user)
-                    merge_guest_cart_into_user_cart(request, user)
-                    messages.success(request, 'Account created successfully! Welcome.')
-                    return redirect(get_safe_redirect_url(request, 'dashboard'))
+                    # Create email verification token
+                    import secrets
+                    from django.utils import timezone
+                    from datetime import timedelta
+                    from .models import EmailVerificationToken
+                    
+                    token = secrets.token_urlsafe(32)
+                    expires_at = timezone.now() + timedelta(hours=24)
+                    EmailVerificationToken.objects.create(
+                        user=user,
+                        token=token,
+                        expires_at=expires_at
+                    )
+                    
+                    # Send verification email (if email backend configured)
+                    from django.core.mail import send_mail
+                    from django.conf import settings
+                    verification_url = request.build_absolute_uri(
+                        reverse('verify_email', kwargs={'token': token})
+                    )
+                    try:
+                        send_mail(
+                            'Verify your BizStore account',
+                            f'Click the link to verify your email: {verification_url}\n\nThis link expires in 24 hours.',
+                            settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
+                            [user.email],
+                            fail_silently=True,
+                        )
+                    except Exception:
+                        pass  # Fail silently if email not configured
+                    
+                    messages.success(
+                        request, 
+                        'Account created successfully! Please check your email to verify your account.'
+                    )
+                    return redirect('login')
             except IntegrityError:
                 form.add_error(None, "A user with these details already exists.")
             except Exception as e:
@@ -207,11 +318,43 @@ def register_view(request):
     return render(request, 'auth/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
+def verify_email(request, token):
+    """Verify user's email address using token."""
+    from .models import EmailVerificationToken
+    from django.utils import timezone
+    
+    try:
+        verification = EmailVerificationToken.objects.select_related('user').get(token=token)
+    except EmailVerificationToken.DoesNotExist:
+        messages.error(request, 'Invalid verification link.')
+        return redirect('login')
+    
+    if not verification.is_valid():
+        messages.error(request, 'Verification link has expired.')
+        verification.delete()
+        return redirect('register')
+    
+    # Mark user as verified
+    user = verification.user
+    user.email_verified = True
+    user.save(update_fields=['email_verified'])
+    
+    # Delete the token
+    verification.delete()
+    
+    messages.success(request, 'Email verified successfully! You can now log in.')
+    return redirect('login')
+
+
+@rate_limit('login', max_requests=10, window=300)
 def login_view(request):
     if request.method == 'POST':
         form = CustomAuthenticationForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
+            if not user.email_verified:
+                messages.error(request, 'Please verify your email address before logging in. Check your inbox for the verification link.')
+                return redirect('login')
             login(request, user)
             merge_guest_cart_into_user_cart(request, user)
             messages.success(request, 'You have been logged in successfully.')
@@ -221,6 +364,95 @@ def login_view(request):
     else:
         form = CustomAuthenticationForm()
     return render(request, 'auth/login.html', {'form': form, 'next': request.GET.get('next', '')})
+
+
+def password_reset_request(request):
+    """Request a password reset email."""
+    from .models import PasswordResetToken
+    from django.utils import timezone
+    from datetime import timedelta
+    from django.core.mail import send_mail
+    from django.conf import settings
+    import secrets
+    
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip()
+        if not email:
+            messages.error(request, 'Please enter your email address.')
+        else:
+            try:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                user = User.objects.get(email=email)
+                
+                # Create password reset token
+                import secrets
+                from django.utils import timezone
+                from datetime import timedelta
+                from .models import PasswordResetToken
+                
+                token = secrets.token_urlsafe(32)
+                expires_at = timezone.now() + timedelta(hours=1)
+                PasswordResetToken.objects.update_or_create(
+                    user=user,
+                    defaults={'token': token, 'expires_at': expires_at}
+                )
+                
+                # Send reset email
+                from django.core.mail import send_mail
+                from django.conf import settings
+                reset_url = request.build_absolute_uri(
+                    reverse('password_reset_confirm', kwargs={'token': token})
+                )
+                try:
+                    send_mail(
+                        'Reset your BizStore password',
+                        f'Click the link to reset your password: {reset_url}\n\nThis link expires in 1 hour.\n\nIf you did not request this, please ignore this email.',
+                        settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
+                        [user.email],
+                        fail_silently=True,
+                    )
+                except Exception:
+                    pass  # Fail silently if email not configured
+                
+                messages.success(request, 'If the email exists, a password reset link has been sent.')
+            except User.DoesNotExist:
+                # Don't reveal if email exists
+                messages.success(request, 'If the email exists, a password reset link has been sent.')
+            return redirect('login')
+    
+    return render(request, 'auth/password_reset.html')
+
+
+def password_reset_confirm(request, token):
+    """Confirm password reset with token."""
+    from .models import PasswordResetToken
+    from django.utils import timezone
+    
+    try:
+        reset_token = PasswordResetToken.objects.select_related('user').get(token=token)
+    except PasswordResetToken.DoesNotExist:
+        messages.error(request, 'Invalid or expired password reset link.')
+        return redirect('password_reset_request')
+    
+    if not reset_token.is_valid():
+        messages.error(request, 'Password reset link has expired.')
+        reset_token.delete()
+        return redirect('password_reset_request')
+    
+    if request.method == 'POST':
+        from django.contrib.auth.forms import SetPasswordForm
+        form = SetPasswordForm(reset_token.user, request.POST)
+        if form.is_valid():
+            form.save()
+            reset_token.delete()
+            messages.success(request, 'Password has been reset. You can now log in.')
+            return redirect('login')
+    else:
+        from django.contrib.auth.forms import SetPasswordForm
+        form = SetPasswordForm(reset_token.user)
+    
+    return render(request, 'auth/password_reset_confirm.html', {'form': form, 'token': token})
 
 
 @require_POST
@@ -317,10 +549,6 @@ def order_detail_view(request, pk):
             return redirect('dashboard')
         order = get_object_or_404(Order, pk=pk, customer=customer)
     
-    # Attach total attribute to each order item for template use
-    items = order.items.all()
-    for item in items:
-        item.total = item.price * item.quantity
     return render(request, 'ecommerce/order_detail.html', {'order': order, 'is_admin': is_admin, 'is_manager': is_manager})
 
 
@@ -330,23 +558,29 @@ def debts_list_view(request):
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
     is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
     
+    # Annotate amount_paid to avoid N+1 queries
+    from django.db.models import Sum
+    
     if is_admin:
-        debts = Debt.objects.select_related('customer__user', 'order').order_by('-outstanding_balance')
+        debts = Debt.objects.select_related('customer__user', 'order').annotate(
+            amount_paid=Sum('order__payments__amount')
+        ).order_by('-outstanding_balance')
     elif is_manager:
         store = user.staff_profile.store
-        debts = Debt.objects.filter(order__store=store).select_related('customer__user', 'order').order_by('-outstanding_balance')
+        debts = Debt.objects.filter(order__store=store).select_related('customer__user', 'order').annotate(
+            amount_paid=Sum('order__payments__amount')
+        ).order_by('-outstanding_balance')
     else:
         try:
             customer = Customer.objects.get(user=user)
-            debts = Debt.objects.filter(customer=customer).select_related('order')
+            debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
+                amount_paid=Sum('order__payments__amount')
+            )
         except Customer.DoesNotExist:
             debts = []
 
     total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)
     paid_count = debts.filter(is_paid=True).count()
-
-    for debt in debts:
-        debt.amount_paid = debt.order.get_total_amount() - debt.outstanding_balance
 
     return render(request, 'ecommerce/debts_list.html', {
         'debts': debts,
@@ -389,34 +623,67 @@ def change_password_view(request):
         form = PasswordChangeForm(request.user)
     for field in form.fields.values():
         field.widget.attrs.update({'class': 'form-control'})
-    return render(request, 'ecommerce/change_password.html', {'form': form})
+    # Pass next parameter for redirect after success
+    next_url = request.GET.get('next', 'profile_page')
+    return render(request, 'ecommerce/change_password.html', {'form': form, 'next': next_url})
 
-def order_product_view(request):
-    product_id = request.GET.get('product_id')
-    if not product_id:
-        return redirect('product_list')
-    return add_to_cart_view(request, product_id)
-
-
+@require_POST
+@rate_limit('add_to_cart', max_requests=30, window=60)
 def add_to_cart_view(request, product_id):
-    product = get_object_or_404(Product, pk=product_id)
-    if product.stock <= 0:
-        messages.error(request, f"{product.name} is out of stock.")
-        return redirect('product_detail', pk=product.id)
+    # Only allow POST method (decorator handles 405 with Allow header)
+    if request.method != 'POST':
+        return HttpResponse(
+            "Method not allowed",
+            status=405,
+            headers={'Allow': 'POST'}
+        )
 
+    # Validate quantity first
+    quantity_str = request.POST.get('quantity', '1')
     try:
-        quantity = int(request.POST.get('quantity', request.GET.get('quantity', 1)))
+        # Reject float values that would truncate
+        if '.' in quantity_str or ',' in quantity_str:
+            return HttpResponseBadRequest("Invalid quantity. Must be an integer.")
+        quantity = int(quantity_str)
     except (TypeError, ValueError):
-        quantity = 1
+        return HttpResponseBadRequest("Invalid quantity. Must be a positive integer.")
 
-    cart = get_cart_for_request(request)
-    try:
-        add_item_to_cart(cart, product, quantity)
-    except ValidationError as e:
-        messages.error(request, str(e))
-        return HttpResponse(status=400)
+    if quantity <= 0:
+        return HttpResponseBadRequest("Quantity must be greater than zero.")
+
+    with transaction.atomic():
+        # Lock the product row for stock check
+        product = Product.objects.select_for_update().get(pk=product_id)
+        
+        if product.stock <= 0:
+            return HttpResponseBadRequest(f"{product.name} is out of stock.")
+
+        # Check stock availability inside transaction
+        if quantity > product.stock:
+            return HttpResponseBadRequest(f"Insufficient stock. Only {product.stock} available.")
+
+        cart = get_cart_for_request(request)
+        try:
+            add_item_to_cart(cart, product, quantity)
+        except ValidationError as e:
+            return HttpResponseBadRequest(str(e))
+
+    # Check for AJAX request (outside transaction)
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        cart = get_cart_for_request(request)
+        response = JsonResponse({
+            'success': True,
+            'message': f"{product.name} added to cart.",
+            'cart_count': cart.items.count()
+        })
+        # Prevent caching for user-specific cart data
+        response['Vary'] = 'Cookie'
+        return response
+
     messages.success(request, f"{product.name} added to cart.")
-    return redirect('cart_detail')
+    response = redirect('cart_detail')
+    response['Vary'] = 'Cookie'
+    return response
 
 
 
@@ -506,6 +773,8 @@ def admin_dashboard(request):
     user = request.user
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
     
+    low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
+
     if is_admin:
         total_revenue = Payment.objects.aggregate(total=Sum('amount'))['total'] or 0
         total_orders = Order.objects.count()
@@ -513,7 +782,7 @@ def admin_dashboard(request):
         outstanding_debt = Debt.objects.filter(is_paid=False).aggregate(total=Sum('outstanding_balance'))['total'] or 0
         unpaid_debt_count = Debt.objects.filter(is_paid=False).count()
         total_products = Product.objects.count()
-        low_stock_products = Product.objects.filter(stock__lte=5).order_by('stock')[:10]
+        low_stock_products = Product.objects.filter(stock__lte=low_stock_threshold).order_by('stock')[:10]
         recent_payments = Payment.objects.select_related('order__customer__user').order_by('-payment_date')[:8]
         top_debtors = Debt.objects.filter(is_paid=False).select_related('customer__user').order_by('-outstanding_balance')[:5]
         order_status_breakdown = list(Order.objects.values('status').annotate(count=Count('status')))
@@ -525,31 +794,44 @@ def admin_dashboard(request):
         outstanding_debt = Debt.objects.filter(is_paid=False, order__store=store).aggregate(total=Sum('outstanding_balance'))['total'] or 0
         unpaid_debt_count = Debt.objects.filter(is_paid=False, order__store=store).count()
         total_products = Product.objects.filter(store=store).count()
-        low_stock_products = Product.objects.filter(store=store, stock__lte=5).order_by('stock')[:10]
+        low_stock_products = Product.objects.filter(store=store, stock__lte=low_stock_threshold).order_by('stock')[:10]
         recent_payments = Payment.objects.filter(order__store=store).select_related('order__customer__user').order_by('-payment_date')[:8]
         top_debtors = Debt.objects.filter(is_paid=False, order__store=store).select_related('customer__user').order_by('-outstanding_balance')[:5]
         order_status_breakdown = list(Order.objects.filter(store=store).values('status').annotate(count=Count('status')))
 
     today = date.today()
+    # Get revenue trend in a single query using TruncMonth
+    from django.db.models.functions import TruncMonth
+    
+    if is_admin:
+        payments_qs = Payment.objects.all()
+    else:
+        store = request.user.staff_profile.store
+        payments_qs = Payment.objects.filter(order__store=store)
+    
+    # Get 6 months of data in one query
+    six_months_ago = today - relativedelta(months=6)
+    revenue_data = payments_qs.filter(
+        payment_date__gte=six_months_ago
+    ).annotate(
+        month=TruncMonth('payment_date')
+    ).values('month').annotate(
+        total=Sum('amount'),
+        count=Count('id')
+    ).order_by('month')
+    
+    # Build complete 6-month trend (fill missing months with zeros)
     revenue_trend = []
+    revenue_dict = {item['month']: item for item in revenue_data}
+    
     for i in range(5, -1, -1):
         month_date = today - relativedelta(months=i)
-        if is_admin:
-            result = Payment.objects.filter(
-                payment_date__year=month_date.year,
-                payment_date__month=month_date.month
-            ).aggregate(total=Sum('amount'), count=Count('id'))
-        else:
-            store = request.user.staff_profile.store
-            result = Payment.objects.filter(
-                payment_date__year=month_date.year,
-                payment_date__month=month_date.month,
-                order__store=store
-            ).aggregate(total=Sum('amount'), count=Count('id'))
+        month_start = month_date.replace(day=1)
+        data = revenue_dict.get(month_start)
         revenue_trend.append({
             'month': month_date.strftime('%b %Y'),
-            'total': result['total'] or 0,
-            'count': result['count'] or 0,
+            'total': float(data['total']) if data and data['total'] else 0,
+            'count': data['count'] if data else 0,
         })
 
     status_choices = [
@@ -704,6 +986,7 @@ def payment_list_view(request):
     })
 
 
+@rate_limit('login', max_requests=10, window=300)
 def custom_login(request):
     if request.method == "POST":
         form = CustomAuthenticationForm(request, data=request.POST)
@@ -955,18 +1238,30 @@ def add_product(request):
     store = None if is_admin else user.staff_profile.store
     
     if request.method == "POST":
-        form = ProductForm(request.POST)
+        form = ProductForm(request.POST, user=user)
         if form.is_valid():
             product = form.save(commit=False)
             if not is_admin:
                 product.store = store
             product.save()
-            for image in request.FILES.getlist('images'):
+            # Validate and save images
+            images = request.FILES.getlist('images')
+            allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            max_size = 5 * 1024 * 1024  # 5MB
+            for image in images:
+                if image.content_type not in allowed_types:
+                    messages.error(request, f"Invalid file type: {image.name}. Allowed: JPEG, PNG, WebP, GIF.")
+                    product.delete()
+                    return redirect("add_product")
+                if image.size > max_size:
+                    messages.error(request, f"File too large: {image.name}. Maximum size is 5MB.")
+                    product.delete()
+                    return redirect("add_product")
                 ProductImage.objects.create(product=product, image=image)
             messages.success(request, f"Product '{product.name}' added successfully.")
             return redirect("admin_products_list")
     else:
-        form = ProductForm()
+        form = ProductForm(user=user)
 
     return render(request, "ecommerce/product_form.html", {"form": form, "is_admin": is_admin})
 
@@ -983,10 +1278,20 @@ def update_product(request, pk):
         product = get_object_or_404(Product, pk=pk, store=store)
     
     if request.method == "POST":
-        form = ProductForm(request.POST, instance=product)
+        form = ProductForm(request.POST, instance=product, user=user)
         if form.is_valid():
             form.save()
-            for image in request.FILES.getlist('images'):
+            # Validate and save images
+            images = request.FILES.getlist('images')
+            allowed_types = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+            max_size = 5 * 1024 * 1024  # 5MB
+            for image in images:
+                if image.content_type not in allowed_types:
+                    messages.error(request, f"Invalid file type: {image.name}. Allowed: JPEG, PNG, WebP, GIF.")
+                    return redirect("update_product", pk=pk)
+                if image.size > max_size:
+                    messages.error(request, f"File too large: {image.name}. Maximum size is 5MB.")
+                    return redirect("update_product", pk=pk)
                 ProductImage.objects.create(product=product, image=image)
             delete_ids = request.POST.getlist('delete_images')
             if delete_ids:
@@ -994,7 +1299,7 @@ def update_product(request, pk):
             messages.success(request, f"Product '{product.name}' updated successfully.")
             return redirect("admin_products_list")
     else:
-        form = ProductForm(instance=product)
+        form = ProductForm(instance=product, user=user)
 
     return render(request, "ecommerce/product_form.html", {"form": form, "product": product, "is_admin": is_admin})
 
@@ -1123,6 +1428,7 @@ def product_list(request):
     stock_filter = request.GET.get('stock', 'all')
     min_price = request.GET.get('min_price')
     max_price = request.GET.get('max_price')
+    page = request.GET.get('page', 1)
 
     products = Product.objects.all().prefetch_related('images', 'category', 'brand')
 
@@ -1153,11 +1459,17 @@ def product_list(request):
 
     products = products.order_by('name')
 
+    # Pagination
+    from django.core.paginator import Paginator
+    paginator = Paginator(products, 12)  # 12 products per page
+    page_obj = paginator.get_page(page)
+
     categories = Category.objects.all()
     brands = Brand.objects.all()
 
     return render(request, "ecommerce/product_list.html", {
-        "products": products,
+        "products": page_obj.object_list,
+        "page_obj": page_obj,
         "categories": categories,
         "brands": brands,
         "selected_category": category_slug or '',
@@ -1224,7 +1536,7 @@ def add_consignment(request):
     store = None if is_admin else user.staff_profile.store
     
     if request.method == 'POST':
-        form = ConsignmentForm(request.POST)
+        form = ConsignmentForm(request.POST, user=user)
         if form.is_valid():
             consignment = form.save(commit=False)
             if not is_admin:
@@ -1233,7 +1545,7 @@ def add_consignment(request):
             messages.success(request, f"Consignment {consignment.reference_number} created.")
             return redirect('consignment_list')
     else:
-        form = ConsignmentForm()
+        form = ConsignmentForm(user=user)
     
     return render(request, 'ecommerce/consignment_form.html', {'form': form, 'is_admin': is_admin})
 
@@ -1259,7 +1571,7 @@ def add_expense(request):
     store = None if is_admin else user.staff_profile.store
     
     if request.method == 'POST':
-        form = ExpenseForm(request.POST)
+        form = ExpenseForm(request.POST, user=user)
         if form.is_valid():
             expense = form.save(commit=False)
             expense.recorded_by = request.user
@@ -1269,7 +1581,7 @@ def add_expense(request):
             messages.success(request, f"Expense recorded: {expense.get_category_display()}")
             return redirect('expense_list')
     else:
-        form = ExpenseForm()
+        form = ExpenseForm(user=user)
     
     return render(request, 'ecommerce/expense_form.html', {'form': form, 'is_admin': is_admin})
 
@@ -1339,26 +1651,25 @@ def financial_report(request):
     expenses = expenses_qs.filter(date__range=[start, end])
     total_expenses = sum(e.amount for e in expenses)
     
-    # Current stock value (simplified - actual COGS needed)
+    # Current stock value (at retail price)
     current_stock_value = sum(p.price * p.stock for p in products_qs)
     
-    # COGS (using average cost or from consignments - simplified)
-    cogs = stock_sold * 0  # Will need unit cost tracking
-    
-    # Calculate average product cost from consignments
+    # COGS: Calculate weighted average cost from period consignments only
+    # This is more accurate than using all-time average
     total_units_received = sum(
         sum(item.quantity for item in c.items.all())
-        for c in consignments_qs
+        for c in consignments
     )
-    total_cost_all = sum(c.get_total_cost() for c in consignments_qs)
+    total_cost_all = sum(c.get_total_cost() for c in consignments)
     avg_unit_cost = (total_cost_all / total_units_received) if total_units_received > 0 else 0
     cogs = stock_sold * avg_unit_cost
     
     gross_profit = total_sales - cogs
     net_profit = gross_profit - total_expenses
     
-    # Low stock alerts
-    low_stock_products = products_qs.filter(stock__lte=5, stock__gt=0)
+    # Low stock alerts - use configurable threshold
+    low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
+    low_stock_products = products_qs.filter(stock__lte=low_stock_threshold, stock__gt=0)
     
     context = {
         'start_date': start,

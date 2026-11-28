@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth import get_user_model
-from .models import Product, OrderItem, Payment, Customer, Consignment, ConsignmentItem, Expense, Supplier
+from .models import Product, OrderItem, Payment, Customer, Consignment, ConsignmentItem, Expense, Supplier, Store
 
 User = get_user_model()
 
@@ -42,6 +42,8 @@ class CustomUserCreationForm(UserCreationForm):
         user.email = self.cleaned_data["email"]
         user.first_name = self.cleaned_data["first_name"]
         user.last_name = self.cleaned_data["last_name"]
+        # Ensure password is hashed (UserCreationForm handles this in super().save()
+        # but we call with commit=False so we need to ensure it's set)
         if commit:
             user.save()
             customer = user.customer
@@ -94,7 +96,7 @@ class PaymentForm(forms.ModelForm):
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "description", "price", "stock", "category", "brand"]
+        fields = ["name", "description", "price", "stock", "category", "brand", "store"]
         widgets = {
             "name": forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g Samsung Galaxy S22'}),
             "description": forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Describe the product'}),
@@ -102,13 +104,22 @@ class ProductForm(forms.ModelForm):
             "stock": forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0', 'min': '0'}),
             "category": forms.Select(attrs={'class': 'form-select'}),
             "brand": forms.Select(attrs={'class': 'form-select'}),
+            "store": forms.Select(attrs={'class': 'form-select'}),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # For managers, limit store choices to their store
+        if user and hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            self.fields['store'].queryset = Store.objects.filter(pk=user.staff_profile.store.pk)
+            self.fields['store'].initial = user.staff_profile.store
+            self.fields['store'].widget.attrs['disabled'] = True
 
 
 class ConsignmentForm(forms.ModelForm):
     class Meta:
         model = Consignment
-        fields = ['reference_number', 'supplier', 'date_received', 'freight_cost', 'customs_tax', 'other_expenses']
+        fields = ['reference_number', 'supplier', 'date_received', 'freight_cost', 'customs_tax', 'other_expenses', 'store']
         widgets = {
             'reference_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g CON-2024-001'}),
             'supplier': forms.Select(attrs={'class': 'form-select'}),
@@ -116,7 +127,16 @@ class ConsignmentForm(forms.ModelForm):
             'freight_cost': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'customs_tax': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'other_expenses': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'store': forms.Select(attrs={'class': 'form-select'}),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # For managers, limit store choices to their store
+        if user and hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            self.fields['store'].queryset = Store.objects.filter(pk=user.staff_profile.store.pk)
+            self.fields['store'].initial = user.staff_profile.store
+            self.fields['store'].widget.attrs['disabled'] = True
 
 
 class ConsignmentItemForm(forms.ModelForm):
@@ -135,13 +155,22 @@ class ConsignmentItemForm(forms.ModelForm):
 class ExpenseForm(forms.ModelForm):
     class Meta:
         model = Expense
-        fields = ['category', 'description', 'amount', 'date']
+        fields = ['category', 'description', 'amount', 'date', 'store']
         widgets = {
             'category': forms.Select(attrs={'class': 'form-select'}),
             'description': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Optional description'}),
             'amount': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
             'date': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+            'store': forms.Select(attrs={'class': 'form-select'}),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # For managers, limit store choices to their store
+        if user and hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            self.fields['store'].queryset = Store.objects.filter(pk=user.staff_profile.store.pk)
+            self.fields['store'].initial = user.staff_profile.store
+            self.fields['store'].widget.attrs['disabled'] = True
 
 
 class SupplierForm(forms.ModelForm):

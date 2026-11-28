@@ -7,7 +7,7 @@
     <h1>Good to see you, {{ user.username }} 👋</h1>
     <p>Here's what's happening with your store today.</p>
   </div>
-  <a href="{% url 'order_product' %}" class="btn btn-primary">
+  <a href="{% url 'product_list' %}" class="btn btn-primary">
     <i class="bi bi-plus-lg me-1"></i> New Order
   </a>
 </div>
@@ -94,7 +94,7 @@
           <tr>
             <td><span class="fw-600">#{{ order.id }}</span></td>
             <td>{{ order.order_date|date:"M d, Y" }}</td>
-            <td>{{ order.orderitem_set.count }} item(s)</td>
+            <td>{{ order.items.count }} item(s)</td>
             <td>KSh {{ order.get_total_amount }}</td>
             <td>KSh {{ order.get_total_paid }}</td>
             <td>
@@ -121,7 +121,7 @@
           <tr>
             <td colspan="8" class="text-center py-4" style="color:var(--muted);">
               <i class="bi bi-inbox fs-4 d-block mb-2"></i>
-              No orders yet. <a href="{% url 'order_product' %}">Place your first order</a>
+              No orders yet. <a href="{% url 'product_list' %}">Place your first order</a>
             </td>
           </tr>
           {% endfor %}

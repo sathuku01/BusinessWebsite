@@ -22,7 +22,7 @@
               </tr>
             </thead>
             <tbody>
-              {% for item in cart.items.select_related %}
+              {% for item in cart.items.all %}
               <tr>
                 <td>
                   <div class="fw-bold">{{ item.product.name }}</div>

@@ -63,7 +63,7 @@ CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if os.ge
 CSRF_COOKIE_SECURE = env_flag('CSRF_COOKIE_SECURE', not DEBUG)
 SESSION_COOKIE_SECURE = env_flag('SESSION_COOKIE_SECURE', not DEBUG)
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_AGE = 9600
+SESSION_COOKIE_AGE = 86400  # 24 hours (was 2.6 hours)
 SESSION_SAVE_EVERY_REQUEST = True
 
 # 36000 is too short for preload, which browsers only honour at one year or more.
@@ -77,6 +77,9 @@ SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 # Proxy SSL header for Nginx/load balancer
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Login URL - use custom login page instead of Django default /accounts/login/
+LOGIN_URL = 'login'
 
 # Application definition
 
@@ -110,7 +113,7 @@ CONTENT_SECURITY_POLICY = {
         "default-src": ["'self'"],
         "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
         "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
-        "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
+        "img-src": ["'self'", "data:", "https://res.cloudinary.com", "https://*.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
         "connect-src": ["'self'", "https://api.cloudinary.com"],
         "object-src": ["'none'"],
@@ -147,11 +150,13 @@ AUTH_USER_MODEL = 'ecommerce.User'
 
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+database_url = os.environ.get("DATABASE_URL", "sqlite:///db.sqlite3")
+is_sqlite = database_url.startswith("sqlite")
 DATABASES = {
     "default": dj_database_url.parse(
-        os.environ.get("DATABASE_URL"),
+        database_url,
         conn_max_age=0,
-        ssl_require=True,
+        ssl_require=not is_sqlite,
     )
 }
 
@@ -180,6 +185,9 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
+
+# Low stock threshold for alerts
+LOW_STOCK_THRESHOLD = int(os.getenv('LOW_STOCK_THRESHOLD', '5'))
 
 
 # Static files (CSS, JavaScript, Images)

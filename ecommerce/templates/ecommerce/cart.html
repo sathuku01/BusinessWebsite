@@ -22,7 +22,7 @@
           </tr>
         </thead>
         <tbody>
-          {% for item in cart.items.select_related %}
+          {% for item in cart.items.all %}
           <tr>
             <td>
               <a href="{% url 'product_detail' item.product.id %}" class="fw-bold text-decoration-none">{{ item.product.name }}</a>

@@ -18,13 +18,13 @@
       </div>
       {% if product.images.all|length > 1 %}
       <div class="gallery-controls mt-2">
-        <button class="gallery-nav prev-btn" onclick="prevDetailImage(this)"><i class="bi bi-chevron-left"></i></button>
+        <button class="gallery-nav prev-btn" data-action="prev"><i class="bi bi-chevron-left"></i></button>
         <div class="gallery-dots">
           {% for image in product.images.all %}
-          <span class="dot {% if forloop.first %}active{% endif %}" onclick="goToDetailImage(this, {{ forloop.counter0 }})"></span>
+          <span class="dot {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}"></span>
           {% endfor %}
         </div>
-        <button class="gallery-nav next-btn" onclick="nextDetailImage(this)"><i class="bi bi-chevron-right"></i></button>
+        <button class="gallery-nav next-btn" data-action="next"><i class="bi bi-chevron-right"></i></button>
       </div>
       {% endif %}
     </div>
@@ -64,9 +64,16 @@
       
       <div class="d-flex gap-2">
         {% if product.stock > 0 %}
-          <a href="{% url 'order_product' %}?product_id={{ product.id }}" class="btn btn-primary flex-grow-1">
-            <i class="bi bi-cart-plus me-1"></i> Place Order
-          </a>
+          <form method="post" action="{% url 'add_to_cart' product.id %}" class="flex-grow-1 d-inline">
+            {% csrf_token %}
+            <div class="input-group mb-2">
+              <span class="input-group-text">Qty</span>
+              <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control" style="width: 80px;">
+            </div>
+            <button type="submit" class="btn btn-primary w-100">
+              <i class="bi bi-cart-plus me-1"></i> Add to Cart
+            </button>
+          </form>
         {% else %}
           <button class="btn btn-secondary flex-grow-1" disabled>Unavailable</button>
         {% endif %}
@@ -141,6 +148,7 @@ document.addEventListener('DOMContentLoaded', function() {
   
   const images = gallery.querySelectorAll('.gallery-image');
   const dots = gallery.querySelectorAll('.dot');
+  const controls = gallery.querySelector('.gallery-controls');
   
   function showImage(index) {
     images.forEach((img, i) => img.classList.toggle('hidden', i !== index));
@@ -148,29 +156,48 @@ document.addEventListener('DOMContentLoaded', function() {
     gallery.dataset.current = index;
   }
   
-  window.nextDetailImage = function(btn) {
+  function nextImage() {
     let idx = parseInt(gallery.dataset.current || 0);
     idx = (idx + 1) % images.length;
     showImage(idx);
-  };
+  }
   
-  window.prevDetailImage = function(btn) {
+  function prevImage() {
     let idx = parseInt(gallery.dataset.current || 0);
     idx = (idx - 1 + images.length) % images.length;
     showImage(idx);
-  };
+  }
   
-  window.goToDetailImage = function(dot, idx) {
+  function goToImage(idx) {
     showImage(idx);
-  };
+  }
+  
+  // Event delegation for gallery controls
+  if (controls) {
+    controls.addEventListener('click', (e) => {
+      const btn = e.target.closest('.gallery-nav');
+      const dot = e.target.closest('.dot');
+      
+      if (btn) {
+        const action = btn.dataset.action;
+        if (action === 'next') nextImage();
+        else if (action === 'prev') prevImage();
+      } else if (dot) {
+        const idx = parseInt(dot.dataset.index, 10);
+        if (!isNaN(idx)) goToImage(idx);
+      }
+    });
+  }
   
   // Touch swipe support
   let startX = 0;
-  gallery.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+  gallery.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
   gallery.addEventListener('touchend', e => {
     const endX = e.changedTouches[0].clientX;
     const diff = startX - endX;
-    if (Math.abs(diff) > 50) diff > 0 ? nextDetailImage() : prevDetailImage();
+    if (Math.abs(diff) > 50) {
+      diff > 0 ? nextImage() : prevImage();
+    }
   });
 });
 </script>

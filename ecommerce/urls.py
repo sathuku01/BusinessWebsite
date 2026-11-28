@@ -11,12 +11,13 @@ from .views import (
     PaymentViewSet, DebtViewSet, add_payment, add_payment_standalone, update_payment, delete_payment,
     register_view, login_view, logout_view, csp_report_view,
     dashboard_view, orders_list_view, order_detail_view, debts_list_view,
-    profile_view, ProfileView, order_product_view, change_password_view,
+    profile_view, ProfileView, change_password_view,
     custom_login, admin_dashboard, payment_list_view, update_order_status, add_product, update_product, delete_product, product_list, admin_products_list, reports_view,
     admin_update_order, admin_delete_order, adjust_stock, product_detail, mark_payment_paid,
     consignment_list, add_consignment, add_supplier, add_expense, expense_list, financial_report,
     add_to_cart_view, cart_detail_view, update_cart_item_view, remove_cart_item_view, clear_cart_view, checkout_view,
-    staff_list, staff_create, staff_edit, staff_delete
+    staff_list, staff_create, staff_edit, staff_delete,
+    health_check, verify_email, password_reset_request, password_reset_confirm
 )
 
 
@@ -39,12 +40,18 @@ urlpatterns = [
     # Authentication endpoints
     path('auth/login/', obtain_auth_token, name='api_token_auth'),   # token login
     path('auth/register/', register_view, name='register'),          # function view
+    path('auth/verify-email/<str:token>/', verify_email, name='verify_email'),
+    path('auth/password-reset/', password_reset_request, name='password_reset_request'),
+    path('auth/password-reset/<str:token>/', password_reset_confirm, name='password_reset_confirm'),
     path('auth/login-page/', custom_login, name='login'),            # custom login with redirect logic
     path('auth/logout/', logout_view, name='logout'),                # logout
     path('auth/profile/', ProfileView.as_view(), name='profile'),    # APIView class
 
     # Browser-posted CSP violation reports (no CSRF token, logs only)
     path('csp-report/', csp_report_view, name='csp_report'),
+
+    # Health check endpoint (for load balancers / orchestration)
+    path('health/', health_check, name='health_check'),
 
     # Customer pages
     path('dashboard/', dashboard_view, name='dashboard'),
@@ -53,7 +60,6 @@ urlpatterns = [
     path('my-debts/', debts_list_view, name='debts_list'),
     path('profile-page/', profile_view, name='profile_page'),        # template profile
      path('auth/change-password/', change_password_view, name='change_password'),
-    path('order-product/', order_product_view, name='order_product'),
     path('cart/add/<int:product_id>/', add_to_cart_view, name='add_to_cart'),
     path('cart/', cart_detail_view, name='cart_detail'),
     path('cart/items/<int:pk>/update/', update_cart_item_view, name='update_cart_item'),

@@ -51,14 +51,16 @@ def add_item_to_cart(cart, product, quantity=1):
     if quantity <= 0:
         raise ValidationError('Quantity must be greater than zero.')
 
-    item, created = CartItem.objects.get_or_create(
-        cart=cart,
-        product=product,
-        defaults={'quantity': quantity},
-    )
-    if not created:
-        item.quantity += quantity
-        item.save(update_fields=['quantity', 'updated_at'])
+    with transaction.atomic():
+        # Lock the cart item row for update to prevent race conditions
+        item, created = CartItem.objects.select_for_update().get_or_create(
+            cart=cart,
+            product=product,
+            defaults={'quantity': quantity},
+        )
+        if not created:
+            item.quantity += quantity
+            item.save(update_fields=['quantity', 'updated_at'])
     return item
 
 
@@ -101,8 +103,12 @@ def create_order_from_cart(cart, customer):
     if invalid_items:
         raise ValidationError('Cart contains items that exceed available stock.')
 
+    # Get store from first cart item's product (all items should be from same store)
+    first_item = cart.items.select_related('product').first()
+    store = first_item.product.store if first_item and first_item.product else None
+
     with transaction.atomic():
-        order = Order.objects.create(customer=customer, status='pending')
+        order = Order.objects.create(customer=customer, store=store, status='pending')
         for cart_item in cart.items.select_related('product'):
             OrderItem.objects.create(
                 order=order,
@@ -124,8 +130,16 @@ def merge_guest_cart_into_user_cart(request, user):
         return get_or_create_user_cart(user)
 
     user_cart = get_or_create_user_cart(user)
+    import logging
+    logger = logging.getLogger(__name__)
+    
     with transaction.atomic():
         for guest_item in guest_cart.items.select_related('product'):
+            # Skip if product was deleted (shouldn't happen due to CASCADE, but safety check)
+            if not guest_item.product:
+                logger.warning(f"Skipping cart item with missing product during merge for user {user.username}")
+                continue
+                
             user_item, created = CartItem.objects.get_or_create(
                 cart=user_cart,
                 product=guest_item.product,
