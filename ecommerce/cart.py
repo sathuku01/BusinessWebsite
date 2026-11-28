@@ -128,8 +128,16 @@ def merge_guest_cart_into_user_cart(request, user):
         return get_or_create_user_cart(user)
 
     user_cart = get_or_create_user_cart(user)
+    import logging
+    logger = logging.getLogger(__name__)
+    
     with transaction.atomic():
         for guest_item in guest_cart.items.select_related('product'):
+            # Skip if product was deleted (shouldn't happen due to CASCADE, but safety check)
+            if not guest_item.product:
+                logger.warning(f"Skipping cart item with missing product during merge for user {user.username}")
+                continue
+                
             user_item, created = CartItem.objects.get_or_create(
                 cart=user_cart,
                 product=guest_item.product,
