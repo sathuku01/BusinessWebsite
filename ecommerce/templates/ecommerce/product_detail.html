@@ -18,13 +18,13 @@
       </div>
       {% if product.images.all|length > 1 %}
       <div class="gallery-controls mt-2">
-        <button class="gallery-nav prev-btn" onclick="prevDetailImage(this)"><i class="bi bi-chevron-left"></i></button>
+        <button class="gallery-nav prev-btn" data-action="prev"><i class="bi bi-chevron-left"></i></button>
         <div class="gallery-dots">
           {% for image in product.images.all %}
-          <span class="dot {% if forloop.first %}active{% endif %}" onclick="goToDetailImage(this, {{ forloop.counter0 }})"></span>
+          <span class="dot {% if forloop.first %}active{% endif %}" data-index="{{ forloop.counter0 }}"></span>
           {% endfor %}
         </div>
-        <button class="gallery-nav next-btn" onclick="nextDetailImage(this)"><i class="bi bi-chevron-right"></i></button>
+        <button class="gallery-nav next-btn" data-action="next"><i class="bi bi-chevron-right"></i></button>
       </div>
       {% endif %}
     </div>
@@ -145,6 +145,7 @@ document.addEventListener('DOMContentLoaded', function() {
   
   const images = gallery.querySelectorAll('.gallery-image');
   const dots = gallery.querySelectorAll('.dot');
+  const controls = gallery.querySelector('.gallery-controls');
   
   function showImage(index) {
     images.forEach((img, i) => img.classList.toggle('hidden', i !== index));
@@ -152,29 +153,48 @@ document.addEventListener('DOMContentLoaded', function() {
     gallery.dataset.current = index;
   }
   
-  window.nextDetailImage = function(btn) {
+  function nextImage() {
     let idx = parseInt(gallery.dataset.current || 0);
     idx = (idx + 1) % images.length;
     showImage(idx);
-  };
+  }
   
-  window.prevDetailImage = function(btn) {
+  function prevImage() {
     let idx = parseInt(gallery.dataset.current || 0);
     idx = (idx - 1 + images.length) % images.length;
     showImage(idx);
-  };
+  }
   
-  window.goToDetailImage = function(dot, idx) {
+  function goToImage(idx) {
     showImage(idx);
-  };
+  }
+  
+  // Event delegation for gallery controls
+  if (controls) {
+    controls.addEventListener('click', (e) => {
+      const btn = e.target.closest('.gallery-nav');
+      const dot = e.target.closest('.dot');
+      
+      if (btn) {
+        const action = btn.dataset.action;
+        if (action === 'next') nextImage();
+        else if (action === 'prev') prevImage();
+      } else if (dot) {
+        const idx = parseInt(dot.dataset.index, 10);
+        if (!isNaN(idx)) goToImage(idx);
+      }
+    });
+  }
   
   // Touch swipe support
   let startX = 0;
-  gallery.addEventListener('touchstart', e => startX = e.touches[0].clientX);
+  gallery.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
   gallery.addEventListener('touchend', e => {
     const endX = e.changedTouches[0].clientX;
     const diff = startX - endX;
-    if (Math.abs(diff) > 50) diff > 0 ? nextDetailImage() : prevDetailImage();
+    if (Math.abs(diff) > 50) {
+      diff > 0 ? nextImage() : prevImage();
+    }
   });
 });
 </script>
