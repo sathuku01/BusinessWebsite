@@ -194,6 +194,13 @@ class Product(models.Model):
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='products', null=True, blank=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['store', 'category']),        # admin_products_list filter
+            models.Index(fields=['store', 'stock']),           # low stock queries
+            models.Index(fields=['store', '-id']),             # recent products
+        ]
+
     def __str__(self):
         return self.name
 
@@ -270,8 +277,9 @@ class Order(models.Model):
 
     class Meta:
         indexes = [
-            models.Index(fields=['store', 'status', 'order_date']),
-            models.Index(fields=['customer', 'order_date']),
+            models.Index(fields=['store', '-order_date']),     # orders_list, reports, dashboard
+            models.Index(fields=['customer', '-order_date']),  # customer dashboard
+            models.Index(fields=['store', 'status']),          # status breakdown
         ]
 
     def __str__(self):
@@ -380,7 +388,7 @@ class Payment(models.Model):
 
     class Meta:
         indexes = [
-            models.Index(fields=['order', 'status', 'payment_date']),
+            models.Index(fields=['order', '-payment_date']),   # payment_list
         ]
 
     def clean(self):
@@ -430,7 +438,10 @@ class Debt(models.Model):
             )
         ]
         indexes = [
-            models.Index(fields=['customer', 'is_paid', 'outstanding_balance']),
+            models.Index(fields=['customer', 'is_paid']),      # debts_list filter
+            models.Index(fields=['order', 'is_paid']),         # debt lookup
+            # NO index on ['customer', 'order'] — UniqueConstraint creates it
+            models.Index(fields=['is_paid', '-outstanding_balance']), # top_debtors (global)
         ]
 
     def calculate_outstanding_balance(self):
@@ -475,6 +486,11 @@ class StockAdjustment(models.Model):
     reason = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['product', '-created_at']),   # audit trail
+        ]
+
     def __str__(self):
         return f"{self.adjustment_type} {self.quantity} for {self.product.name}"
 
@@ -501,6 +517,9 @@ class Consignment(models.Model):
 
     class Meta:
         ordering = ['-date_received']
+        indexes = [
+            models.Index(fields=['store', '-date_received']),  # consignment_list
+        ]
 
     def __str__(self):
         return f"Consignment {self.reference_number}"
@@ -553,6 +572,10 @@ class Expense(models.Model):
 
     class Meta:
         ordering = ['-date']
+        indexes = [
+            models.Index(fields=['store', '-date']),           # expense_list, reports
+            models.Index(fields=['store', 'category']),        # category breakdown
+        ]
 
     def __str__(self):
         return f"{self.get_category_display()}: KSh {self.amount}"
