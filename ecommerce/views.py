@@ -1210,6 +1210,7 @@ def product_list(request):
     stock_filter = request.GET.get('stock', 'all')
     min_price = request.GET.get('min_price')
     max_price = request.GET.get('max_price')
+    page = request.GET.get('page', 1)
 
     products = Product.objects.all().prefetch_related('images', 'category', 'brand')
 
@@ -1240,11 +1241,17 @@ def product_list(request):
 
     products = products.order_by('name')
 
+    # Pagination
+    from django.core.paginator import Paginator
+    paginator = Paginator(products, 12)  # 12 products per page
+    page_obj = paginator.get_page(page)
+
     categories = Category.objects.all()
     brands = Brand.objects.all()
 
     return render(request, "ecommerce/product_list.html", {
-        "products": products,
+        "products": page_obj.object_list,
+        "page_obj": page_obj,
         "categories": categories,
         "brands": brands,
         "selected_category": category_slug or '',
