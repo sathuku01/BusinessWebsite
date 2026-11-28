@@ -120,7 +120,7 @@ CONTENT_SECURITY_POLICY = {
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],
         "form-action": ["'self'"],
-        "report-uri": ["/api/csp-report/"],
+        "report-uri": ["/csp-report/"],
     }
 }
 
