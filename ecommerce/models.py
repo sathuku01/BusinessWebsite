@@ -456,10 +456,11 @@ class Payment(models.Model):
         ]
 
     def clean(self):
-        # Exclude current payment when editing
-        total_paid_excluding_current = sum(
-            p.amount for p in self.order.payments.exclude(pk=self.pk)
-        )
+        # Exclude current payment when editing - use aggregate for efficiency
+        from django.db.models import Sum
+        total_paid_excluding_current = self.order.payments.exclude(pk=self.pk).aggregate(
+            total=Sum('amount')
+        )['total'] or 0
         new_total_paid = total_paid_excluding_current + self.amount
 
         if new_total_paid > self.order.get_total_amount():
@@ -470,8 +471,9 @@ class Payment(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()  # run validation before saving
-        # Determine status for this payment based on order totals
-        total_paid = sum(p.amount for p in self.order.payments.all())
+        # Determine status for this payment based on order totals - use aggregate
+        from django.db.models import Sum
+        total_paid = self.order.payments.aggregate(total=Sum('amount'))['total'] or 0
         # Include this payment if it's new (not yet in DB)
         if not self.pk:
             total_paid += self.amount
