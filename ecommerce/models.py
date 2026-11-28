@@ -63,6 +63,30 @@ class EmailVerificationToken(models.Model):
         return f"Email verification for {self.user.username}"
 
 
+class PasswordResetToken(models.Model):
+    """Token for password reset requests."""
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='password_reset_token'
+    )
+    token = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['token']),
+        ]
+
+    def is_valid(self):
+        from django.utils import timezone
+        return timezone.now() < self.expires_at
+
+    def __str__(self):
+        return f"Password reset for {self.user.username}"
+
+
 class Store(models.Model):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=20, unique=True)

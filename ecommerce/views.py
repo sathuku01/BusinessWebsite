@@ -339,6 +339,95 @@ def login_view(request):
     return render(request, 'auth/login.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
+def password_reset_request(request):
+    """Request a password reset email."""
+    from .models import PasswordResetToken
+    from django.utils import timezone
+    from datetime import timedelta
+    from django.core.mail import send_mail
+    from django.conf import settings
+    import secrets
+    
+    if request.method == 'POST':
+        email = request.POST.get('email', '').strip()
+        if not email:
+            messages.error(request, 'Please enter your email address.')
+        else:
+            try:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                user = User.objects.get(email=email)
+                
+                # Create password reset token
+                import secrets
+                from django.utils import timezone
+                from datetime import timedelta
+                from .models import PasswordResetToken
+                
+                token = secrets.token_urlsafe(32)
+                expires_at = timezone.now() + timedelta(hours=1)
+                PasswordResetToken.objects.update_or_create(
+                    user=user,
+                    defaults={'token': token, 'expires_at': expires_at}
+                )
+                
+                # Send reset email
+                from django.core.mail import send_mail
+                from django.conf import settings
+                reset_url = request.build_absolute_uri(
+                    reverse('password_reset_confirm', kwargs={'token': token})
+                )
+                try:
+                    send_mail(
+                        'Reset your BizStore password',
+                        f'Click the link to reset your password: {reset_url}\n\nThis link expires in 1 hour.\n\nIf you did not request this, please ignore this email.',
+                        settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
+                        [user.email],
+                        fail_silently=True,
+                    )
+                except Exception:
+                    pass  # Fail silently if email not configured
+                
+                messages.success(request, 'If the email exists, a password reset link has been sent.')
+            except User.DoesNotExist:
+                # Don't reveal if email exists
+                messages.success(request, 'If the email exists, a password reset link has been sent.')
+            return redirect('login')
+    
+    return render(request, 'auth/password_reset.html')
+
+
+def password_reset_confirm(request, token):
+    """Confirm password reset with token."""
+    from .models import PasswordResetToken
+    from django.utils import timezone
+    
+    try:
+        reset_token = PasswordResetToken.objects.select_related('user').get(token=token)
+    except PasswordResetToken.DoesNotExist:
+        messages.error(request, 'Invalid or expired password reset link.')
+        return redirect('password_reset_request')
+    
+    if not reset_token.is_valid():
+        messages.error(request, 'Password reset link has expired.')
+        reset_token.delete()
+        return redirect('password_reset_request')
+    
+    if request.method == 'POST':
+        from django.contrib.auth.forms import SetPasswordForm
+        form = SetPasswordForm(reset_token.user, request.POST)
+        if form.is_valid():
+            form.save()
+            reset_token.delete()
+            messages.success(request, 'Password has been reset. You can now log in.')
+            return redirect('login')
+    else:
+        from django.contrib.auth.forms import SetPasswordForm
+        form = SetPasswordForm(reset_token.user)
+    
+    return render(request, 'auth/password_reset_confirm.html', {'form': form, 'token': token})
+
+
 @require_POST
 @login_required
 def logout_view(request):
