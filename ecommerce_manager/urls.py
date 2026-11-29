@@ -25,6 +25,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('ecommerce.urls')),
     path('accounts/', include('django.contrib.auth.urls')),  # Django built-in auth views
+    path('auth/', include('social_django.urls', namespace='social')),  # Google OAuth
     path('', lambda request: redirect(reverse('product_list'))),
 ]
 
