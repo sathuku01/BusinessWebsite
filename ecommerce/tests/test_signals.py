@@ -209,11 +209,7 @@ class OrderItemPostSaveSignalTests(TestCase):
         self.assertEqual(debt.outstanding_balance, Decimal('300.00'))
     
     def test_update_debt_after_orderitem_deleted(self):
-        """Deleting OrderItem does NOT update debt (no post_delete signal).
-        
-        NOTE: Current implementation only has post_save signal for OrderItem.
-        A post_delete signal would be needed to recalculate debt on item deletion.
-        """
+        """Deleting OrderItem updates debt via post_delete signal."""
         customer = CustomerFactory()
         order = OrderFactory(customer=customer)
         product = ProductFactory(price=Decimal('100.00'))
@@ -226,8 +222,8 @@ class OrderItemPostSaveSignalTests(TestCase):
         order.items.first().delete()
         
         debt.refresh_from_db()
-        # Debt NOT updated because no post_delete signal
-        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+        # Debt IS updated because of post_delete signal
+        self.assertEqual(debt.outstanding_balance, Decimal('0.00'))
 
 
 class UserSignalTests(TestCase):

@@ -63,6 +63,20 @@ def update_debt_after_orderitem(sender, instance, **kwargs):
     )
     debt.calculate_outstanding_balance()
 
+
+@receiver(post_delete, sender=OrderItem)
+def update_debt_after_orderitem_deleted(sender, instance, **kwargs):
+    """Recalculate debt when an OrderItem is deleted.
+    
+    This ensures debt is recalculated when items are removed from an order.
+    """
+    order = instance.order
+    try:
+        debt = Debt.objects.get(order=order)
+        debt.calculate_outstanding_balance()
+    except Debt.DoesNotExist:
+        pass
+
 User = get_user_model()
 
 @receiver(post_save, sender=User)
