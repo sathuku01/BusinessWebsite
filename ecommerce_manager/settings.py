@@ -122,6 +122,7 @@ INSTALLED_APPS = [
     'ecommerce.apps.EcommerceConfig',
     'rest_framework',
     "cloudinary",
+    'social_django',
 ]
 
 MIDDLEWARE = [
@@ -144,11 +145,12 @@ CONTENT_SECURITY_POLICY = {
         "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com", "https://*.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
-        "connect-src": ["'self'", "https://api.cloudinary.com"],
+        "connect-src": ["'self'", "https://api.cloudinary.com", "https://accounts.google.com", "https://oauth2.googleapis.com"],
         "object-src": ["'none'"],
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],
         "form-action": ["'self'"],
+        "frame-src": ["'self'", "https://accounts.google.com"],
         "report-uri": ["/api/csp-report/"],
     }
 }
@@ -175,6 +177,36 @@ TEMPLATES = [
 WSGI_APPLICATION = 'ecommerce_manager.wsgi.application'
 
 AUTH_USER_MODEL = 'ecommerce.User'
+
+# Authentication backends
+AUTHENTICATION_BACKENDS = [
+    'social_core.backends.google.GoogleOAuth2',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+# Google OAuth2 Configuration
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = os.getenv('GOOGLE_OAUTH2_CLIENT_ID')
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = os.getenv('GOOGLE_OAUTH2_CLIENT_SECRET')
+
+# Custom Pipeline - creates user with email_verified=True
+SOCIAL_AUTH_PIPELINE = (
+    'social_core.pipeline.social_auth.social_details',
+    'social_core.pipeline.social_auth.social_uid',
+    'social_core.pipeline.social_auth.auth_allowed',
+    'social_core.pipeline.social_auth.social_user',
+    'social_core.pipeline.user.get_username',
+    'ecommerce.pipeline.create_user',  # Custom pipeline function
+    'social_core.pipeline.social_auth.associate_user',
+    'social_core.pipeline.social_auth.load_extra_data',
+    'social_core.pipeline.user.user_details',
+)
+
+# Redirect URLs
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = '/dashboard/'
+SOCIAL_AUTH_LOGIN_ERROR_URL = '/auth/login-page/'
+SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
+
+SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE = ['openid', 'email', 'profile']
 
 
 # Database
