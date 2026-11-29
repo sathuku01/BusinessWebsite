@@ -414,36 +414,37 @@ class OrderItem(models.Model):
             raise ValidationError(f"Only {available_stock} items left in stock.")
 
     def save(self, *args, **kwargs):
-        # Run validation and stock update atomically with row locking
+        # Run validation and stock update atomically using a single F() update with WHERE clause
+        # This prevents race conditions by checking stock availability as part of the update
         from django.db import transaction
         from django.db.models import F
 
         with transaction.atomic():
-            # Lock the product row for update
-            product = Product.objects.select_for_update().get(pk=self.product.pk)
-
-            # Run validation
+            # Determine the net stock change needed
             if self.pk:
-                # If updating, restore old quantity before checking
+                # If updating, get the old quantity
                 old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-                available_stock = product.stock + old_quantity
+                net_change = self.quantity - old_quantity
             else:
-                available_stock = product.stock
+                net_change = self.quantity
 
-            if self.quantity > available_stock:
-                raise ValidationError(f"Only {available_stock} items left in stock.")
+            # Single atomic check-and-update: only decrement if sufficient stock exists
+            # The WHERE clause ensures we only update if stock >= net_change (for increases, always true)
+            if net_change > 0:
+                updated = Product.objects.filter(
+                    pk=self.product.pk,
+                    stock__gte=net_change
+                ).update(stock=F('stock') - net_change)
+
+                if not updated:
+                    # Re-fetch to get current stock for error message
+                    product = Product.objects.get(pk=self.product.pk)
+                    raise ValidationError(f"Only {product.stock} items left in stock.")
+            else:
+                # For decreases (or no change), just add back the difference
+                Product.objects.filter(pk=self.product.pk).update(stock=F('stock') - net_change)
 
             super().save(*args, **kwargs)
-
-            # Subtract new quantity safely using F() expression to avoid race conditions
-            if self.pk:
-                # If updating, restore old quantity before subtracting
-                old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-                Product.objects.filter(pk=product.pk).update(stock=F('stock') + old_quantity)
-
-            Product.objects.filter(pk=product.pk).update(stock=F('stock') - self.quantity)
-            # Refresh product instance if needed later
-            product.refresh_from_db()
 
     def delete(self, *args, **kwargs):
         # Restore stock when item is removed atomically
