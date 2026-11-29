@@ -25,6 +25,10 @@ import dj_database_url
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Ensure logs directory exists
+LOGS_DIR = BASE_DIR / 'logs'
+LOGS_DIR.mkdir(exist_ok=True)
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -33,6 +37,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     raise ValueError("DJANGO_SECRET_KEY environment variable is required")
+
+# SECRET_KEY rotation support: comma-separated list of previous keys
+# Used during rotation window (wait for session expiry before removing old key)
+_raw_fallbacks = os.getenv("DJANGO_SECRET_KEY_FALLBACKS", "")
+SECRET_KEY_FALLBACKS = list(dict.fromkeys(
+    k.strip() for k in _raw_fallbacks.split(",") if k.strip()
+))
+if SECRET_KEY in SECRET_KEY_FALLBACKS:
+    raise ValueError("DJANGO_SECRET_KEY_FALLBACKS must not contain the primary SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
@@ -203,6 +216,10 @@ LOGGING = {
             'format': '[{asctime}] {levelname} {message}',
             'style': '{',
         },
+        'json': {
+            '()': 'pythonjsonlogger.jsonlogger.JsonFormatter',
+            'format': '%(asctime)s %(levelname)s %(name)s %(message)s %(blocked_uri)s %(violated_directive)s %(document_uri)s',
+        },
     },
     'handlers': {
         'console': {
@@ -212,6 +229,13 @@ LOGGING = {
         'sql_console': {
             'class': 'logging.StreamHandler',
             'formatter': 'sql',
+        },
+        'csp_file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': BASE_DIR / 'logs' / 'csp_violations.jsonl',
+            'maxBytes': 10_000_000,
+            'backupCount': 5,
+            'formatter': 'json',
         },
     },
     'root': {
@@ -235,7 +259,7 @@ LOGGING = {
             'propagate': False,
         },
         'csp.violations': {
-            'handlers': ['console'],
+            'handlers': ['console', 'csp_file'],
             'level': 'WARNING',
             'propagate': False,
         },

@@ -214,45 +214,50 @@ CSP_REPORT_MAX_BYTES = 8192
 @csrf_exempt
 @require_POST
 def csp_report_view(request):
+    # Strict Content-Type validation
+    content_type = request.META.get('CONTENT_TYPE', '')
+    if not content_type.startswith(('application/csp-report', 'application/reports+json')):
+        return HttpResponse(status=415)
+    
+    # Size validation
     if int(request.META.get("CONTENT_LENGTH") or 0) > CSP_REPORT_MAX_BYTES:
         return HttpResponse(status=413)
+    
     try:
         report = json.loads(request.body or b"{}")
     except ValueError:
         return HttpResponse(status=400)
-    body = report.get("csp-report", report)
     
-    blocked_uri = body.get("blocked-uri", "?")
-    violated_directive = body.get("violated-directive", "?")
-    document_uri = body.get("document-uri", "?")
-    source_file = body.get("source-file", "?")
+    csp_report = report.get("csp-report", report)
     
+    # Validate required fields
+    if not all(k in csp_report for k in ("document-uri", "violated-directive", "blocked-uri")):
+        return HttpResponse(status=400)
+    
+    blocked_uri = csp_report.get("blocked-uri", "?")
+    violated_directive = csp_report.get("violated-directive", "?")
+    document_uri = csp_report.get("document-uri", "?")
+    source_file = csp_report.get("source-file", "?")
+    
+    # Structured log (JSON for ELK/Sentry)
     csp_logger.warning(
-        "CSP: %s blocked %s (document: %s, source: %s)",
-        blocked_uri, violated_directive, document_uri, source_file
+        "CSP violation",
+        extra={
+            "blocked_uri": blocked_uri,
+            "violated_directive": violated_directive,
+            "document_uri": document_uri,
+            "source_file": source_file,
+        }
     )
     
-    # Alert on critical violations (script-src, object-src, etc.)
-    critical_directives = ['script-src', 'object-src', 'frame-ancestors', 'base-uri']
+    # Aggregated alert (counter, not email) - avoids spam
+    critical_directives = {'script-src', 'object-src', 'frame-ancestors', 'base-uri'}
     if any(d in violated_directive for d in critical_directives):
-        # Send alert email to admins (if email configured)
-        from django.core.mail import mail_admins
-        from django.conf import settings
         try:
-            mail_admins(
-                subject=f'CSP Violation Alert: {violated_directive}',
-                message=(
-                    f'A Content Security Policy violation was detected:\n\n'
-                    f'Blocked URI: {blocked_uri}\n'
-                    f'Violated Directive: {violated_directive}\n'
-                    f'Document URI: {document_uri}\n'
-                    f'Source File: {source_file}\n\n'
-                    f'This may indicate a security issue or misconfiguration.'
-                ),
-                fail_silently=True,
-            )
+            from django.core.cache import cache
+            cache.incr("csp_critical_violations_1h")
         except Exception:
-            pass  # Fail silently if email not configured
+            pass
     
     return HttpResponse(status=204)
 
