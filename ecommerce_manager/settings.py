@@ -78,6 +78,10 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 86400  # 24 hours (was 2.6 hours)
 SESSION_SAVE_EVERY_REQUEST = True
 
+# CSRF cookie age - match session age (24h) instead of Django default 1 year
+# Shorter lifetime reduces attack surface if token is compromised
+CSRF_COOKIE_AGE = 86400  # 24 hours (same as session)
+
 # Cookie SameSite settings for mobile browser compatibility
 # Lax allows cookies on top-level navigations (links, GET forms)
 # None requires Secure and allows cross-site requests
@@ -145,7 +149,7 @@ CONTENT_SECURITY_POLICY = {
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],
         "form-action": ["'self'"],
-        "report-uri": ["/csp-report/"],
+        "report-uri": ["/api/csp-report/"],
     }
 }
 
