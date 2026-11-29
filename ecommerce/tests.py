@@ -1,3 +1,24 @@
+"""
+Legacy tests - kept for backward compatibility.
+New comprehensive test suite is in ecommerce/tests/ package.
+
+Run new tests with:
+    python manage.py test ecommerce.tests
+
+Test modules:
+- ecommerce.tests.test_models        - Model validation, constraints, methods
+- ecommerce.tests.test_signals       - Signal handler tests
+- ecommerce.tests.test_decorators_permissions - Decorator & DRF permission tests
+- ecommerce.tests.test_cart_utils    - Cart utility function tests
+- ecommerce.tests.test_context_processors - Context processor tests
+- ecommerce.tests.test_integration   - End-to-end flow tests
+- ecommerce.tests.test_views_*       - View tests (to be added)
+
+Factories: ecommerce.tests.factories
+Pytest config: ecommerce.tests.conftest
+
+See TEST_ANALYSIS_REPORT.md for full coverage analysis and roadmap.
+"""
 import json
 import re
 
