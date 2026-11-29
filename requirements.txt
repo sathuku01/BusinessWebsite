@@ -12,6 +12,7 @@ psycopg[binary]==3.3.9
 dj_database_url==3.1.2
 cloudinary==1.47.0
 python-json-logger==4.2.0
+social-auth-app-django==5.4.1
 
 # Test dependencies
 factory-boy==3.3.0
