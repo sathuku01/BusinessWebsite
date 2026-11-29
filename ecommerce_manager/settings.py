@@ -63,11 +63,10 @@ def env_flag(name, default):
 # Allow 'testserver' for Django test client
 # Always include testserver to support test client
 _default_allowed = ['testserver', 'localhost', '127.0.0.1']
-if DEBUG:
-    ALLOWED_HOSTS = _default_allowed
-else:
-    _env_hosts = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
-    ALLOWED_HOSTS = list(dict.fromkeys(_default_allowed + _env_hosts))
+_env_hosts = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
+# Always include env hosts (for Vercel preview/production URLs)
+# In DEBUG mode (local dev), env hosts will be empty so only defaults apply
+ALLOWED_HOSTS = list(dict.fromkeys(_default_allowed + _env_hosts))
 
 CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if os.getenv('CSRF_TRUSTED_ORIGINS') else []
 
