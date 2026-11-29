@@ -99,17 +99,30 @@ def create_order_from_cart(cart, customer):
     if not cart.items.exists():
         raise ValidationError('Cart is empty.')
 
-    invalid_items = validate_cart_stock(cart)
-    if invalid_items:
-        raise ValidationError('Cart contains items that exceed available stock.')
-
     # Get store from first cart item's product (all items should be from same store)
     first_item = cart.items.select_related('product').first()
     store = first_item.product.store if first_item and first_item.product else None
 
     with transaction.atomic():
+        # Lock all product rows for the cart items to prevent race conditions
+        cart_items = list(cart.items.select_related('product').select_for_update())
+        
+        # Validate stock inside the transaction with locked rows
+        invalid_items = []
+        for cart_item in cart_items:
+            if cart_item.quantity > cart_item.product.stock:
+                invalid_items.append({
+                    'item': cart_item,
+                    'product': cart_item.product,
+                    'requested': cart_item.quantity,
+                    'available': cart_item.product.stock,
+                })
+        
+        if invalid_items:
+            raise ValidationError('Cart contains items that exceed available stock.')
+
         order = Order.objects.create(customer=customer, store=store, status='pending')
-        for cart_item in cart.items.select_related('product'):
+        for cart_item in cart_items:
             OrderItem.objects.create(
                 order=order,
                 product=cart_item.product,
