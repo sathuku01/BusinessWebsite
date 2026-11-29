@@ -3,10 +3,12 @@ Model validation, constraint, and method tests.
 Tests model clean(), save(), properties, and business logic.
 """
 from decimal import Decimal
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from django.core.exceptions import ValidationError
 from django.db import transaction, IntegrityError
 from django.db.models import ProtectedError
+import unittest
+import threading
 
 from ecommerce.models import Store
 from ecommerce.tests.factories import (
@@ -409,6 +411,155 @@ class StockAdjustmentModelTests(TestCase):
         adj = StockAdjustmentFactory.build(adjustment_type='invalid')
         with self.assertRaises(ValidationError):
             adj.full_clean()
+    
+    def test_increase_adjustment_updates_stock(self):
+        """Increase adjustments should increase product stock."""
+        product = ProductFactory(stock=10)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        StockAdjustmentFactory(
+            product=product,
+            adjusted_by=admin,
+            adjustment_type='increase',
+            quantity=20,
+            reason='Restock'
+        )
+        
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 30)
+    
+    def test_decrease_adjustment_updates_stock(self):
+        """Decrease adjustments should decrease product stock."""
+        product = ProductFactory(stock=50)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        StockAdjustmentFactory(
+            product=product,
+            adjusted_by=admin,
+            adjustment_type='decrease',
+            quantity=10,
+            reason='Damaged'
+        )
+        
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 40)
+    
+    def test_decrease_not_below_zero(self):
+        """Stock should not go below zero on decrease."""
+        product = ProductFactory(stock=5)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        StockAdjustmentFactory(
+            product=product,
+            adjusted_by=admin,
+            adjustment_type='decrease',
+            quantity=10,
+            reason='Test'
+        )
+        
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 0)
+
+
+class StockAdjustmentRaceConditionTests(TransactionTestCase):
+    """Tests for race conditions in stock adjustments."""
+    
+    def setUp(self):
+        self.store = StoreFactory()
+        self.product = ProductFactory(store=self.store, stock=100)
+        self.admin = UserFactory()
+        StaffProfileFactory(user=self.admin, role='admin')
+    
+    @unittest.skip("SQLite doesn't handle concurrent writes well; test with PostgreSQL")
+    def test_concurrent_increase_adjustments(self):
+        """Test that concurrent increase adjustments don't lose stock."""
+        self.product.stock = 10
+        self.product.save()
+        
+        def increase_stock(qty):
+            with transaction.atomic():
+                adj = StockAdjustment.objects.create(
+                    product=self.product,
+                    adjusted_by=self.admin,
+                    adjustment_type='increase',
+                    quantity=qty,
+                    reason='Concurrent restock'
+                )
+        
+        threads = [threading.Thread(target=increase_stock, args=(1,)) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 30)
+    
+    @unittest.skip("SQLite doesn't handle concurrent writes well; test with PostgreSQL")
+    def test_concurrent_decrease_adjustments(self):
+        """Test that concurrent decrease adjustments don't oversell."""
+        self.product.stock = 20
+        self.product.save()
+        
+        def decrease_stock(qty):
+            with transaction.atomic():
+                adj = StockAdjustment.objects.create(
+                    product=self.product,
+                    adjusted_by=self.admin,
+                    adjustment_type='decrease',
+                    quantity=qty,
+                    reason='Concurrent sale'
+                )
+        
+        threads = [threading.Thread(target=decrease_stock, args=(1,)) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 0)
+    
+    @unittest.skip("SQLite doesn't handle concurrent writes well; test with PostgreSQL")
+    def test_concurrent_mixed_adjustments(self):
+        """Test that mixed increase/decrease adjustments are atomic."""
+        self.product.stock = 50
+        self.product.save()
+        
+        results = []
+        
+        def adjust_stock(adj_type, qty):
+            try:
+                with transaction.atomic():
+                    StockAdjustment.objects.create(
+                        product=self.product,
+                        adjusted_by=self.admin,
+                        adjustment_type=adj_type,
+                        quantity=qty,
+                        reason='Concurrent test'
+                    )
+                results.append('success')
+            except Exception:
+                results.append('fail')
+        
+        # 10 increases of 5, 10 decreases of 5
+        threads = []
+        for _ in range(10):
+            threads.append(threading.Thread(target=adjust_stock, args=('increase', 5)))
+            threads.append(threading.Thread(target=adjust_stock, args=('decrease', 5)))
+        
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        
+        self.product.refresh_from_db()
+        # Net change should be 0 (10 * 5 - 10 * 5 = 0)
+        self.assertEqual(self.product.stock, 50)
+        self.assertEqual(results.count('success'), 20)
 
 
 class ConsignmentModelTests(TestCase):
