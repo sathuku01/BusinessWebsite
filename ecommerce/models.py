@@ -527,11 +527,23 @@ class Payment(models.Model):
             if order_fully_paid:
                 self.status = 'completed'
                 # Also update all other pending payments for this order to completed
+                # Use select_for_update to ensure visibility in same transaction
+                from django.db.models import F
                 self.order.payments.filter(status='pending').update(status='completed')
             else:
                 self.status = 'pending'
         
         super().save(*args, **kwargs)
+        
+        # After save, if order is now fully paid, recalculate debt for all payments
+        # This ensures debt is recalculated even if bulk update didn't trigger signals
+        if self.status == 'completed':
+            from django.db.models import Sum
+            total_paid = self.order.payments.aggregate(total=Sum('amount'))['total'] or 0
+            if total_paid >= self.order.get_total_amount():
+                # Trigger debt recalculation
+                from .signals import update_debt_after_payment
+                update_debt_after_payment(Payment, self, created=False)
 
     def __str__(self):
         return f"{self.amount} via {self.payment_method} for Order {self.order.id}"

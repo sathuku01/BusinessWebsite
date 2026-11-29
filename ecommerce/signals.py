@@ -21,6 +21,11 @@ def set_price_from_product(sender, instance, **kwargs):
 
 @receiver(post_save, sender=Payment)
 def update_debt_after_payment(sender, instance, **kwargs):
+    """Recalculate debt for the order using ALL completed payments.
+    
+    This signal ensures debt is recalculated whenever ANY payment changes.
+    It uses ALL completed payments for the order, not just the triggering payment.
+    """
     order = instance.order
     debt, created = Debt.objects.get_or_create(
         customer=order.customer,
@@ -32,7 +37,8 @@ def update_debt_after_payment(sender, instance, **kwargs):
         }
     )
 
-    # Recalculate balance using your model method
+    # Recalculate balance using ALL completed payments for this order
+    # This ensures debt is accurate even if bulk updates occurred
     debt.calculate_outstanding_balance()
 
 

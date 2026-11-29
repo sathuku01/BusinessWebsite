@@ -195,7 +195,7 @@ class PaymentFactory(DjangoModelFactory):
     order = SubFactory(OrderFactory)
     amount = Decimal('100.00')
     payment_method = 'cash'
-    status = 'completed'
+    # status is determined by model save() based on order total
     created_by = SubFactory(UserFactory)
 
 

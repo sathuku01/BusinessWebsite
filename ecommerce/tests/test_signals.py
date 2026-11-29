@@ -100,9 +100,8 @@ class PaymentSignalTests(TestCase):
     def test_multiple_payments_update_debt(self):
         """Multiple payments - only completed payments reduce debt.
         
-        NOTE: Current implementation has a bug - Payment.save() only marks the
-        current payment as 'completed' when total >= order total, not all payments.
-        This means only the last payment's amount is counted in debt calculation.
+        After the fix: when total payments >= order total, ALL pending payments
+        are marked 'completed' and debt is fully reduced.
         """
         customer = CustomerFactory()
         order = OrderFactory(customer=customer)
@@ -121,17 +120,18 @@ class PaymentSignalTests(TestCase):
         debt.refresh_from_db()
         self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
         
-        # Third payment: 50 (total 200, now completed - only this payment is marked completed)
+        # Third payment: 50 (total 200, now completed - ALL payments marked completed)
         PaymentFactory(order=order, amount=Decimal('50.00'))
         debt.refresh_from_db()
-        # BUG: Only last payment (50) is 'completed', so debt only reduced by 50
-        self.assertEqual(debt.outstanding_balance, Decimal('150.00'))
-        self.assertFalse(debt.is_paid)
+        # FIXED: All payments now completed, debt fully reduced
+        self.assertEqual(debt.outstanding_balance, Decimal('0.00'))
+        self.assertTrue(debt.is_paid)
         
-        # Only the last payment is 'completed' (current bug)
+        # All payments should now be 'completed'
         completed_payments = Payment.objects.filter(order=order, status='completed')
-        self.assertEqual(completed_payments.count(), 1)
-        self.assertEqual(completed_payments.first().amount, Decimal('50.00'))
+        self.assertEqual(completed_payments.count(), 3)
+        total_completed = sum(p.amount for p in completed_payments)
+        self.assertEqual(total_completed, Decimal('200.00'))
 
 
 class OrderSignalTests(TestCase):
