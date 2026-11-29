@@ -1,0 +1,406 @@
+"""
+Integration tests for critical user flows.
+Tests end-to-end scenarios across multiple components.
+"""
+import pytest
+from decimal import Decimal
+from django.test import TestCase, Client
+from django.urls import reverse
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.contrib.sessions.middleware import SessionMiddleware
+
+from ecommerce.tests.factories import (
+    UserFactory, StoreFactory, StaffProfileFactory,
+    CustomerFactory, ProductFactory, OrderFactory,
+    OrderItemFactory, PaymentFactory, DebtFactory,
+    create_user_with_role, setup_three_tier_users,
+)
+from ecommerce.models import Order, Payment, Debt, Customer, Cart, CartItem
+
+
+class GuestToCustomerFlowTests(TestCase):
+    """Test the complete guest → login → checkout flow."""
+    
+    def setUp(self):
+        self.client = Client()
+        self.store = StoreFactory()
+        self.product = ProductFactory(store=self.store, price=Decimal('100.00'), stock=10)
+        self.customer = CustomerFactory()
+    
+    def test_guest_add_to_cart_login_merge_checkout(self):
+        """Full flow: guest adds to cart → logs in → cart merges → checkout."""
+        # 1. Guest adds item to cart
+        response = self.client.post(
+            reverse('add_to_cart', args=[self.product.pk]),
+            {'quantity': 2}
+        )
+        self.assertEqual(response.status_code, 302)
+        
+        # Verify guest cart exists
+        guest_cart = Cart.objects.get(session_key=self.client.session['bizstore_guest_cart'])
+        self.assertEqual(guest_cart.items.first().quantity, 2)
+        
+        # 2. Guest goes to checkout (redirects to login)
+        response = self.client.get(reverse('checkout'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response.url)
+        
+        # 3. Guest logs in
+        response = self.client.post(reverse('login'), {
+            'username': self.customer.user.username,
+            'password': 'test1234',  # default from factory
+        })
+        self.assertEqual(response.status_code, 302)
+        
+        # 4. Verify cart merged to user cart
+        user_cart = self.customer.user.cart
+        self.assertEqual(user_cart.items.first().quantity, 2)
+        
+        # Guest cart should be deleted
+        self.assertFalse(Cart.objects.filter(pk=guest_cart.pk).exists())
+        
+        # 5. Complete checkout
+        response = self.client.post(reverse('checkout'))
+        self.assertEqual(response.status_code, 302)
+        
+        # 6. Verify order created
+        order = Order.objects.filter(customer=self.customer).first()
+        self.assertIsNotNone(order)
+        self.assertEqual(order.items.first().quantity, 2)
+        self.assertEqual(order.status, 'pending')
+        
+        # 7. Verify debt created
+        debt = Debt.objects.get(order=order)
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+        self.assertFalse(debt.is_paid)
+    
+    def test_guest_cart_persists_across_sessions(self):
+        """Guest cart should persist in session across requests."""
+        # Add to cart
+        self.client.post(reverse('add_to_cart', args=[self.product.pk]), {'quantity': 1})
+        
+        # New request (simulating page navigation)
+        cart = Cart.objects.get(session_key=self.client.session['bizstore_guest_cart'])
+        self.assertEqual(cart.items.count(), 1)
+    
+    def test_cart_merge_combines_quantities(self):
+        """If user already has cart, quantities should combine."""
+        # Create user cart with item
+        user_cart = self.customer.user.cart
+        CartItemFactory(cart=user_cart, product=self.product, quantity=3)
+        
+        # Guest adds same product
+        self.client.post(reverse('add_to_cart', args=[self.product.pk]), {'quantity': 2})
+        
+        # Login
+        self.client.post(reverse('login'), {
+            'username': self.customer.user.username,
+            'password': 'test1234',
+        })
+        
+        # Quantities should combine
+        user_cart.refresh_from_db()
+        self.assertEqual(user_cart.items.first().quantity, 5)
+
+
+class ManagerOrderFlowTests(TestCase):
+    """Test manager order management flow."""
+    
+    def setUp(self):
+        self.client = Client()
+        self.store = StoreFactory()
+        self.manager = create_user_with_role('manager', store=self.store)
+        self.customer = CustomerFactory()
+        self.product = ProductFactory(store=self.store, price=Decimal('100.00'), stock=10)
+        
+        self.order = OrderFactory(customer=self.customer, store=self.store, status='pending')
+        OrderItemFactory(order=self.order, product=self.product, quantity=2, price=Decimal('100.00'))
+        
+        self.client.force_login(self.manager)
+    
+    def test_manager_can_update_order_status(self):
+        """Manager can update order status from pending to shipped to delivered."""
+        # Update to shipped
+        response = self.client.post(
+            reverse('update_order_status', args=[self.order.pk]),
+            {'status': 'shipped'}
+        )
+        self.assertEqual(response.status_code, 302)
+        
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'shipped')
+        
+        # Update to delivered
+        response = self.client.post(
+            reverse('update_order_status', args=[self.order.pk]),
+            {'status': 'delivered'}
+        )
+        self.assertEqual(response.status_code, 302)
+        
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, 'delivered')
+        self.assertIsNotNone(self.order.shipped_date)
+    
+    def test_manager_can_mark_order_paid(self):
+        """Manager can mark order as fully paid."""
+        response = self.client.post(
+            reverse('mark_payment_paid', args=[self.order.pk])
+        )
+        self.assertEqual(response.status_code, 302)
+        
+        # Payment created
+        payment = Payment.objects.get(order=self.order)
+        self.assertEqual(payment.amount, Decimal('200.00'))
+        self.assertEqual(payment.status, 'completed')
+        
+        # Debt updated
+        debt = Debt.objects.get(order=self.order)
+        self.assertEqual(debt.outstanding_balance, Decimal('0.00'))
+        self.assertTrue(debt.is_paid)
+    
+    def test_manager_cannot_access_other_store_order(self):
+        """Manager cannot access orders from other stores."""
+        other_store = StoreFactory()
+        other_customer = CustomerFactory()
+        other_order = OrderFactory(customer=other_customer, store=other_store)
+        
+        response = self.client.get(reverse('order_detail', args=[other_order.pk]))
+        self.assertEqual(response.status_code, 404)
+
+
+class PaymentDebtFlowTests(TestCase):
+    """Test payment and debt calculation flows."""
+    
+    def setUp(self):
+        self.store = StoreFactory()
+        self.customer = CustomerFactory()
+        self.product = ProductFactory(store=self.store, price=Decimal('100.00'), stock=10)
+    
+    def test_partial_payments_update_debt_correctly(self):
+        """Multiple partial payments should correctly reduce debt."""
+        order = OrderFactory(customer=self.customer, store=self.store)
+        OrderItemFactory(order=order, product=self.product, quantity=3, price=Decimal('100.00'))
+        # Total = 300
+        
+        debt = Debt.objects.get(order=order)
+        self.assertEqual(debt.outstanding_balance, Decimal('300.00'))
+        
+        # First payment: 100
+        PaymentFactory(order=order, amount=Decimal('100.00'), status='completed')
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+        
+        # Second payment: 150
+        PaymentFactory(order=order, amount=Decimal('150.00'), status='completed')
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('50.00'))
+        
+        # Third payment: 50 (full)
+        PaymentFactory(order=order, amount=Decimal('50.00'), status='completed')
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('0.00'))
+        self.assertTrue(debt.is_paid)
+    
+    def test_pending_payment_does_not_reduce_debt(self):
+        """Pending payments should not reduce outstanding balance."""
+        order = OrderFactory(customer=self.customer, store=self.store)
+        OrderItemFactory(order=order, product=self.product, quantity=2, price=Decimal('100.00'))
+        
+        debt = Debt.objects.get(order=order)
+        
+        PaymentFactory(order=order, amount=Decimal('100.00'), status='pending')
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+        
+        # Change to completed
+        payment = Payment.objects.first()
+        payment.status = 'completed'
+        payment.save()
+        
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('100.00'))
+    
+    def test_payment_validation_prevents_overpayment(self):
+        """Payment validation should prevent exceeding order total."""
+        order = OrderFactory(customer=self.customer, store=self.store)
+        OrderItemFactory(order=order, product=self.product, quantity=2, price=Decimal('100.00'))
+        
+        PaymentFactory(order=order, amount=Decimal('150.00'), status='completed')
+        
+        # Try to add payment that would exceed total
+        from django.core.exceptions import ValidationError
+        payment = PaymentFactory.build(order=order, amount=Decimal('100.00'), status='completed')
+        
+        with self.assertRaises(ValidationError):
+            payment.full_clean()
+
+
+class FinancialReportFlowTests(TestCase):
+    """Test financial report calculations."""
+    
+    def setUp(self):
+        self.store = StoreFactory()
+        self.manager = create_user_with_role('manager', store=self.store)
+        self.client.force_login(self.manager)
+        
+        self.supplier = SupplierFactory()
+        self.product = ProductFactory(store=self.store, price=Decimal('100.00'), stock=10)
+    
+    def test_financial_report_cogs_calculation(self):
+        """COGS should use weighted average from period consignments."""
+        from datetime import date, timedelta
+        from ecommerce.models import Consignment, ConsignmentItem
+        
+        # Old consignment (outside 30-day window)
+        old_consignment = Consignment.objects.create(
+            reference_number='OLD-001',
+            supplier=self.supplier,
+            store=self.store,
+            date_received=date.today() - timedelta(days=40),
+            freight_cost=0, customs_tax=0, other_expenses=0
+        )
+        ConsignmentItemFactory(
+            consignment=old_consignment,
+            product=self.product,
+            quantity=100,
+            cost_per_unit=Decimal('50.00')
+        )
+        
+        # Recent consignment (inside 30-day window)
+        recent_consignment = Consignment.objects.create(
+            reference_number='NEW-001',
+            supplier=self.supplier,
+            store=self.store,
+            date_received=date.today() - timedelta(days=5),
+            freight_cost=0, customs_tax=0, other_expenses=0
+        )
+        ConsignmentItemFactory(
+            consignment=recent_consignment,
+            product=self.product,
+            quantity=10,
+            cost_per_unit=Decimal('80.00')
+        )
+        
+        # Create order with sale
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer, store=self.store, status='delivered')
+        OrderItemFactory(order=order, product=self.product, quantity=5, price=Decimal('100.00'))
+        
+        # Generate report
+        response = self.client.get(reverse('financial_report'))
+        self.assertEqual(response.status_code, 200)
+        
+        # COGS should use recent consignment cost (80) not old (50)
+        # 5 units * 80 = 400
+        context = response.context
+        self.assertEqual(context['cogs'], Decimal('400.00'))
+    
+    def test_financial_report_net_profit(self):
+        """Net profit = Gross profit - Expenses."""
+        from ecommerce.models import Expense, ExpenseCategory
+        
+        # Create sale
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer, store=self.store, status='delivered')
+        OrderItemFactory(order=order, product=self.product, quantity=10, price=Decimal('100.00'))
+        # Revenue = 1000
+        
+        # Create consignment for COGS
+        consignment = Consignment.objects.create(
+            reference_number='CON-001',
+            supplier=self.supplier,
+            store=self.store,
+            date_received=date.today(),
+        )
+        ConsignmentItemFactory(
+            consignment=consignment,
+            product=self.product,
+            quantity=10,
+            cost_per_unit=Decimal('60.00')
+        )
+        # COGS = 600, Gross = 400
+        
+        # Add expense
+        category = ExpenseCategoryFactory()
+        ExpenseFactory(
+            category=category,
+            amount=Decimal('100.00'),
+            date=date.today(),
+            store=self.store
+        )
+        
+        response = self.client.get(reverse('financial_report'))
+        
+        context = response.context
+        self.assertEqual(context['total_sales'], Decimal('1000.00'))
+        self.assertEqual(context['cogs'], Decimal('600.00'))
+        self.assertEqual(context['gross_profit'], Decimal('400.00'))
+        self.assertEqual(context['total_expenses'], Decimal('100.00'))
+        self.assertEqual(context['net_profit'], Decimal('300.00'))
+
+
+class StockAdjustmentFlowTests(TestCase):
+    """Test stock adjustment audit trail."""
+    
+    def test_stock_adjustment_creates_audit_record(self):
+        """Stock adjustments should create audit records."""
+        product = ProductFactory(stock=10)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        # Increase stock
+        from ecommerce.models import StockAdjustment
+        StockAdjustment.objects.create(
+            product=product,
+            adjusted_by=admin,
+            adjustment_type='increase',
+            quantity=20,
+            reason='Restock'
+        )
+        
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 30)
+        
+        # Verify audit record
+        adj = StockAdjustment.objects.get(product=product)
+        self.assertEqual(adj.adjustment_type, 'increase')
+        self.assertEqual(adj.quantity, 20)
+        self.assertEqual(adj.reason, 'Restock')
+    
+    def test_stock_decrease_adjustment(self):
+        """Decrease adjustments should reduce stock."""
+        product = ProductFactory(stock=50)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        StockAdjustment.objects.create(
+            product=product,
+            adjusted_by=admin,
+            adjustment_type='decrease',
+            quantity=10,
+            reason='Damaged'
+        )
+        
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 40)
+    
+    def test_stock_decrease_not_below_zero(self):
+        """Stock should not go below zero."""
+        product = ProductFactory(stock=5)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        StockAdjustment.objects.create(
+            product=product,
+            adjusted_by=admin,
+            adjustment_type='decrease',
+            quantity=10,
+            reason='Test'
+        )
+        
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 0)
+
+
+from ecommerce.tests.factories import SupplierFactory, ExpenseCategoryFactory
+from datetime import date
