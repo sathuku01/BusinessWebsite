@@ -87,3 +87,14 @@ media
 
 # QA Reports (local only)
 QA_REPORT.md
+dbaudit.md
+.env*
+
+# Logs directory
+logs/
+
+# Local database
+test_db.sqlite3
+
+# Cookie files
+cookies.txt
