@@ -340,8 +340,8 @@ class Order(models.Model):
         ]
 
     def save(self, *args, **kwargs):
+        # Try to infer store from order items if not explicitly set
         if not self.store_id:
-            # Try to infer store from order items
             if self.pk:
                 first_item = self.items.select_related('product__store').first()
                 if first_item and first_item.product.store:
@@ -353,6 +353,11 @@ class Order(models.Model):
                     defaults={'name': 'Default Store', 'address': 'Auto-assigned'}
                 )
                 self.store = default_store
+        elif self.store_id and self.store.code == 'DEFAULT' and self.pk:
+            # If store was set to DEFAULT but we now have items, try to infer
+            first_item = self.items.select_related('product__store').first()
+            if first_item and first_item.product.store:
+                self.store = first_item.product.store
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -422,8 +427,11 @@ class OrderItem(models.Model):
             # Lock the product row for update
             product = Product.objects.select_for_update().get(pk=self.product.pk)
 
+            # Determine if this is a new object (before save)
+            is_new = self.pk is None
+
             # Run validation
-            if self.pk:
+            if not is_new:
                 # If updating, restore old quantity before checking
                 old_quantity = OrderItem.objects.get(pk=self.pk).quantity
                 available_stock = product.stock + old_quantity
@@ -436,7 +444,7 @@ class OrderItem(models.Model):
             super().save(*args, **kwargs)
 
             # Subtract new quantity safely using F() expression to avoid race conditions
-            if self.pk:
+            if not is_new:
                 # If updating, restore old quantity before subtracting
                 old_quantity = OrderItem.objects.get(pk=self.pk).quantity
                 Product.objects.filter(pk=product.pk).update(stock=F('stock') + old_quantity)
