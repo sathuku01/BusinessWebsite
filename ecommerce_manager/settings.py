@@ -25,8 +25,12 @@ import dj_database_url
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Ensure logs directory exists
-LOGS_DIR = BASE_DIR / 'logs'
+# Ensure logs directory exists (use /tmp in serverless environments like Vercel)
+import sys
+if 'vercel' in sys.argv[0].lower() or os.getenv('VERCEL') == '1':
+    LOGS_DIR = Path('/tmp') / 'logs'
+else:
+    LOGS_DIR = BASE_DIR / 'logs'
 LOGS_DIR.mkdir(exist_ok=True)
 
 
