@@ -11,4 +11,4 @@ gunicorn==23.0.0
 psycopg[binary]==3.2.9
 dj_database_url==3.1.2
 cloudinary
-python-json-logger
+python-json-logger==4.2.0
