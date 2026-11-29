@@ -587,21 +587,26 @@ class Debt(models.Model):
 
         # Clamp balance at zero
         balance = total_order_amount - total_paid
-        self.outstanding_balance = max(balance, 0)
+        outstanding_balance = max(balance, 0)
 
-        # Mark debt as paid if balance is zero
-        if self.outstanding_balance == 0:
-            if not self.is_paid:
-                self.is_paid = True
-                if not self.paid_at:
-                    from django.utils import timezone
-                    self.paid_at = timezone.now().date()
+        # Determine paid status and date
+        if outstanding_balance == 0:
+            is_paid = True
+            from django.utils import timezone
+            paid_at = timezone.now().date() if not self.paid_at else self.paid_at
         else:
-            self.is_paid = False
-            self.paid_at = None
+            is_paid = False
+            paid_at = None
 
-        # Use update_fields to avoid triggering signals unnecessarily
-        self.save(update_fields=['outstanding_balance', 'is_paid', 'paid_at'])
+        # Use QuerySet.update() to avoid triggering post_save signals recursively
+        # self.save() would trigger signals -> calculate_outstanding_balance() -> infinite loop
+        Debt.objects.filter(pk=self.pk).update(
+            outstanding_balance=outstanding_balance,
+            is_paid=is_paid,
+            paid_at=paid_at
+        )
+        # Refresh instance to reflect updated values
+        self.refresh_from_db()
 
     def __str__(self):
         return f"Debt of {self.outstanding_balance} for {self.customer.user.username}"
