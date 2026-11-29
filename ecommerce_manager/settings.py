@@ -78,6 +78,16 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 86400  # 24 hours (was 2.6 hours)
 SESSION_SAVE_EVERY_REQUEST = True
 
+# Cookie SameSite settings for mobile browser compatibility
+# Lax allows cookies on top-level navigations (links, GET forms)
+# None requires Secure and allows cross-site requests
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
+
+# CSRF cookie settings for better mobile compatibility
+CSRF_COOKIE_HTTPONLY = False  # Allow JS access for AJAX if needed
+CSRF_USE_SESSIONS = False  # Use cookie-based CSRF (default)
+
 # 36000 is too short for preload, which browsers only honour at one year or more.
 SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000' if not DEBUG else '0'))
 SECURE_HSTS_PRELOAD = env_flag('SECURE_HSTS_PRELOAD', not DEBUG)
