@@ -90,6 +90,9 @@ SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 # Proxy SSL header for Nginx/load balancer
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# Use X-Forwarded-Host header from Vercel/load balancer for ALLOWED_HOSTS validation
+USE_X_FORWARDED_HOST = True
+
 # Login URL - use custom login page instead of Django default /accounts/login/
 LOGIN_URL = 'login'
 
