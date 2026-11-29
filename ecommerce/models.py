@@ -511,17 +511,25 @@ class Payment(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()  # run validation before saving
-        # Determine status for this payment based on order totals - use aggregate
-        from django.db.models import Sum
-        total_paid = self.order.payments.aggregate(total=Sum('amount'))['total'] or 0
-        # Include this payment if it's new (not yet in DB)
-        if not self.pk:
-            total_paid += self.amount
         
-        if total_paid >= self.order.get_total_amount():
-            self.status = 'completed'
-        else:
-            self.status = 'pending'
+        # If status is explicitly set to 'completed', respect it
+        # Only auto-calculate status if it's not explicitly set to 'completed'
+        if self.status != 'completed':
+            from django.db.models import Sum
+            total_paid = self.order.payments.aggregate(total=Sum('amount'))['total'] or 0
+            # Include this payment if it's new (not yet in DB)
+            if not self.pk:
+                total_paid += self.amount
+            
+            # Determine if order is fully paid
+            order_fully_paid = total_paid >= self.order.get_total_amount()
+            
+            if order_fully_paid:
+                self.status = 'completed'
+                # Also update all other pending payments for this order to completed
+                self.order.payments.filter(status='pending').update(status='completed')
+            else:
+                self.status = 'pending'
         
         super().save(*args, **kwargs)
 
@@ -600,6 +608,24 @@ class StockAdjustment(models.Model):
         indexes = [
             models.Index(fields=['product', '-created_at']),   # audit trail
         ]
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        super().save(*args, **kwargs)
+        
+        if is_new:
+            from django.db.models import F
+            if self.adjustment_type == 'increase':
+                Product.objects.filter(pk=self.product.pk).update(stock=F('stock') + self.quantity)
+            else:
+                # Prevent stock from going below zero
+                Product.objects.filter(pk=self.product.pk).update(
+                    stock=models.Case(
+                        models.When(stock__gte=self.quantity, then=F('stock') - self.quantity),
+                        default=0,
+                        output_field=models.PositiveIntegerField()
+                    )
+                )
 
     def __str__(self):
         return f"{self.adjustment_type} {self.quantity} for {self.product.name}"

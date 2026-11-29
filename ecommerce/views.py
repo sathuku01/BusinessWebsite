@@ -1660,13 +1660,17 @@ def financial_report(request):
     # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
     
-    # Stock received and purchases from consignments
-    consignment_aggregates = consignments.aggregate(
-        total_quantity=Sum('items__quantity'),
-        total_cost=Sum('items__total_cost'),
+    # Stock received from consignments (use database aggregate)
+    stock_received = consignments.aggregate(total=Sum('items__quantity'))['total'] or 0
+    
+    # Total purchases from consignments (compute in Python since total_cost is a property)
+    # Use a fresh queryset with prefetch to avoid issues
+    consignments_with_items = consignments.prefetch_related('items')
+    total_purchases = sum(
+        item.total_cost 
+        for consignment in consignments_with_items
+        for item in consignment.items.all()
     )
-    stock_received = consignment_aggregates['total_quantity'] or 0
-    total_purchases = consignment_aggregates['total_cost'] or 0
     
     # Sales in period - use OrderItem aggregation
     order_items = OrderItem.objects.filter(order__in=orders_qs.filter(order_date__date__range=[start, end]))
@@ -1688,9 +1692,9 @@ def financial_report(request):
     current_stock_value = stock_value_agg['total'] or 0
     
     # COGS: Calculate weighted average cost from period consignments only
-    # Use the same aggregates we already computed
-    total_units_received = consignment_aggregates['total_quantity'] or 0
-    total_cost_all = consignment_aggregates['total_cost'] or 0
+    # Compute total units and cost from consignments in the period
+    total_units_received = stock_received
+    total_cost_all = total_purchases
     avg_unit_cost = (total_cost_all / total_units_received) if total_units_received > 0 else 0
     cogs = stock_sold * avg_unit_cost
     

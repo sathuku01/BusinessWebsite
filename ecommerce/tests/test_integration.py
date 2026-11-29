@@ -13,9 +13,10 @@ from ecommerce.tests.factories import (
     UserFactory, StoreFactory, StaffProfileFactory,
     CustomerFactory, ProductFactory, OrderFactory,
     OrderItemFactory, PaymentFactory, DebtFactory,
+    CartItemFactory, ConsignmentItemFactory, ExpenseFactory,
     create_user_with_role, setup_three_tier_users,
 )
-from ecommerce.models import Order, Payment, Debt, Customer, Cart, CartItem
+from ecommerce.models import Order, Payment, Debt, Customer, Cart, CartItem, StockAdjustment, Consignment
 
 
 class GuestToCustomerFlowTests(TestCase):
@@ -48,7 +49,7 @@ class GuestToCustomerFlowTests(TestCase):
         # 3. Guest logs in
         response = self.client.post(reverse('login'), {
             'username': self.customer.user.username,
-            'password': 'test1234',  # default from factory
+            'password': 'testpass123',  # default from factory
         })
         self.assertEqual(response.status_code, 302)
         
@@ -85,8 +86,9 @@ class GuestToCustomerFlowTests(TestCase):
     
     def test_cart_merge_combines_quantities(self):
         """If user already has cart, quantities should combine."""
+        from ecommerce.cart import get_or_create_user_cart
         # Create user cart with item
-        user_cart = self.customer.user.cart
+        user_cart = get_or_create_user_cart(self.customer.user)
         CartItemFactory(cart=user_cart, product=self.product, quantity=3)
         
         # Guest adds same product
@@ -95,7 +97,7 @@ class GuestToCustomerFlowTests(TestCase):
         # Login
         self.client.post(reverse('login'), {
             'username': self.customer.user.username,
-            'password': 'test1234',
+            'password': 'testpass123',
         })
         
         # Quantities should combine
@@ -263,7 +265,8 @@ class FinancialReportFlowTests(TestCase):
             consignment=old_consignment,
             product=self.product,
             quantity=100,
-            cost_per_unit=Decimal('50.00')
+            cost_per_unit=Decimal('50.00'),
+            units_per_box=0,  # Use cost_per_unit directly
         )
         
         # Recent consignment (inside 30-day window)
@@ -278,7 +281,8 @@ class FinancialReportFlowTests(TestCase):
             consignment=recent_consignment,
             product=self.product,
             quantity=10,
-            cost_per_unit=Decimal('80.00')
+            cost_per_unit=Decimal('80.00'),
+            units_per_box=0,  # Use cost_per_unit directly
         )
         
         # Create order with sale
@@ -286,8 +290,13 @@ class FinancialReportFlowTests(TestCase):
         order = OrderFactory(customer=customer, store=self.store, status='delivered')
         OrderItemFactory(order=order, product=self.product, quantity=5, price=Decimal('100.00'))
         
-        # Generate report
-        response = self.client.get(reverse('financial_report'))
+        # Generate report with date range covering last 30 days
+        start_date = (date.today() - timedelta(days=30)).strftime('%Y-%m-%d')
+        end_date = date.today().strftime('%Y-%m-%d')
+        response = self.client.get(reverse('financial_report'), {
+            'start_date': start_date,
+            'end_date': end_date,
+        })
         self.assertEqual(response.status_code, 200)
         
         # COGS should use recent consignment cost (80) not old (50)
@@ -316,7 +325,8 @@ class FinancialReportFlowTests(TestCase):
             consignment=consignment,
             product=self.product,
             quantity=10,
-            cost_per_unit=Decimal('60.00')
+            cost_per_unit=Decimal('60.00'),
+            units_per_box=0,  # Use cost_per_unit directly
         )
         # COGS = 600, Gross = 400
         
@@ -329,7 +339,13 @@ class FinancialReportFlowTests(TestCase):
             store=self.store
         )
         
-        response = self.client.get(reverse('financial_report'))
+        # Generate report with date range covering today
+        start_date = date.today().strftime('%Y-%m-%d')
+        end_date = date.today().strftime('%Y-%m-%d')
+        response = self.client.get(reverse('financial_report'), {
+            'start_date': start_date,
+            'end_date': end_date,
+        })
         
         context = response.context
         self.assertEqual(context['total_sales'], Decimal('1000.00'))

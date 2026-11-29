@@ -111,6 +111,20 @@ class CustomerFactory(DjangoModelFactory):
     phone_number = Sequence(lambda n: f'07{n:08d}')
     address = 'Customer Address'
 
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        """Handle the post_save signal that creates Customer automatically."""
+        user = kwargs.get('user')
+        if user and hasattr(user, 'customer'):
+            # User already has a customer from signal, return it
+            customer = user.customer
+            for key, value in kwargs.items():
+                if key != 'user':
+                    setattr(customer, key, value)
+            customer.save()
+            return customer
+        return super()._create(model_class, *args, **kwargs)
+
 
 class ProductFactory(DjangoModelFactory):
     class Meta:
