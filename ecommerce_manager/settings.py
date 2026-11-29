@@ -245,7 +245,7 @@ LOGGING = {
         },
         'csp_file': {
             'class': 'logging.handlers.RotatingFileHandler',
-            'filename': BASE_DIR / 'logs' / 'csp_violations.jsonl',
+            'filename': LOGS_DIR / 'csp_violations.jsonl',
             'maxBytes': 10_000_000,
             'backupCount': 5,
             'formatter': 'json',
