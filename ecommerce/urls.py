@@ -37,6 +37,9 @@ urlpatterns = [
     path('', include(router.urls)),
 
 
+    # Social auth (Google OAuth)
+    path('auth/', include('social_django.urls', namespace='social')),
+
     # Authentication endpoints
     # Social auth (Google OAuth) - separate namespace for API routes
     path('auth/', include('social_django.urls', namespace='social_api')),
