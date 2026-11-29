@@ -795,11 +795,17 @@ def admin_dashboard(request):
     
     low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
 
+    from django.db.models import DecimalField
+
     if is_admin:
-        total_revenue = Payment.objects.aggregate(total=Sum('amount'))['total'] or 0
+        total_revenue = Payment.objects.aggregate(
+            total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
+        )['total'] or 0
         total_orders = Order.objects.count()
         pending_orders = Order.objects.filter(status='pending').count()
-        outstanding_debt = Debt.objects.filter(is_paid=False).aggregate(total=Sum('outstanding_balance'))['total'] or 0
+        outstanding_debt = Debt.objects.filter(is_paid=False).aggregate(
+            total=Sum('outstanding_balance', output_field=DecimalField(max_digits=18, decimal_places=2))
+        )['total'] or 0
         unpaid_debt_count = Debt.objects.filter(is_paid=False).count()
         total_products = Product.objects.count()
         low_stock_products = Product.objects.filter(stock__lte=low_stock_threshold).order_by('stock')[:10]
@@ -808,10 +814,14 @@ def admin_dashboard(request):
         order_status_breakdown = list(Order.objects.values('status').annotate(count=Count('status')))
     else:
         store = user.staff_profile.store
-        total_revenue = Payment.objects.filter(order__store=store).aggregate(total=Sum('amount'))['total'] or 0
+        total_revenue = Payment.objects.filter(order__store=store).aggregate(
+            total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
+        )['total'] or 0
         total_orders = Order.objects.filter(store=store).count()
         pending_orders = Order.objects.filter(store=store, status='pending').count()
-        outstanding_debt = Debt.objects.filter(is_paid=False, order__store=store).aggregate(total=Sum('outstanding_balance'))['total'] or 0
+        outstanding_debt = Debt.objects.filter(is_paid=False, order__store=store).aggregate(
+            total=Sum('outstanding_balance', output_field=DecimalField(max_digits=18, decimal_places=2))
+        )['total'] or 0
         unpaid_debt_count = Debt.objects.filter(is_paid=False, order__store=store).count()
         total_products = Product.objects.filter(store=store).count()
         low_stock_products = Product.objects.filter(store=store, stock__lte=low_stock_threshold).order_by('stock')[:10]
@@ -915,7 +925,9 @@ def reports_view(request):
         payment_date__date__gte=date_from,
         payment_date__date__lte=date_to
     )
-    total_collected = payments_in_range.aggregate(total=Sum('amount'))['total'] or 0
+    total_collected = payments_in_range.aggregate(
+        total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
+    )['total'] or 0
     payment_count = payments_in_range.count()
     avg_payment = (total_collected / payment_count) if payment_count > 0 else 0
     
@@ -981,12 +993,16 @@ def payment_list_view(request):
         'order', 'order__customer', 'order__customer__user'
     )
 
-    total_collected = payments_qs.aggregate(total=Sum('amount'))['total'] or 0
+    total_collected = payments_qs.aggregate(
+        total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
+    )['total'] or 0
     today = date.today()
     payments_this_month = payments_qs.filter(
         payment_date__year=today.year,
         payment_date__month=today.month,
-    ).aggregate(total=Sum('amount'))['total'] or 0
+    ).aggregate(
+        total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
+    )['total'] or 0
     method_counts_raw = payments_qs.values('payment_method').annotate(count=Count('id'))
     method_counts = {item['payment_method']: item['count'] for item in method_counts_raw}
     most_used_method = max(method_counts, key=method_counts.get) if method_counts else 'N/A'
@@ -1683,7 +1699,9 @@ def financial_report(request):
     
     # Expenses in period
     expenses = expenses_qs.filter(date__range=[start, end])
-    total_expenses = expenses.aggregate(total=Sum('amount'))['total'] or 0
+    total_expenses = expenses.aggregate(
+        total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
+    )['total'] or 0
     
     # Current stock value (at retail price)
     stock_value_agg = products_qs.aggregate(
