@@ -113,7 +113,10 @@ class ProductForm(forms.ModelForm):
         if user and hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             self.fields['store'].queryset = Store.objects.filter(pk=user.staff_profile.store.pk)
             self.fields['store'].initial = user.staff_profile.store
-            self.fields['store'].widget.attrs['disabled'] = True
+            # Use hidden input instead of disabled so value is submitted in POST
+            self.fields['store'].widget = forms.HiddenInput()
+            # Store is set in view for managers, not required in form
+            self.fields['store'].required = False
 
 
 class ConsignmentForm(forms.ModelForm):

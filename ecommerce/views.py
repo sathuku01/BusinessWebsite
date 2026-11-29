@@ -230,8 +230,8 @@ def csp_report_view(request):
     
     csp_report = report.get("csp-report", report)
     
-    # Validate required fields
-    if not all(k in csp_report for k in ("document-uri", "violated-directive", "blocked-uri")):
+    # Validate required fields (document-uri is optional per CSP spec)
+    if not all(k in csp_report for k in ("violated-directive", "blocked-uri")):
         return HttpResponse(status=400)
     
     blocked_uri = csp_report.get("blocked-uri", "?")
@@ -241,7 +241,8 @@ def csp_report_view(request):
     
     # Structured log (JSON for ELK/Sentry)
     csp_logger.warning(
-        "CSP violation",
+        "CSP violation: %s blocked by %s",
+        blocked_uri, violated_directive,
         extra={
             "blocked_uri": blocked_uri,
             "violated_directive": violated_directive,

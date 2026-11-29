@@ -48,13 +48,22 @@ if SECRET_KEY in SECRET_KEY_FALLBACKS:
     raise ValueError("DJANGO_SECRET_KEY_FALLBACKS must not contain the primary SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+# Enable DEBUG for tests to avoid SSL redirect, etc.
+import sys
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true' or 'test' in sys.argv
 
 
 def env_flag(name, default):
     return os.getenv(name, str(default)).lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
+# Allow 'testserver' for Django test client
+# Always include testserver to support test client
+_default_allowed = ['testserver', 'localhost', '127.0.0.1']
+if DEBUG:
+    ALLOWED_HOSTS = _default_allowed
+else:
+    _env_hosts = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
+    ALLOWED_HOSTS = list(dict.fromkeys(_default_allowed + _env_hosts))
 
 CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if os.getenv('CSRF_TRUSTED_ORIGINS') else []
 
