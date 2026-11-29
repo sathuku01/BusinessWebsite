@@ -6,3 +6,6 @@ class EcommerceConfig(AppConfig):
 
     def ready(self):
         import ecommerce.signals
+        # Configure Cloudinary here (after env is loaded) to avoid import-time side effects
+        import cloudinary
+        cloudinary.config(secure=True)

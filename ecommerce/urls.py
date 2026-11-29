@@ -22,12 +22,12 @@ from .views import (
 
 
 router = DefaultRouter()
-router.register(r'customers', CustomerViewSet)
-router.register(r'products', ProductViewSet)
-router.register(r'orders', OrderViewSet)
-router.register(r'order-items', OrderItemViewSet)
-router.register(r'payments', PaymentViewSet)
-router.register(r'debts', DebtViewSet)
+router.register(r'customers', CustomerViewSet, basename='customer')
+router.register(r'products', ProductViewSet, basename='product')
+router.register(r'orders', OrderViewSet, basename='order')
+router.register(r'order-items', OrderItemViewSet, basename='orderitem')
+router.register(r'payments', PaymentViewSet, basename='payment')
+router.register(r'debts', DebtViewSet, basename='debt')
 
 urlpatterns = [
     # Backwards-compat redirect: avoid DRF /api/debts/ intercepting template route

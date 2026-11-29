@@ -34,6 +34,16 @@ class User(AbstractUser):
 
     class Meta:
         swappable = 'AUTH_USER_MODEL'
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower('email'),
+                name='unique_user_email_ci'
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.username
@@ -139,6 +149,15 @@ class StaffProfile(models.Model):
     def is_admin(self):
         return self.role == 'admin'
 
+    def clean(self):
+        if self.role == 'manager' and not self.store_id:
+            from django.core.exceptions import ValidationError
+            raise ValidationError("Managers must be assigned to a store.")
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -153,7 +172,13 @@ class Category(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            base_slug = slugify(self.name)
+            self.slug = base_slug
+            # Ensure uniqueness by appending counter if needed
+            counter = 1
+            while Category.objects.filter(slug=self.slug).exclude(pk=self.pk).exists():
+                self.slug = f"{base_slug}-{counter}"
+                counter += 1
         super().save(*args, **kwargs)
 
 
@@ -169,7 +194,13 @@ class Brand(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.name)
+            base_slug = slugify(self.name)
+            self.slug = base_slug
+            # Ensure uniqueness by appending counter if needed
+            counter = 1
+            while Brand.objects.filter(slug=self.slug).exclude(pk=self.pk).exists():
+                self.slug = f"{base_slug}-{counter}"
+                counter += 1
         super().save(*args, **kwargs)
 
 
@@ -188,11 +219,28 @@ class Customer(models.Model):
 class Product(models.Model):
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=14, decimal_places=2)
     stock = models.PositiveIntegerField()
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
-    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='products', null=True, blank=True)
+    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='products')
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['store', 'category']),        # admin_products_list filter
+            models.Index(fields=['store', 'stock']),           # low stock queries
+            models.Index(fields=['store', '-id']),             # recent products
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.store_id:
+            # Assign default store if none provided
+            default_store, _ = Store.objects.get_or_create(
+                code='DEFAULT',
+                defaults={'name': 'Default Store', 'address': 'Auto-assigned'}
+            )
+            self.store = default_store
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
@@ -236,7 +284,12 @@ class CartItem(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        unique_together = ('cart', 'product')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['cart', 'product'],
+                name='unique_cart_product'
+            ),
+        ]
 
     @property
     def subtotal(self):
@@ -248,7 +301,12 @@ class CartItem(models.Model):
 
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, related_name="images", on_delete=models.CASCADE)
-    image = CloudinaryField("image", null=True, blank=True)
+    image = CloudinaryField(
+        "image",
+        null=True,
+        blank=True,
+        transformation={'quality': 'auto', 'fetch_format': 'auto'}
+    )
 
     def __str__(self):
         return f"Image for {self.product.name}"
@@ -259,7 +317,7 @@ class ProductImage(models.Model):
 
 class Order(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE)
-    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='orders', null=True, blank=True)
+    store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='orders')
     order_date = models.DateTimeField(auto_now_add=True)
     shipped_date = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=50, choices=[
@@ -270,23 +328,51 @@ class Order(models.Model):
 
     class Meta:
         indexes = [
-            models.Index(fields=['store', 'status', 'order_date']),
-            models.Index(fields=['customer', 'order_date']),
+            models.Index(fields=['store', '-order_date']),     # orders_list, reports, dashboard
+            models.Index(fields=['customer', '-order_date']),  # customer dashboard
+            models.Index(fields=['store', 'status']),          # status breakdown
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['pending', 'shipped', 'delivered', 'cancelled']),
+                name='order_status_valid'
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.store_id:
+            # Try to infer store from order items
+            if self.pk:
+                first_item = self.items.select_related('product__store').first()
+                if first_item and first_item.product.store:
+                    self.store = first_item.product.store
+            if not self.store_id:
+                # Fallback to default store
+                default_store, _ = Store.objects.get_or_create(
+                    code='DEFAULT',
+                    defaults={'name': 'Default Store', 'address': 'Auto-assigned'}
+                )
+                self.store = default_store
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Order {self.id} by {self.customer.user.username}"
 
     def get_total_amount(self):
-        """Calculate total order amount from items"""
-        return sum(item.price * item.quantity for item in self.items.all())
+        """Calculate total order amount from items - uses aggregate for efficiency"""
+        from django.db.models import Sum, F, DecimalField
+        result = self.items.aggregate(
+            total=Sum(F('price') * F('quantity'), output_field=DecimalField(max_digits=18, decimal_places=2))
+        )
+        return result['total'] or 0
 
     def get_total_paid(self):
-        """Calculate total completed + pending payments"""
-        return sum(
-            payment.amount
-            for payment in self.payments.filter(status__in=['completed', 'pending'])
+        """Calculate total completed + pending payments - uses aggregate"""
+        from django.db.models import Sum
+        result = self.payments.filter(status__in=['completed', 'pending']).aggregate(
+            total=Sum('amount')
         )
+        return result['total'] or 0
 
     def get_outstanding_balance(self):
         """Calculate outstanding balance (total - paid)"""
@@ -298,7 +384,15 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField()
-    price = models.DecimalField(max_digits=10, decimal_places=2)
+    price = models.DecimalField(max_digits=14, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['order', 'product'],
+                name='unique_order_product'
+            ),
+        ]
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name} in Order {self.order.id}"
@@ -322,6 +416,7 @@ class OrderItem(models.Model):
     def save(self, *args, **kwargs):
         # Run validation and stock update atomically with row locking
         from django.db import transaction
+        from django.db.models import F
 
         with transaction.atomic():
             # Lock the product row for update
@@ -340,28 +435,30 @@ class OrderItem(models.Model):
 
             super().save(*args, **kwargs)
 
-            # Subtract new quantity safely
+            # Subtract new quantity safely using F() expression to avoid race conditions
             if self.pk:
                 # If updating, restore old quantity before subtracting
                 old_quantity = OrderItem.objects.get(pk=self.pk).quantity
-                product.stock += old_quantity
+                Product.objects.filter(pk=product.pk).update(stock=F('stock') + old_quantity)
 
-            product.stock -= self.quantity
-            if product.stock < 0:
-                product.stock = 0  # safeguard
-            product.save()
+            Product.objects.filter(pk=product.pk).update(stock=F('stock') - self.quantity)
+            # Refresh product instance if needed later
+            product.refresh_from_db()
 
     def delete(self, *args, **kwargs):
-        #  Restore stock when item is removed
-        self.product.stock += self.quantity
-        self.product.save()
-        super().delete(*args, **kwargs)
+        # Restore stock when item is removed atomically
+        from django.db import transaction
+        from django.db.models import F
+
+        with transaction.atomic():
+            Product.objects.filter(pk=self.product.pk).update(stock=F('stock') + self.quantity)
+            super().delete(*args, **kwargs)
 
 
 class Payment(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='payments')
     payment_date = models.DateTimeField(auto_now_add=True)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
     payment_method = models.CharField(
         max_length=50,
         choices=[('cash','Cash'), ('mpesa', 'M-pesa'), ('bank', 'Bank Transfer')],
@@ -377,14 +474,25 @@ class Payment(models.Model):
 
     class Meta:
         indexes = [
-            models.Index(fields=['order', 'status', 'payment_date']),
+            models.Index(fields=['order', '-payment_date']),   # payment_list
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['pending', 'completed']),
+                name='payment_status_valid'
+            ),
+            models.CheckConstraint(
+                condition=models.Q(payment_method__in=['cash', 'mpesa', 'bank']),
+                name='payment_method_valid'
+            ),
         ]
 
     def clean(self):
-        # Exclude current payment when editing
-        total_paid_excluding_current = sum(
-            p.amount for p in self.order.payments.exclude(pk=self.pk)
-        )
+        # Exclude current payment when editing - use aggregate for efficiency
+        from django.db.models import Sum
+        total_paid_excluding_current = self.order.payments.exclude(pk=self.pk).aggregate(
+            total=Sum('amount')
+        )['total'] or 0
         new_total_paid = total_paid_excluding_current + self.amount
 
         if new_total_paid > self.order.get_total_amount():
@@ -395,8 +503,9 @@ class Payment(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()  # run validation before saving
-        # Determine status for this payment based on order totals
-        total_paid = sum(p.amount for p in self.order.payments.all())
+        # Determine status for this payment based on order totals - use aggregate
+        from django.db.models import Sum
+        total_paid = self.order.payments.aggregate(total=Sum('amount'))['total'] or 0
         # Include this payment if it's new (not yet in DB)
         if not self.pk:
             total_paid += self.amount
@@ -415,7 +524,7 @@ class Payment(models.Model):
 class Debt(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='debts')
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
-    outstanding_balance = models.DecimalField(max_digits=10, decimal_places=2)
+    outstanding_balance = models.DecimalField(max_digits=14, decimal_places=2)
     paid_at = models.DateField(null=True, blank=True)
     is_paid = models.BooleanField(default=False)
 
@@ -424,10 +533,17 @@ class Debt(models.Model):
             models.UniqueConstraint(
                 fields=['order', 'customer'],
                 name='unique_debt_per_order_customer'
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(outstanding_balance__gte=0),
+                name='debt_balance_nonnegative'
+            ),
         ]
         indexes = [
-            models.Index(fields=['customer', 'is_paid', 'outstanding_balance']),
+            models.Index(fields=['customer', 'is_paid']),      # debts_list filter
+            models.Index(fields=['order', 'is_paid']),         # debt lookup
+            # NO index on ['customer', 'order'] — UniqueConstraint creates it
+            models.Index(fields=['is_paid', '-outstanding_balance']), # top_debtors (global)
         ]
 
     def calculate_outstanding_balance(self):
@@ -472,6 +588,11 @@ class StockAdjustment(models.Model):
     reason = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['product', '-created_at']),   # audit trail
+        ]
+
     def __str__(self):
         return f"{self.adjustment_type} {self.quantity} for {self.product.name}"
 
@@ -492,12 +613,15 @@ class Consignment(models.Model):
     supplier = models.ForeignKey(Supplier, on_delete=models.SET_NULL, null=True, blank=True)
     store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='consignments', null=True, blank=True)
     date_received = models.DateField()
-    freight_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    customs_tax = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    other_expenses = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    freight_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    customs_tax = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    other_expenses = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 
     class Meta:
         ordering = ['-date_received']
+        indexes = [
+            models.Index(fields=['store', '-date_received']),  # consignment_list
+        ]
 
     def __str__(self):
         return f"Consignment {self.reference_number}"
@@ -514,8 +638,8 @@ class ConsignmentItem(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     quantity = models.PositiveIntegerField()
     units_per_box = models.PositiveIntegerField(default=1)
-    cost_per_box = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    cost_per_unit = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    cost_per_box = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    cost_per_unit = models.DecimalField(max_digits=14, decimal_places=2, default=0)
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name}"
@@ -529,27 +653,39 @@ class ConsignmentItem(models.Model):
         return self.quantity * self.cost_per_unit
 
 
-EXPENSE_CATEGORIES = [
-    ('transport', 'Transport'),
-    ('salaries', 'Salaries'),
-    ('rent', 'Rent'),
-    ('utilities', 'Utilities'),
-    ('marketing', 'Marketing'),
-    ('supplies', 'Supplies'),
-    ('other', 'Other'),
-]
+class ExpenseCategory(models.Model):
+    """Extensible expense categories - replaces hardcoded EXPENSE_CATEGORIES."""
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = "Expense categories"
+
+    def __str__(self):
+        return self.name
 
 
 class Expense(models.Model):
-    category = models.CharField(max_length=50, choices=EXPENSE_CATEGORIES)
+    category = models.ForeignKey(
+        ExpenseCategory,
+        on_delete=models.PROTECT,
+        related_name='expenses',
+        help_text="Expense category (manageable via admin)"
+    )
     description = models.CharField(max_length=200, blank=True)
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
     date = models.DateField()
     store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='expenses', null=True, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
 
     class Meta:
         ordering = ['-date']
+        indexes = [
+            models.Index(fields=['store', '-date']),           # expense_list, reports
+            models.Index(fields=['store', 'category']),        # category breakdown
+        ]
 
     def __str__(self):
-        return f"{self.get_category_display()}: KSh {self.amount}"
+        return f"{self.category.name}: KSh {self.amount}"

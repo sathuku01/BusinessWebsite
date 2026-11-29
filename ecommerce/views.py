@@ -146,12 +146,11 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
 
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Product.objects.all()
     serializer_class = ProductSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Product.objects.select_related('store', 'category', 'brand')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(store=user.staff_profile.store)
@@ -159,12 +158,11 @@ class ProductViewSet(viewsets.ModelViewSet):
 
 
 class OrderViewSet(viewsets.ModelViewSet):
-    queryset = Order.objects.all()
     serializer_class = OrderSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Order.objects.select_related('store', 'customer__user')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(store=user.staff_profile.store)
@@ -172,12 +170,11 @@ class OrderViewSet(viewsets.ModelViewSet):
 
 
 class OrderItemViewSet(viewsets.ModelViewSet):
-    queryset = OrderItem.objects.all()
     serializer_class = OrderItemSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = OrderItem.objects.select_related('order', 'product__store', 'product__category', 'product__brand')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(order__store=user.staff_profile.store)
@@ -185,12 +182,11 @@ class OrderItemViewSet(viewsets.ModelViewSet):
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
-    queryset = Payment.objects.all()
     serializer_class = PaymentSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Payment.objects.select_related('order__store', 'order__customer__user', 'created_by')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(order__store=user.staff_profile.store)
@@ -198,12 +194,11 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
 
 class DebtViewSet(viewsets.ModelViewSet):
-    queryset = Debt.objects.all()
     serializer_class = DebtSerializer
     permission_classes = [IsManagerOrAdmin]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = Debt.objects.select_related('order__store', 'customer__user')
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
             return qs.filter(order__store=user.staff_profile.store)
@@ -219,45 +214,51 @@ CSP_REPORT_MAX_BYTES = 8192
 @csrf_exempt
 @require_POST
 def csp_report_view(request):
+    # Strict Content-Type validation
+    content_type = request.META.get('CONTENT_TYPE', '')
+    if not content_type.startswith(('application/csp-report', 'application/reports+json')):
+        return HttpResponse(status=415)
+    
+    # Size validation
     if int(request.META.get("CONTENT_LENGTH") or 0) > CSP_REPORT_MAX_BYTES:
         return HttpResponse(status=413)
+    
     try:
         report = json.loads(request.body or b"{}")
     except ValueError:
         return HttpResponse(status=400)
-    body = report.get("csp-report", report)
     
-    blocked_uri = body.get("blocked-uri", "?")
-    violated_directive = body.get("violated-directive", "?")
-    document_uri = body.get("document-uri", "?")
-    source_file = body.get("source-file", "?")
+    csp_report = report.get("csp-report", report)
     
+    # Validate required fields (document-uri is optional per CSP spec)
+    if not all(k in csp_report for k in ("violated-directive", "blocked-uri")):
+        return HttpResponse(status=400)
+    
+    blocked_uri = csp_report.get("blocked-uri", "?")
+    violated_directive = csp_report.get("violated-directive", "?")
+    document_uri = csp_report.get("document-uri", "?")
+    source_file = csp_report.get("source-file", "?")
+    
+    # Structured log (JSON for ELK/Sentry)
     csp_logger.warning(
-        "CSP: %s blocked %s (document: %s, source: %s)",
-        blocked_uri, violated_directive, document_uri, source_file
+        "CSP violation: %s blocked by %s",
+        blocked_uri, violated_directive,
+        extra={
+            "blocked_uri": blocked_uri,
+            "violated_directive": violated_directive,
+            "document_uri": document_uri,
+            "source_file": source_file,
+        }
     )
     
-    # Alert on critical violations (script-src, object-src, etc.)
-    critical_directives = ['script-src', 'object-src', 'frame-ancestors', 'base-uri']
+    # Aggregated alert (counter, not email) - avoids spam
+    critical_directives = {'script-src', 'object-src', 'frame-ancestors', 'base-uri'}
     if any(d in violated_directive for d in critical_directives):
-        # Send alert email to admins (if email configured)
-        from django.core.mail import mail_admins
-        from django.conf import settings
         try:
-            mail_admins(
-                subject=f'CSP Violation Alert: {violated_directive}',
-                message=(
-                    f'A Content Security Policy violation was detected:\n\n'
-                    f'Blocked URI: {blocked_uri}\n'
-                    f'Violated Directive: {violated_directive}\n'
-                    f'Document URI: {document_uri}\n'
-                    f'Source File: {source_file}\n\n'
-                    f'This may indicate a security issue or misconfiguration.'
-                ),
-                fail_silently=True,
-            )
+            from django.core.cache import cache
+            cache.incr("csp_critical_violations_1h")
         except Exception:
-            pass  # Fail silently if email not configured
+            pass
     
     return HttpResponse(status=204)
 
@@ -495,6 +496,9 @@ def orders_list_view(request):
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
     is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
     
+    from django.db.models import Sum, F, DecimalField
+    from django.db.models.functions import Coalesce
+    
     if is_admin:
         orders = Order.objects.select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
@@ -513,7 +517,23 @@ def orders_list_view(request):
     total_orders = orders.count()
     pending_orders = orders.filter(status='pending').count()
     delivered_orders = orders.filter(status='delivered').count()
-    outstanding_total = sum(o.get_outstanding_balance() for o in orders)
+    
+    # Calculate outstanding_total using database aggregate instead of Python loop
+    # outstanding = total_amount - total_paid (only completed payments)
+    outstanding_total = orders.aggregate(
+        total=Coalesce(
+            Sum(
+                F('items__price') * F('items__quantity'),
+                output_field=DecimalField(max_digits=18, decimal_places=2)
+            ) - Sum(
+                'payments__amount',
+                filter=Q(payments__status='completed'),
+                output_field=DecimalField(max_digits=18, decimal_places=2)
+            ),
+            0,
+            output_field=DecimalField(max_digits=18, decimal_places=2)
+        )
+    )['total'] or 0
 
     context = {
         'orders': orders,
@@ -1606,6 +1626,8 @@ def expense_list(request):
 @manager_required
 def financial_report(request):
     from datetime import datetime, timedelta
+    from django.db.models import Sum, Count, F, DecimalField
+    from django.db.models.functions import Coalesce
     
     user = request.user
     is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
@@ -1614,7 +1636,7 @@ def financial_report(request):
     # Get date range from request or default to today
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
-   
+    
     today = date.today()
     if start_date and end_date:
         start = datetime.strptime(start_date, '%Y-%m-%d').date()
@@ -1635,32 +1657,40 @@ def financial_report(request):
         expenses_qs = expenses_qs.filter(store=store)
         products_qs = products_qs.filter(store=store)
     
-    # Calculate metrics
+    # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
-    stock_received = sum(c.get_total_quantity() for c in consignments)
     
-    # Purchases = cost from consignments in period
-    total_purchases = sum(c.get_total_cost() for c in consignments)
+    # Stock received and purchases from consignments
+    consignment_aggregates = consignments.aggregate(
+        total_quantity=Sum('items__quantity'),
+        total_cost=Sum('items__total_cost'),
+    )
+    stock_received = consignment_aggregates['total_quantity'] or 0
+    total_purchases = consignment_aggregates['total_cost'] or 0
     
-    # Sales in period
-    orders = orders_qs.filter(order_date__date__range=[start, end])
-    total_sales = sum(o.get_total_amount() for o in orders)
-    stock_sold = sum(sum(i.quantity for i in o.items.all()) for o in orders)
+    # Sales in period - use OrderItem aggregation
+    order_items = OrderItem.objects.filter(order__in=orders_qs.filter(order_date__date__range=[start, end]))
+    sales_aggregates = order_items.aggregate(
+        total_sales=Sum(F('price') * F('quantity'), output_field=DecimalField(max_digits=18, decimal_places=2)),
+        stock_sold=Sum('quantity'),
+    )
+    total_sales = sales_aggregates['total_sales'] or 0
+    stock_sold = sales_aggregates['stock_sold'] or 0
     
     # Expenses in period
     expenses = expenses_qs.filter(date__range=[start, end])
-    total_expenses = sum(e.amount for e in expenses)
+    total_expenses = expenses.aggregate(total=Sum('amount'))['total'] or 0
     
     # Current stock value (at retail price)
-    current_stock_value = sum(p.price * p.stock for p in products_qs)
+    stock_value_agg = products_qs.aggregate(
+        total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
+    )
+    current_stock_value = stock_value_agg['total'] or 0
     
     # COGS: Calculate weighted average cost from period consignments only
-    # This is more accurate than using all-time average
-    total_units_received = sum(
-        sum(item.quantity for item in c.items.all())
-        for c in consignments
-    )
-    total_cost_all = sum(c.get_total_cost() for c in consignments)
+    # Use the same aggregates we already computed
+    total_units_received = consignment_aggregates['total_quantity'] or 0
+    total_cost_all = consignment_aggregates['total_cost'] or 0
     avg_unit_cost = (total_cost_all / total_units_received) if total_units_received > 0 else 0
     cogs = stock_sold * avg_unit_cost
     

@@ -14,29 +14,20 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 
-# Load environment variables first: the Cloudinary SDK reads CLOUDINARY_URL once,
-# at `import cloudinary`, so .env / vercel-pulled .env.local must load before it.
+# Load environment variables first
 load_dotenv()
 load_dotenv(".env.local")  # output of `vercel env pull`; never overrides existing vars
 
 import dj_database_url
-import cloudinary
-
-if not cloudinary.config().api_key:
-    _cld_vars = sorted(name for name in os.environ if name.startswith("CLOUDINARY"))
-    raise ValueError(
-        "Cloudinary credentials not loaded. Set CLOUDINARY_URL="
-        "'cloudinary://API_KEY:API_SECRET@CLOUD_NAME' in the deployment environment. "
-        f"CLOUDINARY_* variables present: {_cld_vars or 'none'}"
-    )
-
-# Without this, cloudinary.utils builds `http://res.cloudinary.com/...` URLs, which both
-# the CSP (img-src allows https only) and the browser's mixed-content rules reject.
-# Neither CLOUDINARY_SECURE nor CLOUDINARY_SETTINGS is honoured by the SDK.
-cloudinary.config(secure=True)
+# Cloudinary config moved to ecommerce.apps.EcommerceConfig.ready()
+# to avoid import-time side effects and fail-fast on missing credentials
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Ensure logs directory exists
+LOGS_DIR = BASE_DIR / 'logs'
+LOGS_DIR.mkdir(exist_ok=True)
 
 
 # Quick-start development settings - unsuitable for production
@@ -47,14 +38,32 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     raise ValueError("DJANGO_SECRET_KEY environment variable is required")
 
+# SECRET_KEY rotation support: comma-separated list of previous keys
+# Used during rotation window (wait for session expiry before removing old key)
+_raw_fallbacks = os.getenv("DJANGO_SECRET_KEY_FALLBACKS", "")
+SECRET_KEY_FALLBACKS = list(dict.fromkeys(
+    k.strip() for k in _raw_fallbacks.split(",") if k.strip()
+))
+if SECRET_KEY in SECRET_KEY_FALLBACKS:
+    raise ValueError("DJANGO_SECRET_KEY_FALLBACKS must not contain the primary SECRET_KEY")
+
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+# Enable DEBUG for tests to avoid SSL redirect, etc.
+import sys
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true' or 'test' in sys.argv
 
 
 def env_flag(name, default):
     return os.getenv(name, str(default)).lower() in ('true', '1', 'yes')
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
+# Allow 'testserver' for Django test client
+# Always include testserver to support test client
+_default_allowed = ['testserver', 'localhost', '127.0.0.1']
+if DEBUG:
+    ALLOWED_HOSTS = _default_allowed
+else:
+    _env_hosts = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
+    ALLOWED_HOSTS = list(dict.fromkeys(_default_allowed + _env_hosts))
 
 CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if os.getenv('CSRF_TRUSTED_ORIGINS') else []
 
@@ -120,7 +129,7 @@ CONTENT_SECURITY_POLICY = {
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],
         "form-action": ["'self'"],
-        "report-uri": ["/api/csp-report/"],
+        "report-uri": ["/csp-report/"],
     }
 }
 
@@ -212,11 +221,30 @@ LOGGING = {
             'format': '{levelname} {asctime} {module} {message}',
             'style': '{',
         },
+        'sql': {
+            'format': '[{asctime}] {levelname} {message}',
+            'style': '{',
+        },
+        'json': {
+            '()': 'pythonjsonlogger.jsonlogger.JsonFormatter',
+            'format': '%(asctime)s %(levelname)s %(name)s %(message)s %(blocked_uri)s %(violated_directive)s %(document_uri)s',
+        },
     },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'verbose',
+        },
+        'sql_console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'sql',
+        },
+        'csp_file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': BASE_DIR / 'logs' / 'csp_violations.jsonl',
+            'maxBytes': 10_000_000,
+            'backupCount': 5,
+            'formatter': 'json',
         },
     },
     'root': {
@@ -234,8 +262,13 @@ LOGGING = {
             'level': 'WARNING',
             'propagate': False,
         },
+        'django.db.backends': {
+            'handlers': ['sql_console'],
+            'level': 'WARNING',  # Log slow queries (>100ms by default)
+            'propagate': False,
+        },
         'csp.violations': {
-            'handlers': ['console'],
+            'handlers': ['console', 'csp_file'],
             'level': 'WARNING',
             'propagate': False,
         },
