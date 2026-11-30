@@ -38,6 +38,8 @@ urlpatterns = [
 
 
     # Authentication endpoints
+    # Social auth (Google OAuth) - separate namespace for API routes
+    path('auth/', include('social_django.urls', namespace='social_api')),
     path('auth/login/', obtain_auth_token, name='api_token_auth'),   # token login
     path('auth/register/', register_view, name='register'),          # function view
     path('auth/verify-email/<str:token>/', verify_email, name='verify_email'),
