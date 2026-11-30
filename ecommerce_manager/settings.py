@@ -150,7 +150,6 @@ CONTENT_SECURITY_POLICY = {
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],
         "form-action": ["'self'"],
-        "frame-src": ["'self'", "https://accounts.google.com"],
         "report-uri": ["/api/csp-report/"],
     }
 }
