@@ -268,8 +268,8 @@ class IsManagerOrAdminPermissionTests(TestCase):
     def test_denies_anonymous(self):
         permission = IsManagerOrAdmin()
         request = self.factory.get('/api/test/')
-        request.user = UserFactory()
-        request.user.is_authenticated = False
+        from django.contrib.auth.models import AnonymousUser
+        request.user = AnonymousUser()
         
         self.assertFalse(permission.has_permission(request, None))
     
