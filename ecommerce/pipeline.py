@@ -12,7 +12,13 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
-def create_user(backend, details, response, *args, **kwargs):
+def create_user(
+    backend,
+    details: dict,
+    response: dict,
+    *args,
+    **kwargs,
+) -> dict | None:
     """
     Create or get user from Google OAuth data.
 
