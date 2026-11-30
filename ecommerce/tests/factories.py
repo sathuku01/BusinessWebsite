@@ -192,7 +192,7 @@ class PaymentFactory(DjangoModelFactory):
     class Meta:
         model = Payment
 
-    order = SubFactory(OrderFactory)
+    # order must be explicitly provided to ensure it has items
     amount = Decimal('100.00')
     payment_method = 'cash'
     # status is determined by model save() based on order total

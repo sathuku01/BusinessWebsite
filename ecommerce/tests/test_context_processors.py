@@ -4,6 +4,7 @@ Tests for context processors.
 from django.test import TestCase, RequestFactory
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.contrib.auth.middleware import AuthenticationMiddleware
+from django.contrib.auth.models import AnonymousUser
 
 from ecommerce.tests.factories import (
     UserFactory, StoreFactory, StaffProfileFactory,
@@ -47,8 +48,7 @@ class CartSummaryContextProcessorTests(TestCase):
     def test_guest_user_with_cart(self):
         request = self.factory.get('/')
         self._add_middleware(request)
-        request.user = UserFactory()
-        request.user.is_authenticated = False
+        request.user = AnonymousUser()
         
         cart = CartFactory(session_key=request.session.session_key)
         request.session['bizstore_guest_cart'] = cart.session_key
@@ -64,8 +64,7 @@ class CartSummaryContextProcessorTests(TestCase):
     def test_no_cart(self):
         request = self.factory.get('/')
         self._add_middleware(request)
-        request.user = UserFactory()
-        request.user.is_authenticated = False
+        request.user = AnonymousUser()
         
         context = cart_summary(request)
         
@@ -90,8 +89,7 @@ class StaffContextProcessorTests(TestCase):
     def test_anonymous_user(self):
         request = self.factory.get('/')
         self._add_middleware(request)
-        request.user = UserFactory()
-        request.user.is_authenticated = False
+        request.user = AnonymousUser()
         
         context = staff_context(request)
         
