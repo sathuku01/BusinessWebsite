@@ -21,9 +21,13 @@ from django.urls import reverse
 from django.conf import settings
 from django.conf.urls.static import static
 
+from ecommerce.views import custom_complete
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('ecommerce.urls')),
+    # Custom OAuth complete view to handle unregistered emails
+    path('auth/complete/<str:backend>/', custom_complete, name='social_complete'),
     path('auth/', include('social_django.urls', namespace='social')),  # Google OAuth
     path('', lambda request: redirect(reverse('product_list'))),
 ]

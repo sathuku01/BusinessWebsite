@@ -12,7 +12,7 @@ from .views import (
     register_view, login_view, logout_view, csp_report_view,
     dashboard_view, orders_list_view, order_detail_view, debts_list_view,
     profile_view, ProfileView, change_password_view,
-    custom_login, admin_dashboard, payment_list_view, update_order_status, add_product, update_product, delete_product, product_list, admin_products_list, reports_view,
+    custom_login, custom_complete, admin_dashboard, payment_list_view, update_order_status, add_product, update_product, delete_product, product_list, admin_products_list, reports_view,
     admin_update_order, admin_delete_order, adjust_stock, product_detail, mark_payment_paid,
     consignment_list, add_consignment, add_supplier, add_expense, expense_list, financial_report,
     add_to_cart_view, cart_detail_view, update_cart_item_view, remove_cart_item_view, clear_cart_view, checkout_view,

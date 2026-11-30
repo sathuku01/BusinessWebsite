@@ -1049,6 +1049,46 @@ def custom_login(request):
     return render(request, "auth/login.html", {"form": form, "next": request.GET.get('next', '')})
 
 
+from social_django.utils import psa
+from social_core.exceptions import AuthException
+from django.contrib import messages
+from django.shortcuts import redirect, reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+
+
+@never_cache
+@csrf_exempt
+@psa('social:complete')
+def custom_complete(request, backend, *args, **kwargs):
+    """Custom OAuth complete view that handles unregistered emails."""
+    from social_core.actions import do_complete
+    from social_core.exceptions import AuthException
+    
+    try:
+        return do_complete(
+            request.backend,
+            _do_login,
+            user=request.user,
+            redirect_name='next',
+            request=request,
+            *args,
+            **kwargs,
+        )
+    except ValueError as e:
+        # Handle unregistered email error from pipeline
+        messages.error(request, str(e))
+        return redirect('login')
+
+
+def _do_login(backend, user, social_user):
+    """Login user after successful OAuth authentication."""
+    from django.contrib.auth import login
+    user.backend = f"{backend.__module__}.{backend.__class__.__name__}"
+    login(backend.strategy.request, user)
+
+
 @manager_required
 @require_POST
 def update_order_status(request, pk):
