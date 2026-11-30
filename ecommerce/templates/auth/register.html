@@ -202,6 +202,8 @@
 
     {% include 'auth/_google_button.html' with next_url=request.GET.next %}
 
+    <div class="auth-divider mt-3">or</div>
+
     <div class="auth-footer">
       Already have an account?
       <a href="{% url 'login' %}">Sign in</a>
