@@ -81,7 +81,7 @@ def get_safe_redirect_url(request, fallback='dashboard'):
     return fallback
 
 
-def rate_limit(key_prefix, max_requests=10, window=300):
+def rate_limit(key_prefix: str, max_requests: int = 10, window: int = 300):
     """
     Simple rate limiter using Django cache.
     :param key_prefix: Prefix for cache key (e.g., 'login', 'register')
@@ -115,7 +115,7 @@ def rate_limit(key_prefix, max_requests=10, window=300):
     return decorator
 
 
-def health_check(request):
+def health_check(request) -> JsonResponse:
     """
     Health check endpoint for load balancers / orchestration.
     Returns 200 if database is accessible, 503 otherwise.
@@ -329,7 +329,7 @@ def register_view(request):
     return render(request, 'auth/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
-def verify_email(request, token):
+def verify_email(request, token: str):
     """Verify user's email address using token."""
     from .models import EmailVerificationToken
     from django.utils import timezone
@@ -381,7 +381,7 @@ def login_view(request):
     return render(request, 'auth/login.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
-def password_reset_request(request):
+def password_reset_request(request) -> HttpResponse:
     """Request a password reset email."""
     from .models import PasswordResetToken
     from django.utils import timezone
@@ -433,7 +433,7 @@ def password_reset_request(request):
     return render(request, 'auth/password_reset.html')
 
 
-def password_reset_confirm(request, token):
+def password_reset_confirm(request, token: str) -> HttpResponse:
     """Confirm password reset with token."""
     from .models import PasswordResetToken
     from django.utils import timezone
