@@ -94,8 +94,12 @@ def rate_limit(key_prefix, max_requests=10, window=300):
             if request.method != 'POST':
                 return view_func(request, *args, **kwargs)
             
-            # Use IP address as identifier
-            ip = request.META.get('REMOTE_ADDR', 'unknown')
+            # Use IP address as identifier (handle X-Forwarded-For for proxies)
+            xff = request.META.get('HTTP_X_FORWARDED_FOR')
+            if xff:
+                ip = xff.split(',')[0].strip()
+            else:
+                ip = request.META.get('REMOTE_ADDR', 'unknown')
             cache_key = f"ratelimit:{key_prefix}:{ip}"
             
             current = cache.get(cache_key, 0)
@@ -116,16 +120,20 @@ def health_check(request):
     Health check endpoint for load balancers / orchestration.
     Returns 200 if database is accessible, 503 otherwise.
     """
+    import logging
     from django.db import connection
     from django.http import JsonResponse
+    
+    logger = logging.getLogger(__name__)
     
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
         return JsonResponse({"status": "healthy", "database": "connected"})
     except Exception as e:
+        logger.error(f"Health check failed: {e}")
         return JsonResponse(
-            {"status": "unhealthy", "database": "disconnected", "error": str(e)},
+            {"status": "unhealthy", "database": "disconnected"},
             status=503
         )
 
@@ -256,6 +264,8 @@ def csp_report_view(request):
     if any(d in violated_directive for d in critical_directives):
         try:
             from django.core.cache import cache
+            # Use add then incr to ensure TTL is set on first increment
+            cache.add("csp_critical_violations_1h", 0, 3600)  # 1 hour TTL
             cache.incr("csp_critical_violations_1h")
         except Exception:
             pass
@@ -332,7 +342,10 @@ def verify_email(request, token):
     
     if not verification.is_valid():
         messages.error(request, 'Verification link has expired.')
+        # Delete the unverified user to prevent orphaned accounts
+        user = verification.user
         verification.delete()
+        user.delete()
         return redirect('register')
     
     # Mark user as verified
@@ -374,7 +387,10 @@ def password_reset_request(request):
     from datetime import timedelta
     from django.core.mail import send_mail
     from django.conf import settings
+    from django.contrib.auth import get_user_model
     import secrets
+    
+    User = get_user_model()
     
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
@@ -382,16 +398,9 @@ def password_reset_request(request):
             messages.error(request, 'Please enter your email address.')
         else:
             try:
-                from django.contrib.auth import get_user_model
-                User = get_user_model()
                 user = User.objects.get(email=email)
                 
                 # Create password reset token
-                import secrets
-                from django.utils import timezone
-                from datetime import timedelta
-                from .models import PasswordResetToken
-                
                 token = secrets.token_urlsafe(32)
                 expires_at = timezone.now() + timedelta(hours=1)
                 PasswordResetToken.objects.update_or_create(
@@ -400,8 +409,6 @@ def password_reset_request(request):
                 )
                 
                 # Send reset email
-                from django.core.mail import send_mail
-                from django.conf import settings
                 reset_url = request.build_absolute_uri(
                     reverse('password_reset_confirm', kwargs={'token': token})
                 )

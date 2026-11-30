@@ -13,3 +13,4 @@ dj_database_url==3.1.2
 cloudinary
 python-json-logger==4.2.0
 social-auth-app-django==5.4.1
+social-auth-core==4.9.1
