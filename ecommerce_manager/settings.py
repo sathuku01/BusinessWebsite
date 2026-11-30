@@ -145,7 +145,7 @@ CONTENT_SECURITY_POLICY = {
         "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com", "https://*.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
-        "connect-src": ["'self'", "https://api.cloudinary.com", "https://accounts.google.com", "https://oauth2.googleapis.com"],
+        "connect-src": ["'self'", "https://api.cloudinary.com", "https://accounts.google.com", "https://oauth2.googleapis.com", "https://www.googleapis.com"],
         "object-src": ["'none'"],
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],
@@ -206,6 +206,17 @@ SOCIAL_AUTH_LOGIN_ERROR_URL = '/auth/login-page/'
 SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
 
 SOCIAL_AUTH_GOOGLE_OAUTH2_SCOPE = ['openid', 'email', 'profile']
+
+# Production OAuth settings
+SOCIAL_AUTH_REDIRECT_IS_HTTPS = not DEBUG
+SOCIAL_AUTH_URL_NAMESPACE = 'social'
+SOCIAL_AUTH_GOOGLE_OAUTH2_AUTH_EXTRA_ARGUMENTS = {
+    'access_type': 'offline',
+    'prompt': 'consent',
+}
+
+# Error handling - log exceptions in production instead of swallowing
+SOCIAL_AUTH_RAISE_EXCEPTIONS = DEBUG
 
 
 # Database

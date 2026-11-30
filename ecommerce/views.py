@@ -341,11 +341,12 @@ def verify_email(request, token):
         return redirect('login')
     
     if not verification.is_valid():
-        messages.error(request, 'Verification link has expired.')
-        # Delete the unverified user to prevent orphaned accounts
+        messages.error(request, 'Verification link has expired. You can register again.')
+        # Deactivate user instead of deleting to allow re-registration
         user = verification.user
         verification.delete()
-        user.delete()
+        user.is_active = False
+        user.save(update_fields=['is_active'])
         return redirect('register')
     
     # Mark user as verified

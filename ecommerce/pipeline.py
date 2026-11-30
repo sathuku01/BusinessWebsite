@@ -36,6 +36,11 @@ def create_user(backend, details, response, *args, **kwargs):
     # We only customize the creation logic here
     existing_user = User.objects.filter(email__iexact=email).first()
     if existing_user:
+        # Ensure email_verified is True for existing users signing in with Google
+        # (Google already verified this email)
+        if not existing_user.email_verified:
+            existing_user.email_verified = True
+            existing_user.save(update_fields=['email_verified'])
         logger.info(f"Google OAuth: Linking to existing user {existing_user.username}")
         # Return user to continue pipeline (user_details, load_extra_data will run)
         return {'user': existing_user, 'is_new': False}
