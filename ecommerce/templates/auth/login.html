@@ -171,6 +171,8 @@
        </button>
      </form>
 
+    {% include 'auth/_google_button.html' with next_url=request.GET.next %}
+
     <div class="auth-divider">or</div>
 
     <div class="auth-footer">

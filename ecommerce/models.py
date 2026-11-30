@@ -30,7 +30,10 @@ def destroy_cloudinary_asset(value):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
-    email_verified = models.BooleanField(default=False)
+    email_verified = models.BooleanField(
+        default=False,
+        help_text="Set to True when email is verified (via link or Google OAuth)"
+    )
 
     class Meta:
         swappable = 'AUTH_USER_MODEL'

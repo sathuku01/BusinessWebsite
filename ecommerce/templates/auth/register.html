@@ -200,6 +200,8 @@
        </button>
      </form>
 
+    {% include 'auth/_google_button.html' with next_url=request.GET.next %}
+
     <div class="auth-footer">
       Already have an account?
       <a href="{% url 'login' %}">Sign in</a>

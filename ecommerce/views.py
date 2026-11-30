@@ -81,7 +81,7 @@ def get_safe_redirect_url(request, fallback='dashboard'):
     return fallback
 
 
-def rate_limit(key_prefix, max_requests=10, window=300):
+def rate_limit(key_prefix: str, max_requests: int = 10, window: int = 300):
     """
     Simple rate limiter using Django cache.
     :param key_prefix: Prefix for cache key (e.g., 'login', 'register')
@@ -94,8 +94,12 @@ def rate_limit(key_prefix, max_requests=10, window=300):
             if request.method != 'POST':
                 return view_func(request, *args, **kwargs)
             
-            # Use IP address as identifier
-            ip = request.META.get('REMOTE_ADDR', 'unknown')
+            # Use IP address as identifier (handle X-Forwarded-For for proxies)
+            xff = request.META.get('HTTP_X_FORWARDED_FOR')
+            if xff:
+                ip = xff.split(',')[0].strip()
+            else:
+                ip = request.META.get('REMOTE_ADDR', 'unknown')
             cache_key = f"ratelimit:{key_prefix}:{ip}"
             
             current = cache.get(cache_key, 0)
@@ -111,21 +115,25 @@ def rate_limit(key_prefix, max_requests=10, window=300):
     return decorator
 
 
-def health_check(request):
+def health_check(request) -> JsonResponse:
     """
     Health check endpoint for load balancers / orchestration.
     Returns 200 if database is accessible, 503 otherwise.
     """
+    import logging
     from django.db import connection
     from django.http import JsonResponse
+    
+    logger = logging.getLogger(__name__)
     
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
         return JsonResponse({"status": "healthy", "database": "connected"})
     except Exception as e:
+        logger.error(f"Health check failed: {e}")
         return JsonResponse(
-            {"status": "unhealthy", "database": "disconnected", "error": str(e)},
+            {"status": "unhealthy", "database": "disconnected"},
             status=503
         )
 
@@ -256,6 +264,8 @@ def csp_report_view(request):
     if any(d in violated_directive for d in critical_directives):
         try:
             from django.core.cache import cache
+            # Use add then incr to ensure TTL is set on first increment
+            cache.add("csp_critical_violations_1h", 0, 3600)  # 1 hour TTL
             cache.incr("csp_critical_violations_1h")
         except Exception:
             pass
@@ -319,7 +329,7 @@ def register_view(request):
     return render(request, 'auth/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
-def verify_email(request, token):
+def verify_email(request, token: str):
     """Verify user's email address using token."""
     from .models import EmailVerificationToken
     from django.utils import timezone
@@ -331,8 +341,12 @@ def verify_email(request, token):
         return redirect('login')
     
     if not verification.is_valid():
-        messages.error(request, 'Verification link has expired.')
+        messages.error(request, 'Verification link has expired. You can register again.')
+        # Deactivate user instead of deleting to allow re-registration
+        user = verification.user
         verification.delete()
+        user.is_active = False
+        user.save(update_fields=['is_active'])
         return redirect('register')
     
     # Mark user as verified
@@ -367,14 +381,17 @@ def login_view(request):
     return render(request, 'auth/login.html', {'form': form, 'next': request.GET.get('next', '')})
 
 
-def password_reset_request(request):
+def password_reset_request(request) -> HttpResponse:
     """Request a password reset email."""
     from .models import PasswordResetToken
     from django.utils import timezone
     from datetime import timedelta
     from django.core.mail import send_mail
     from django.conf import settings
+    from django.contrib.auth import get_user_model
     import secrets
+    
+    User = get_user_model()
     
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
@@ -382,16 +399,9 @@ def password_reset_request(request):
             messages.error(request, 'Please enter your email address.')
         else:
             try:
-                from django.contrib.auth import get_user_model
-                User = get_user_model()
                 user = User.objects.get(email=email)
                 
                 # Create password reset token
-                import secrets
-                from django.utils import timezone
-                from datetime import timedelta
-                from .models import PasswordResetToken
-                
                 token = secrets.token_urlsafe(32)
                 expires_at = timezone.now() + timedelta(hours=1)
                 PasswordResetToken.objects.update_or_create(
@@ -400,8 +410,6 @@ def password_reset_request(request):
                 )
                 
                 # Send reset email
-                from django.core.mail import send_mail
-                from django.conf import settings
                 reset_url = request.build_absolute_uri(
                     reverse('password_reset_confirm', kwargs={'token': token})
                 )
@@ -425,7 +433,7 @@ def password_reset_request(request):
     return render(request, 'auth/password_reset.html')
 
 
-def password_reset_confirm(request, token):
+def password_reset_confirm(request, token: str) -> HttpResponse:
     """Confirm password reset with token."""
     from .models import PasswordResetToken
     from django.utils import timezone
