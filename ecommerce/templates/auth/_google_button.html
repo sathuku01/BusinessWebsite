@@ -2,7 +2,7 @@
 Google OAuth "Continue with Google" button partial template.
 Usage: {% include 'auth/_google_button.html' with next_url=request.GET.next %}
 {% endcomment %}
-<div class="d-grid gap-2 mb-3">
+<div class="d-grid gap-2 mb-3 mt-3">
     <a href="{% url 'social:begin' 'google-oauth2' %}?next={{ next_url }}"
        class="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2"
        style="border-radius: 8px; padding: 0.65rem; font-weight: 600;">
