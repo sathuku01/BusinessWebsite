@@ -54,7 +54,24 @@ if SECRET_KEY in SECRET_KEY_FALLBACKS:
 # SECURITY WARNING: don't run with debug turned on in production!
 # Enable DEBUG for tests to avoid SSL redirect, etc.
 import sys
-DEBUG = os.getenv('DEBUG', 'False').lower() == 'true' or 'test' in sys.argv
+
+def parse_debug(value: str) -> bool:
+    """Parse DEBUG env var strictly - only 'true'/'false' (case-insensitive) allowed."""
+    if value is None:
+        return False
+    lower = value.lower().strip()
+    if lower in ('true', '1', 'yes', 'on'):
+        return True
+    if lower in ('false', '0', 'no', 'off', ''):
+        return False
+    # Invalid value - log warning and default to False for safety
+    import logging
+    logging.getLogger(__name__).warning(
+        f"Invalid DEBUG value '{value}'. Expected 'true' or 'false'. Defaulting to False."
+    )
+    return False
+
+DEBUG = parse_debug(os.getenv('DEBUG')) or 'test' in sys.argv
 
 
 def env_flag(name, default):
