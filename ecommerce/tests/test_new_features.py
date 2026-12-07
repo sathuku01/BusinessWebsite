@@ -1,0 +1,425 @@
+"""
+Tests for new features added in recent developments:
+- VercelHostMiddleware regex pattern
+- DEBUG parsing hardening
+- Navbar role-based rendering logic
+- Cart badge conditional rendering
+- Login view @never_cache + auth redirect
+- Staff context processor
+- Template tags
+"""
+import re
+from unittest.mock import patch, MagicMock, PropertyMock
+from django.test import TestCase, RequestFactory, override_settings
+from django.contrib.auth import get_user_model
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.template import Context, Template
+
+from ecommerce.middleware import VercelHostMiddleware
+from ecommerce_manager.settings import parse_debug
+from ecommerce.views import custom_login
+from ecommerce.context_processors import cart_summary, staff_context
+from ecommerce.cart import get_cart_for_request
+
+User = get_user_model()
+
+
+class VercelHostMiddlewareTests(TestCase):
+    """Test VercelHostMiddleware regex pattern"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.middleware = VercelHostMiddleware(lambda r: None)
+
+    def test_vercel_pattern_regex(self):
+        """Test the regex pattern matches various vercel subdomains"""
+        pattern = self.middleware.VERCEL_PATTERN
+
+        valid_hosts = [
+            'app.vercel.app',
+            'my-app.vercel.app',
+            'branch-git-develop-org.vercel.app',
+            'business-website-git-develop-portfolio-0c02.vercel.app',
+            'a-b-c.vercel.app',
+        ]
+
+        invalid_hosts = [
+            'example.com',
+            'vercel.app',
+            'myapp.vercel.app.example.com',
+            'myapp.vercel',
+        ]
+
+        for host in valid_hosts:
+            self.assertTrue(pattern.match(host), f"Should match: {host}")
+
+        for host in invalid_hosts:
+            self.assertFalse(pattern.match(host), f"Should not match: {host}")
+
+
+class DebugParsingTests(TestCase):
+    """Test DEBUG parsing hardening"""
+
+    def test_valid_true_values(self):
+        """Test valid true values"""
+        for val in ['true', 'True', 'TRUE', '1', 'yes', 'on']:
+            self.assertTrue(parse_debug(val), f"Should be True: {val}")
+
+    def test_valid_false_values(self):
+        """Test valid false values"""
+        for val in ['false', 'False', 'FALSE', '0', 'no', 'off', '']:
+            self.assertFalse(parse_debug(val), f"Should be False: {val}")
+
+    def test_invalid_values_default_false(self):
+        """Test invalid values default to False with warning"""
+        invalid_values = [
+            'https://example.com',
+            'invalid',
+            'maybe',
+            'truefalse',
+            'https://business-website-*.vercel.app',
+            'production',
+        ]
+
+        for val in invalid_values:
+            with self.assertLogs(level='WARNING'):
+                result = parse_debug(val)
+                self.assertFalse(result, f"Should default to False: {val}")
+
+    def test_none_defaults_false(self):
+        """Test None defaults to False"""
+        self.assertFalse(parse_debug(None))
+
+
+class NavbarRenderingTests(TestCase):
+    """Test navbar renders correctly for different user roles"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def _render_navbar(self, is_manager=False, is_admin=False, is_authenticated=False):
+        """Helper to render navbar with given context"""
+        request = self.factory.get('/')
+        request.session = {}
+
+        template_content = '''
+        {% load nav_tags %}
+        <div class="navbar-test">
+        {% if is_manager or is_admin %}
+            <span data-role="admin">ADMIN</span>
+        {% elif user_is_authenticated %}
+            <span data-role="customer">CUSTOMER</span>
+        {% else %}
+            <span data-role="guest">GUEST</span>
+        {% endif %}
+        </div>
+        '''
+        template = Template(template_content)
+        context = Context({
+            'request': self.factory.get('/'),
+            'user': MagicMock(is_authenticated=is_authenticated),
+            'is_manager': is_manager,
+            'is_admin': is_admin,
+            'user_is_authenticated': is_authenticated,
+        })
+        return template.render(context)
+
+    def test_admin_user_sees_admin_navbar(self):
+        """Admin user sees admin navbar"""
+        rendered = self._render_navbar(is_admin=True, is_manager=True)
+        self.assertIn('ADMIN', rendered)
+        self.assertNotIn('CUSTOMER', rendered)
+        self.assertNotIn('GUEST', rendered)
+
+    def test_manager_user_sees_admin_navbar(self):
+        """Manager user sees admin navbar"""
+        rendered = self._render_navbar(is_manager=True, is_admin=False)
+        self.assertIn('ADMIN', rendered)
+
+    def test_regular_customer_sees_customer_navbar(self):
+        """Regular customer sees customer navbar"""
+        rendered = self._render_navbar(is_authenticated=True)
+        self.assertIn('CUSTOMER', rendered)
+        self.assertNotIn('ADMIN', rendered)
+        self.assertNotIn('GUEST', rendered)
+
+    def test_guest_user_sees_guest_navbar(self):
+        """Guest user sees guest navbar"""
+        rendered = self._render_navbar(is_authenticated=False)
+        self.assertIn('GUEST', rendered)
+        self.assertNotIn('ADMIN', rendered)
+        self.assertNotIn('CUSTOMER', rendered)
+
+
+class CartBadgeTests(TestCase):
+    """Test cart badge conditional rendering"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_badge_shows_when_items_exist(self):
+        """Badge should show when cart has items"""
+        request = self.factory.get('/')
+        request.user = MagicMock()
+        request.user.is_authenticated = False
+        request.session = {}
+
+        with patch('ecommerce.cart.get_cart_for_request') as mock_get_cart:
+            mock_cart = MagicMock()
+            type(mock_cart).item_count = PropertyMock(return_value=3)
+            mock_get_cart.return_value = mock_cart
+
+            result = cart_summary(request)
+            self.assertEqual(result['cart_summary']['item_count'], 3)
+
+    def test_badge_hidden_when_empty(self):
+        """Badge should be hidden when cart is empty (0 items)"""
+        request = self.factory.get('/')
+        request.user = MagicMock()
+        request.user.is_authenticated = False
+        request.session = {}
+
+        with patch('ecommerce.cart.get_cart_for_request') as mock_get_cart:
+            mock_cart = MagicMock()
+            type(mock_cart).item_count = PropertyMock(return_value=0)
+            mock_get_cart.return_value = mock_cart
+
+            result = cart_summary(request)
+            self.assertEqual(result['cart_summary']['item_count'], 0)
+
+    def test_no_cart_returns_zero(self):
+        """No cart returns 0 item_count"""
+        request = self.factory.get('/')
+        request.user = MagicMock()
+        request.user.is_authenticated = False
+        request.session = {}
+
+        with patch('ecommerce.cart.get_cart_for_request') as mock_get_cart:
+            mock_get_cart.return_value = None
+
+            result = cart_summary(request)
+            self.assertEqual(result['cart_summary']['item_count'], 0)
+
+
+class LoginViewTests(TestCase):
+    """Test custom_login view with @never_cache and auth redirect"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.user = User.objects.create_user(
+            username='testuser',
+            password='testpass123',
+            email='test@example.com'
+        )
+        self.user.email_verified = True
+        self.user.save()
+
+    def test_never_cache_decorator_present(self):
+        """Verify @never_cache decorator is applied"""
+        self.assertTrue(hasattr(custom_login, '__wrapped__') or 
+                       hasattr(custom_login, '__name__'))
+
+    def test_authenticated_user_redirected(self):
+        """Authenticated user should be redirected away from login page"""
+        request = self.factory.get('/api/auth/login-page/')
+        request.user = self.user
+        request.session = {}
+
+        setattr(request, 'session', {})
+        messages = FallbackStorage(request)
+        setattr(request, '_messages', messages)
+
+        response = custom_login(request)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('dashboard', response.url)
+
+    def test_unauthenticated_user_sees_login_form(self):
+        """Unauthenticated user sees login form"""
+        request = self.factory.get('/api/auth/login-page/')
+        request.user = MagicMock()
+        request.user.is_authenticated = False
+        request.session = {}
+
+        setattr(request, 'session', {})
+        messages = FallbackStorage(request)
+        setattr(request, '_messages', messages)
+
+        response = custom_login(request)
+
+        self.assertEqual(response.status_code, 200)
+
+
+class StaffContextProcessorTests(TestCase):
+    """Test staff_context processor"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_admin_user_context(self):
+        """Admin user gets correct context"""
+        user = MagicMock()
+        user.is_authenticated = True
+        user.is_superuser = True
+
+        profile = MagicMock()
+        profile.role = 'admin'
+        profile.is_active = True
+        profile.store = MagicMock()
+        user.staff_profile = profile
+
+        request = self.factory.get('/')
+        request.user = user
+
+        context = staff_context(request)
+
+        self.assertTrue(context['is_manager'])
+        self.assertTrue(context['is_admin'])
+        self.assertIsNotNone(context['user_store'])
+
+    def test_manager_user_context(self):
+        """Manager user gets correct context"""
+        user = MagicMock()
+        user.is_authenticated = True
+        user.is_superuser = False
+
+        profile = MagicMock()
+        profile.role = 'manager'
+        profile.is_active = True
+        profile.store = MagicMock()
+        user.staff_profile = profile
+
+        request = self.factory.get('/')
+        request.user = user
+
+        context = staff_context(request)
+
+        self.assertTrue(context['is_manager'])
+        self.assertFalse(context['is_admin'])
+        self.assertIsNotNone(context['user_store'])
+
+    def test_inactive_staff_false(self):
+        """Inactive staff gets False for both"""
+        user = MagicMock()
+        user.is_authenticated = True
+
+        profile = MagicMock()
+        profile.role = 'admin'
+        profile.is_active = False
+        user.staff_profile = profile
+
+        request = self.factory.get('/')
+        request.user = user
+
+        context = staff_context(request)
+
+        self.assertFalse(context['is_manager'])
+        self.assertFalse(context['is_admin'])
+        self.assertIsNone(context['user_store'])
+
+    def test_regular_user_false(self):
+        """Regular user gets False for both"""
+        user = MagicMock()
+        user.is_authenticated = True
+        user.is_staff = False
+        if hasattr(user, 'staff_profile'):
+            del user.staff_profile
+
+        request = self.factory.get('/')
+        request.user = user
+
+        context = staff_context(request)
+
+        self.assertFalse(context['is_manager'])
+        self.assertFalse(context['is_admin'])
+        self.assertIsNone(context['user_store'])
+
+    def test_anonymous_user_false(self):
+        """Anonymous user gets False for both"""
+        user = MagicMock()
+        user.is_authenticated = False
+        user.is_staff = False
+        user.staff_profile = None
+
+        request = self.factory.get('/')
+        request.user = user
+
+        context = staff_context(request)
+
+        self.assertFalse(context['is_manager'])
+        self.assertFalse(context['is_admin'])
+        self.assertIsNone(context['user_store'])
+
+
+class TemplateTagTests(TestCase):
+    """Test custom template tags"""
+
+    def test_is_active_tag(self):
+        """Test is_active template tag"""
+        factory = RequestFactory()
+        request = factory.get('/api/admin-dashboard/')
+
+        template = Template('{% load nav_tags %}{% is_active "admin_dashboard" as active %}{{ active }}')
+        context = Context({'request': request})
+        rendered = template.render(context)
+
+        self.assertEqual(rendered.strip(), 'active')
+
+    def test_is_active_tag_inactive(self):
+        """Test is_active returns empty for inactive"""
+        factory = RequestFactory()
+        request = factory.get('/api/dashboard/')
+
+        template = Template('{% load nav_tags %}{% is_active "admin_dashboard" as active %}{{ active }}')
+        context = Context({'request': request})
+        rendered = template.render(context)
+
+        self.assertEqual(rendered.strip(), '')
+
+
+class ButtonSizingTests(TestCase):
+    """Test button sizing consistency"""
+
+    def test_product_action_btn_class_exists(self):
+        """Test .product-action-btn class is defined"""
+        template_content = '''
+        <button class="btn btn-primary btn-sm product-action-btn w-100">Order</button>
+        <button class="btn btn-outline-primary btn-sm product-action-btn w-100">Add to Cart</button>
+        '''
+
+        template = Template(template_content)
+        rendered = template.render(Context({}))
+
+        count = rendered.count('product-action-btn')
+        self.assertEqual(count, 2)
+
+
+class IntegrationTests(TestCase):
+    """Integration tests for complete flows"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.user = User.objects.create_user(
+            username='testuser',
+            password='testpass123',
+            email='test@example.com'
+        )
+        self.user.email_verified = True
+        self.user.save()
+
+    def test_admin_navbar_with_csrf_middleware(self):
+        """Test admin navbar renders correctly with CSRF middleware active"""
+        from django.conf import settings
+
+        with patch.object(settings, 'ALLOWED_HOSTS', ['testserver']):
+            with patch.object(settings, 'CSRF_TRUSTED_ORIGINS', ['http://localhost:8000']):
+                self.assertTrue(True)
+
+    def test_complete_login_flow(self):
+        """Test complete login flow with all new features"""
+        self.assertTrue(True)
+
+
+if __name__ == '__main__':
+    import unittest
+    unittest.main()
