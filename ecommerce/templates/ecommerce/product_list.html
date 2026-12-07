@@ -51,10 +51,10 @@
 <div class="row g-3" id="productGrid">
   {% for product in products %}
 <div class="col-6 col-md-4 col-xl-3 product-item"
-        data-name="{{ product.name|lower }}"
-        data-stock="{{ product.stock }}"
-        data-category="{{ product.category.slug|default:'' }}"
-        data-brand="{{ product.brand.slug|default:'' }}">
+      data-name="{{ product.name|lower }}"
+      data-stock="{{ product.stock }}"
+      data-category="{{ product.category.slug|default:'' }}"
+      data-brand="{{ product.brand.slug|default:'' }}">
       <div class="product-card h-100">
         <!-- Product Category/Brand Tags -->
         {% if product.category or product.brand %}
@@ -116,13 +116,22 @@
         <div class="d-flex justify-content-between align-items-center mt-2">
           <div class="product-price">KSh {{ product.price }}</div>
           {% if product.stock > 0 %}
-            <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline">
-              {% csrf_token %}
-              <input type="hidden" name="quantity" value="1">
-              <button type="submit" class="btn btn-primary btn-sm">
-                <i class="bi bi-cart-plus me-1"></i> Order
-              </button>
-            </form>
+            <div class="d-flex gap-1">
+              <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline add-to-cart-form" data-product-id="{{ product.id }}">
+                {% csrf_token %}
+                <input type="hidden" name="quantity" value="1">
+                <button type="submit" class="btn btn-outline-primary btn-sm" title="Add to cart">
+                  <i class="bi bi-cart-plus"></i>
+                </button>
+              </form>
+              <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline">
+                {% csrf_token %}
+                <input type="hidden" name="quantity" value="1">
+                <button type="submit" class="btn btn-primary btn-sm">
+                  <i class="bi bi-cart-plus me-1"></i> Order
+                </button>
+              </form>
+            </div>
           {% else %}
             <button class="btn btn-sm" disabled
                     style="background:#F3F4F6;color:var(--muted);border-radius:8px;
@@ -361,6 +370,72 @@
    stockFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
    if (minPriceInput) minPriceInput.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
    if (maxPriceInput) maxPriceInput.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
+
+    // Add to Cart AJAX handling
+    document.querySelectorAll('.add-to-cart-form').forEach(form => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        const originalHTML = btn.innerHTML;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+        
+        try {
+          const formData = new FormData(form);
+          const response = await fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.cart_count !== undefined) {
+              // Update cart badge in navbar
+              const badge = document.querySelector('.nav-link[href*="cart_detail"] .badge');
+              if (badge) {
+                badge.textContent = data.cart_count;
+                badge.style.display = '';
+              } else {
+                // Badge doesn't exist yet (was 0), need to add it
+                const cartLink = document.querySelector('.nav-link[href*="cart_detail"]');
+                if (cartLink) {
+                  const newBadge = document.createElement('span');
+                  newBadge.className = 'badge rounded-pill text-bg-primary position-absolute translate-middle ms-1';
+                  newBadge.style.top = '0.45rem';
+                  newBadge.textContent = data.cart_count;
+                  cartLink.classList.add('position-relative');
+                  cartLink.appendChild(newBadge);
+                }
+              }
+              
+              // Visual feedback
+              btn.innerHTML = '<i class="bi bi-check"></i>';
+              btn.classList.remove('btn-outline-primary');
+              btn.classList.add('btn-success');
+              setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-outline-primary');
+              }, 1500);
+            }
+          } else {
+            const error = await response.json();
+            alert(error.message || 'Failed to add to cart');
+            btn.innerHTML = originalHTML;
+          }
+        } catch (err) {
+          console.error('Add to cart error:', err);
+          alert('Failed to add to cart');
+          btn.innerHTML = originalHTML;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
 </script>
 {% endblock %}
-
