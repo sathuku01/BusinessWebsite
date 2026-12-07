@@ -120,7 +120,7 @@
               <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1;">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
-                <button type="submit" class="btn btn-outline-primary btn-sm add-to-cart-btn w-100" title="Add to cart">
+                <button type="submit" class="btn btn-outline-primary btn-sm product-action-btn w-100" title="Add to cart">
                   <span class="d-flex flex-column align-items-center">
                     <span class="fw-bold" style="font-size:0.7rem;line-height:1;">Add to</span>
                     <span style="font-size:0.65rem;line-height:1;">Cart</span>
@@ -130,7 +130,7 @@
               <form method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1;">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
-                <button type="submit" class="btn btn-primary btn-sm w-100">
+                <button type="submit" class="btn btn-primary btn-sm product-action-btn w-100">
                   <i class="bi bi-cart-plus me-1"></i> Order
                 </button>
               </form>
@@ -197,17 +197,31 @@
 {% endif %}
 
 <style>
-  .add-to-cart-btn {
-    padding: 0.5rem 0.8rem;
-    min-width: 70px;
+  .product-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0.75rem;
+    min-height: 42px;
+    min-width: 85px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    transition: all 0.15s ease;
   }
-  .add-to-cart-btn .fw-bold {
+  .product-action-btn .fw-bold {
     font-size: 0.7rem !important;
     line-height: 1 !important;
   }
-  .add-to-cart-btn span:last-child {
+  .product-action-btn span:last-child {
     font-size: 0.65rem !important;
     line-height: 1 !important;
+  }
+  .product-action-btn i {
+    font-size: 0.85rem;
   }
 
   .product-gallery {
