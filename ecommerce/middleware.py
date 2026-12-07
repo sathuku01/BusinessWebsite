@@ -25,20 +25,32 @@ class VercelHostMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
     
-    def __call__(self, request):
-        # Allow vercel.app hosts before Django's host validation
+    def _allow_vercel_host(self, host):
+        """Add Vercel host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS."""
+        from django.conf import settings
+        if host not in settings.ALLOWED_HOSTS:
+            settings.ALLOWED_HOSTS.append(host)
+        
+        # Add to CSRF_TRUSTED_ORIGINS for CSRF validation
+        # This handles the case where Vercel env vars have wildcards (which Django doesn't support)
+        origin = f"https://{host}"
+        if origin not in settings.CSRF_TRUSTED_ORIGINS:
+            settings.CSRF_TRUSTED_ORIGINS.append(origin)
+    
+    def process_request(self, request):
+        """
+        Run early in middleware chain (before CsrfViewMiddleware.process_view)
+        to ensure CSRF_TRUSTED_ORIGINS is populated before CSRF validation.
+        """
         host = request.get_host().split(':')[0]  # Remove port if present
         if self.VERCEL_PATTERN.match(host):
-            # Add to ALLOWED_HOSTS dynamically for this request
-            from django.conf import settings
-            if host not in settings.ALLOWED_HOSTS:
-                settings.ALLOWED_HOSTS.append(host)
-            
-            # Also add to CSRF_TRUSTED_ORIGINS dynamically for CSRF validation
-            # This handles the case where Vercel env vars have wildcards (which Django doesn't support)
-            origin = f"https://{host}"
-            if origin not in settings.CSRF_TRUSTED_ORIGINS:
-                settings.CSRF_TRUSTED_ORIGINS.append(origin)
+            self._allow_vercel_host(host)
+    
+    def __call__(self, request):
+        # Also run here as fallback for any edge cases
+        host = request.get_host().split(':')[0]
+        if self.VERCEL_PATTERN.match(host):
+            self._allow_vercel_host(host)
         
         response = self.get_response(request)
         return response
