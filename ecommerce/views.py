@@ -45,6 +45,7 @@ from django.http import HttpResponseRedirect, Http404, HttpResponse
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import never_cache
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 
@@ -1030,8 +1031,13 @@ def payment_list_view(request):
     })
 
 
+@never_cache
 @rate_limit('login', max_requests=10, window=300)
 def custom_login(request):
+    # Redirect already authenticated users away from login page
+    if request.user.is_authenticated:
+        return redirect(get_safe_redirect_url(request, 'dashboard'))
+
     if request.method == "POST":
         form = CustomAuthenticationForm(request, data=request.POST)
         if form.is_valid():

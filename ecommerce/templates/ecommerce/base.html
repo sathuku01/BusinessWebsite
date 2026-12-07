@@ -416,7 +416,9 @@
             {% is_active 'cart_detail' as cart_active %}
             <a href="{% url 'cart_detail' %}" class="nav-link {{ cart_active }} position-relative">
               <i class="bi bi-cart3 me-1"></i> Cart
+              {% if cart_summary.item_count > 0 %}
               <span class="badge rounded-pill text-bg-primary position-absolute translate-middle ms-1" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
+              {% endif %}
             </a>
             {% is_active 'checkout' as checkout_active %}
             <a href="{% url 'checkout' %}" class="nav-link {{ checkout_active }}">
