@@ -116,22 +116,16 @@
         <div class="d-flex justify-content-between align-items-center mt-2">
           <div class="product-price">KSh {{ product.price }}</div>
           {% if product.stock > 0 %}
-            <div class="d-flex gap-1">
-              <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline add-to-cart-form" data-product-id="{{ product.id }}">
-                {% csrf_token %}
-                <input type="hidden" name="quantity" value="1">
-                <button type="submit" class="btn btn-outline-primary btn-sm" title="Add to cart">
-                  <i class="bi bi-cart-plus"></i>
-                </button>
-              </form>
-              <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline">
-                {% csrf_token %}
-                <input type="hidden" name="quantity" value="1">
-                <button type="submit" class="btn btn-primary btn-sm">
-                  <i class="bi bi-cart-plus me-1"></i> Order
-                </button>
-              </form>
-            </div>
+            <form method="post" action="{% url 'add_to_cart' product.id %}" class="d-inline add-to-cart-form" data-product-id="{{ product.id }}">
+              {% csrf_token %}
+              <input type="hidden" name="quantity" value="1">
+              <button type="submit" class="btn btn-primary btn-sm add-to-cart-btn" title="Add to cart">
+                <span class="d-flex flex-column align-items-center">
+                  <span class="fw-bold" style="font-size:0.7rem;line-height:1;">Add</span>
+                  <span style="font-size:0.65rem;line-height:1;">Cart</span>
+                </span>
+              </button>
+            </form>
           {% else %}
             <button class="btn btn-sm" disabled
                     style="background:#F3F4F6;color:var(--muted);border-radius:8px;
@@ -194,6 +188,19 @@
 {% endif %}
 
 <style>
+  .add-to-cart-btn {
+    padding: 0.5rem 0.8rem;
+    min-width: 70px;
+  }
+  .add-to-cart-btn .fw-bold {
+    font-size: 0.7rem !important;
+    line-height: 1 !important;
+  }
+  .add-to-cart-btn span:last-child {
+    font-size: 0.65rem !important;
+    line-height: 1 !important;
+  }
+
   .product-gallery {
     position: relative;
     overflow: hidden;
