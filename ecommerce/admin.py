@@ -81,7 +81,8 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ("id", "name", "category", "brand", "price", "stock")
     search_fields = ("name", "category__name", "brand__name")
     list_filter = ("category", "brand", "price")
-    inlines = [ProductImageInline] 
+    inlines = [ProductImageInline]
+    readonly_fields = ("stock",)
 
     def image_preview(self, obj):
         # Show first image preview if exists
