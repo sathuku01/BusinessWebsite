@@ -417,6 +417,147 @@ class StockAdjustmentFlowTests(TestCase):
         product.refresh_from_db()
         self.assertEqual(product.stock, 0)
 
+    def test_adjust_stock_view_increase(self):
+        """Test adjust_stock view correctly increases stock (regression test for double update bug)."""
+        product = ProductFactory(stock=20)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        self.client.force_login(admin)
+        
+        # Increase stock by 5 via the view
+        response = self.client.post(
+            reverse('adjust_stock', args=[product.pk]),
+            {'adjustment_type': 'increase', 'quantity': 5, 'reason': 'Restock'}
+        )
+        
+        self.assertEqual(response.status_code, 302)  # redirect
+        product.refresh_from_db()
+        
+        # Should be 20 + 5 = 25 (not 30 due to double update)
+        self.assertEqual(product.stock, 25)
+        
+        # Verify audit record was created with correct quantity
+        adj = StockAdjustment.objects.get(product=product)
+        self.assertEqual(adj.adjustment_type, 'increase')
+        self.assertEqual(adj.quantity, 5)
+
+    def test_adjust_stock_view_decrease(self):
+        """Test adjust_stock view correctly decreases stock (regression test for double update bug)."""
+        product = ProductFactory(stock=20)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        self.client.force_login(admin)
+        
+        # Decrease stock by 3 via the view
+        response = self.client.post(
+            reverse('adjust_stock', args=[product.pk]),
+            {'adjustment_type': 'decrease', 'quantity': 3, 'reason': 'Damaged'}
+        )
+        
+        self.assertEqual(response.status_code, 302)  # redirect
+        product.refresh_from_db()
+        
+        # Should be 20 - 3 = 17 (not 14 due to double update)
+        self.assertEqual(product.stock, 17)
+        
+        # Verify audit record was created with correct quantity
+        adj = StockAdjustment.objects.get(product=product)
+        self.assertEqual(adj.adjustment_type, 'decrease')
+        self.assertEqual(adj.quantity, 3)
+
+    def test_adjust_stock_view_decrease_not_below_zero(self):
+        """Test adjust_stock view does not allow stock to go below zero."""
+        product = ProductFactory(stock=5)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        self.client.force_login(admin)
+        
+        # Try to decrease by 10 (more than available)
+        response = self.client.post(
+            reverse('adjust_stock', args=[product.pk]),
+            {'adjustment_type': 'decrease', 'quantity': 10, 'reason': 'Test'}
+        )
+        
+        self.assertEqual(response.status_code, 302)
+        product.refresh_from_db()
+        
+        # Should be 0 (not negative, not double-decreased)
+        self.assertEqual(product.stock, 0)
+
+    def test_adjust_stock_view_multiple_adjustments(self):
+        """Test multiple sequential adjustments work correctly."""
+        product = ProductFactory(stock=100)
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        
+        self.client.force_login(admin)
+        
+        # Increase by 10
+        self.client.post(
+            reverse('adjust_stock', args=[product.pk]),
+            {'adjustment_type': 'increase', 'quantity': 10, 'reason': 'Restock 1'}
+        )
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 110)
+        
+        # Decrease by 5
+        self.client.post(
+            reverse('adjust_stock', args=[product.pk]),
+            {'adjustment_type': 'decrease', 'quantity': 5, 'reason': 'Sale'}
+        )
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 105)
+        
+        # Increase by 3
+        self.client.post(
+            reverse('adjust_stock', args=[product.pk]),
+            {'adjustment_type': 'increase', 'quantity': 3, 'reason': 'Return'}
+        )
+        product.refresh_from_db()
+        self.assertEqual(product.stock, 108)
+        
+        # Verify all audit records exist
+        adjustments = StockAdjustment.objects.filter(product=product).order_by('created_at')
+        self.assertEqual(adjustments.count(), 3)
+        self.assertEqual(adjustments[0].adjustment_type, 'increase')
+        self.assertEqual(adjustments[0].quantity, 10)
+        self.assertEqual(adjustments[1].adjustment_type, 'decrease')
+        self.assertEqual(adjustments[1].quantity, 5)
+        self.assertEqual(adjustments[2].adjustment_type, 'increase')
+        self.assertEqual(adjustments[2].quantity, 3)
+
+    def test_adjust_stock_view_manager_access(self):
+        """Test that store managers can only adjust stock for their store's products."""
+        store1 = StoreFactory(code='STORE1')
+        store2 = StoreFactory(code='STORE2')
+        
+        product1 = ProductFactory(store=store1, stock=20)
+        product2 = ProductFactory(store=store2, stock=30)
+        
+        manager = UserFactory()
+        StaffProfileFactory(user=manager, role='manager', store=store1)
+        
+        self.client.force_login(manager)
+        
+        # Manager can adjust product in their store
+        response = self.client.post(
+            reverse('adjust_stock', args=[product1.pk]),
+            {'adjustment_type': 'increase', 'quantity': 5, 'reason': 'Test'}
+        )
+        self.assertEqual(response.status_code, 302)
+        product1.refresh_from_db()
+        self.assertEqual(product1.stock, 25)
+        
+        # Manager cannot adjust product in another store (404)
+        response = self.client.post(
+            reverse('adjust_stock', args=[product2.pk]),
+            {'adjustment_type': 'increase', 'quantity': 5, 'reason': 'Test'}
+        )
+        self.assertEqual(response.status_code, 404)
+
 
 from ecommerce.tests.factories import SupplierFactory, ExpenseCategoryFactory
 from datetime import date

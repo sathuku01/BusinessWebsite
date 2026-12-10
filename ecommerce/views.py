@@ -1440,12 +1440,8 @@ def adjust_stock(request, pk):
         messages.error(request, 'Quantity must be greater than zero.')
         return redirect('admin_products_list')
 
-    if adjustment_type == 'increase':
-        product.stock += quantity
-    else:
-        product.stock = max(0, product.stock - quantity)
-
-    product.save()
+    # StockAdjustment.save() handles the stock update atomically using F() expressions
+    # to prevent race conditions. Do NOT manually update product.stock here.
     StockAdjustment.objects.create(
         product=product, adjusted_by=request.user,
         adjustment_type=adjustment_type, quantity=quantity, reason=reason
