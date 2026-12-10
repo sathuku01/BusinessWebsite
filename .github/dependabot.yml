@@ -1,0 +1,50 @@
+# Dependabot configuration for automatic dependency updates
+# This ensures python-disposable stays up to date with the latest blocklist
+# (new PyPI releases are published every 4 hours when upstream blocklist updates)
+
+version: 2
+updates:
+  # Python dependencies from requirements.txt
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "02:00"  # Run daily at 2 AM UTC
+    open-pull-requests-limit: 10
+    # Allow auto-merge for patch and minor updates to python-disposable
+    # since it only contains blocklist data with no breaking changes
+    allow:
+      - dependency-name: "python-disposable"
+        dependency-type: "direct"
+    # Group python-disposable updates to auto-merge patch/minor
+    groups:
+      disposable-email-blocklist:
+        patterns:
+          - "python-disposable"
+        update-types:
+          - "patch"
+          - "minor"
+    # Labels for PR organization
+    labels:
+      - "dependencies"
+      - "python"
+    # Commit message format
+    commit-message:
+      prefix: "deps"
+      prefix-development: "deps(dev)"
+      include: "scope"
+
+  # Also monitor GitHub Actions for updates
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "03:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci"
+      include: "scope"

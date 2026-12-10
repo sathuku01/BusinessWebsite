@@ -2,11 +2,13 @@
 Custom social auth pipeline for Google OAuth.
 Creates user with email_verified=True since Google already verified the email.
 Links to existing account if email matches.
+Blocks disposable/temporary email addresses.
 """
 import logging
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from ecommerce.models import Customer
+from ecommerce.validators import is_disposable_email, DISPOSABLE_EMAIL_ERROR_MESSAGE
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -36,6 +38,11 @@ def create_user(
         return
 
     email = email.lower().strip()
+
+    # Block disposable/temporary email addresses
+    if is_disposable_email(email):
+        logger.warning(f"Google OAuth: Blocked disposable email - {email}")
+        raise ValueError(DISPOSABLE_EMAIL_ERROR_MESSAGE)
 
     # Check if user already exists with this email
     # Let the standard pipeline handle association via `associate_user` step
