@@ -357,7 +357,7 @@ class TemplateTagTests(TestCase):
     def test_is_active_tag(self):
         """Test is_active template tag"""
         factory = RequestFactory()
-        request = factory.get('/api/admin-dashboard/')
+        request = factory.get('/admin-dashboard/')
 
         template = Template('{% load nav_tags %}{% is_active "admin_dashboard" as active %}{{ active }}')
         context = Context({'request': request})
@@ -368,7 +368,7 @@ class TemplateTagTests(TestCase):
     def test_is_active_tag_inactive(self):
         """Test is_active returns empty for inactive"""
         factory = RequestFactory()
-        request = factory.get('/api/dashboard/')
+        request = factory.get('/dashboard/')
 
         template = Template('{% load nav_tags %}{% is_active "admin_dashboard" as active %}{{ active }}')
         context = Context({'request': request})

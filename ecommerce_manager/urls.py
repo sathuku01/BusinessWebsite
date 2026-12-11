@@ -25,7 +25,10 @@ from ecommerce.views import custom_complete
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/', include('ecommerce.urls')),
+    # API endpoints under /api/
+    path('api/', include('ecommerce.api_urls')),
+    # Template endpoints at root
+    path('', include('ecommerce.urls')),
     # Custom OAuth complete view to handle unregistered emails
     path('auth/complete/<str:backend>/', custom_complete, name='social_complete'),
     path('auth/', include('social_django.urls', namespace='social')),  # Google OAuth
