@@ -451,16 +451,16 @@ def password_reset_confirm(request, token: str) -> HttpResponse:
         return redirect('password_reset_request')
     
     if request.method == 'POST':
-        from django.contrib.auth.forms import SetPasswordForm
-        form = SetPasswordForm(reset_token.user, request.POST)
+        from ecommerce.forms import CustomSetPasswordForm
+        form = CustomSetPasswordForm(reset_token.user, request.POST)
         if form.is_valid():
             form.save()
             reset_token.delete()
             messages.success(request, 'Password has been reset. You can now log in.')
             return redirect('login')
     else:
-        from django.contrib.auth.forms import SetPasswordForm
-        form = SetPasswordForm(reset_token.user)
+        from ecommerce.forms import CustomSetPasswordForm
+        form = CustomSetPasswordForm(reset_token.user)
     
     return render(request, 'auth/password_reset_confirm.html', {'form': form, 'token': token})
 
@@ -637,10 +637,10 @@ def profile_view(request):
 @login_required
 def change_password_view(request):
     from django.contrib.auth import update_session_auth_hash
-    from django.contrib.auth.forms import PasswordChangeForm
+    from ecommerce.forms import CustomPasswordChangeForm
     from django.contrib import messages
     if request.method == 'POST':
-        form = PasswordChangeForm(request.user, request.POST)
+        form = CustomPasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)
@@ -649,9 +649,10 @@ def change_password_view(request):
         else:
             messages.error(request, 'Please correct the errors below.')
     else:
-        form = PasswordChangeForm(request.user)
+        form = CustomPasswordChangeForm(request.user)
+    # Widget already has form-control class, but ensure it's set
     for field in form.fields.values():
-        field.widget.attrs.update({'class': 'form-control'})
+        field.widget.attrs.setdefault('class', 'form-control')
     # Pass next parameter for redirect after success
     next_url = request.GET.get('next', 'profile_page')
     return render(request, 'ecommerce/change_password.html', {'form': form, 'next': next_url})
