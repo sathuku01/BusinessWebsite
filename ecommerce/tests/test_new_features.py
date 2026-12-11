@@ -420,6 +420,77 @@ class IntegrationTests(TestCase):
         self.assertTrue(True)
 
 
+class PasswordToggleTests(TestCase):
+    """Test password visibility toggle feature"""
+
+    def test_login_template_has_password_toggle(self):
+        """Test login template includes password toggle button"""
+        from django.template.loader import render_to_string
+        from django.contrib.auth.forms import AuthenticationForm
+
+        rendered = render_to_string('auth/login.html', {'form': AuthenticationForm()})
+        self.assertIn('password-toggle', rendered)
+        self.assertIn('bi-eye', rendered)
+        self.assertIn('data-target', rendered)
+        self.assertIn('aria-label="Show password"', rendered)
+
+    def test_register_template_has_password_toggles(self):
+        """Test register template includes password toggle buttons for both fields"""
+        from django.template.loader import render_to_string
+        from ecommerce.forms import CustomUserCreationForm
+
+        rendered = render_to_string('auth/register.html', {'form': CustomUserCreationForm()})
+        self.assertIn('password-toggle', rendered)
+        self.assertIn('toggle-register-password1', rendered)
+        self.assertIn('toggle-register-password2', rendered)
+        self.assertIn('data-target', rendered)
+
+    def test_password_reset_template_has_password_toggles(self):
+        """Test password reset template includes password toggle buttons"""
+        from django.template.loader import render_to_string
+        from django.contrib.auth.forms import SetPasswordForm
+
+        rendered = render_to_string('auth/password_reset_confirm.html', {'form': SetPasswordForm(user=None)})
+        self.assertIn('password-toggle', rendered)
+        self.assertIn('toggle-reset-password1', rendered)
+        self.assertIn('toggle-reset-password2', rendered)
+        self.assertIn('data-target', rendered)
+
+    def test_change_password_template_has_password_toggles(self):
+        """Test change password template includes password toggle buttons"""
+        from django.template.loader import render_to_string
+        from django.contrib.auth.forms import PasswordChangeForm
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        user = User.objects.create_user(username='testuser', password='testpass123')
+        rendered = render_to_string('ecommerce/change_password.html', {'form': PasswordChangeForm(user=user)})
+        self.assertIn('password-toggle', rendered)
+        self.assertIn('toggle-change-old-password', rendered)
+        self.assertIn('toggle-change-password1', rendered)
+        self.assertIn('toggle-change-password2', rendered)
+        self.assertIn('data-target', rendered)
+
+    def test_staff_form_template_has_password_toggle(self):
+        """Test staff form template includes password toggle button"""
+        from django.template.loader import render_to_string
+
+        rendered = render_to_string('ecommerce/staff_form.html', {'staff': None, 'stores': []})
+        self.assertIn('password-toggle', rendered)
+        self.assertIn('toggle-staff-password', rendered)
+        self.assertIn('data-target="id_staff_password"', rendered)
+
+    def test_base_template_has_toggle_javascript(self):
+        """Test base template includes password toggle JavaScript"""
+        from django.template.loader import render_to_string
+
+        rendered = render_to_string('ecommerce/base.html', {})
+        self.assertIn('togglePassword', rendered)
+        self.assertIn('password-toggle', rendered)
+        self.assertIn('bi-eye-slash', rendered)
+        self.assertIn('DOMContentLoaded', rendered)
+
+
 if __name__ == '__main__':
     import unittest
     unittest.main()

@@ -515,6 +515,41 @@
         }
       }
     });
+
+    // Password toggle visibility
+    function togglePassword(inputId, buttonId) {
+      var input = document.getElementById(inputId);
+      var button = document.getElementById(buttonId);
+      if (!input || !button) return;
+
+      var icon = button.querySelector('i');
+      if (!icon) return;
+
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+        button.setAttribute('aria-label', 'Hide password');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+        button.setAttribute('aria-label', 'Show password');
+      }
+    }
+
+    // Initialize password toggles on DOM ready
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.password-toggle').forEach(function(button) {
+        var targetId = button.getAttribute('data-target');
+        if (targetId) {
+          button.addEventListener('click', function(e) {
+            e.preventDefault();
+            togglePassword(targetId, button.id);
+          });
+        }
+      });
+    });
   </script>
   {% block extra_scripts %}{% endblock %}
 </body>
