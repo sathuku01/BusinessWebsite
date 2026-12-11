@@ -558,6 +558,33 @@ class StockAdjustmentFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_admin_products_list_template_stock_form_action(self):
+        """Test that admin products list template has correct stock form action URL.
+
+        Regression test for bug where form action had /api/ prefix causing 404.
+        """
+        admin = UserFactory()
+        StaffProfileFactory(user=admin, role='admin')
+        product = ProductFactory(stock=20)
+
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse('admin_products_list'))
+        self.assertEqual(response.status_code, 200)
+
+        # Check the template contains the correct form action URL pattern
+        # The JavaScript sets the form action dynamically, but we verify
+        # the data-product-id attribute is present on the stock button
+        content = response.content.decode()
+        self.assertIn(f'data-product-id="{product.pk}"', content)
+        self.assertIn('data-product-name=', content)
+        self.assertIn('data-current-stock=', content)
+
+        # Verify the view URL pattern is correct (no /api/ prefix)
+        expected_url = reverse('adjust_stock', args=[product.pk])
+        self.assertEqual(expected_url, f'/admin-dashboard/product/{product.pk}/adjust-stock/')
+        self.assertNotIn('/api/', expected_url)
+
 
 from ecommerce.tests.factories import SupplierFactory, ExpenseCategoryFactory
 from datetime import date

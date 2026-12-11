@@ -293,7 +293,7 @@
     const btn = event.relatedTarget;
     document.getElementById('modalProductName').textContent = btn.dataset.productName;
     document.getElementById('modalCurrentStock').textContent = btn.dataset.currentStock;
-    document.getElementById('stockForm').action = `/api/admin-dashboard/product/${btn.dataset.productId}/adjust-stock/`;
+    document.getElementById('stockForm').action = `/admin-dashboard/product/${btn.dataset.productId}/adjust-stock/`;
   });
 </script>
 
