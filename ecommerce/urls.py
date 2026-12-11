@@ -25,6 +25,9 @@ from .views import (
 )
 
 urlpatterns = [
+    # Root redirect to product list
+    path('', lambda request: redirect('product_list')),
+
     # Backwards-compat redirect: avoid DRF /api/debts/ intercepting template route
     path('debts/', lambda request: redirect('/api/my-debts/')),
 

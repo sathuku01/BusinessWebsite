@@ -32,7 +32,6 @@ urlpatterns = [
     # Custom OAuth complete view to handle unregistered emails
     path('auth/complete/<str:backend>/', custom_complete, name='social_complete'),
     path('auth/', include('social_django.urls', namespace='social')),  # Google OAuth
-    path('', lambda request: redirect(reverse('product_list'))),
 ]
 
 if settings.DEBUG:
