@@ -1,9 +1,10 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordChangeForm, SetPasswordForm
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from .models import Product, OrderItem, Payment, Customer, Consignment, ConsignmentItem, Expense, Supplier, Store
 from .validators import validate_disposable_email, DISPOSABLE_EMAIL_ERROR_MESSAGE
+from .widgets import PasswordToggleWidget
 
 User = get_user_model()
 
@@ -37,8 +38,8 @@ class CustomUserCreationForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['username'].widget = forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Choose a username'})
-        self.fields['password1'].widget = forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Create a password'})
-        self.fields['password2'].widget = forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Repeat your password'})
+        self.fields['password1'].widget = PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'Create a password'})
+        self.fields['password2'].widget = PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'Repeat your password'})
 
     def clean_email(self):
         """Validate email is not from a disposable provider."""
@@ -71,7 +72,35 @@ class CustomAuthenticationForm(AuthenticationForm):
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your username', 'autofocus': True})
     )
     password = forms.CharField(
-        widget=forms.PasswordInput(attrs={'class': 'form-control', 'placeholder': 'Enter your password'})
+        widget=PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'Enter your password'})
+    )
+
+
+class CustomPasswordChangeForm(PasswordChangeForm):
+    """Password change form with visibility toggle widget."""
+    old_password = forms.CharField(
+        label="Old password",
+        widget=PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'Current password'})
+    )
+    new_password1 = forms.CharField(
+        label="New password",
+        widget=PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'New password'})
+    )
+    new_password2 = forms.CharField(
+        label="Confirm new password",
+        widget=PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'Confirm new password'})
+    )
+
+
+class CustomSetPasswordForm(SetPasswordForm):
+    """Set password form (for password reset) with visibility toggle widget."""
+    new_password1 = forms.CharField(
+        label="New password",
+        widget=PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'New password'})
+    )
+    new_password2 = forms.CharField(
+        label="Confirm new password",
+        widget=PasswordToggleWidget(attrs={'class': 'form-control', 'placeholder': 'Confirm new password'})
     )
 
 
