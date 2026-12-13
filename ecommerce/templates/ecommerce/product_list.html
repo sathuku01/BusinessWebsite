@@ -334,6 +334,46 @@
           if (!isNaN(idx)) goToImage(idx);
         }
       });
+      
+      // Keyboard navigation for gallery controls
+      controls.addEventListener('keydown', (e) => {
+        const btn = e.target.closest('.gallery-nav');
+        const dot = e.target.closest('.dot');
+        
+        if (btn || dot) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (btn) {
+              const action = btn.dataset.action;
+              if (action === 'next') nextImage();
+              else if (action === 'prev') prevImage();
+            } else if (dot) {
+              const idx = parseInt(dot.dataset.index, 10);
+              if (!isNaN(idx)) goToImage(idx);
+            }
+          }
+        }
+        
+        // Arrow key navigation
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          nextImage();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          prevImage();
+        }
+      });
+    }
+    
+    // Make gallery controls focusable for keyboard access
+    if (controls) {
+      controls.querySelectorAll('.gallery-nav, .dot').forEach(el => {
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'button');
+        el.setAttribute('aria-label', el.classList.contains('prev-btn') ? 'Previous image' : 
+                                    el.classList.contains('next-btn') ? 'Next image' : 
+                                    `Go to image ${parseInt(el.dataset.index, 10) + 1}`);
+      });
     }
     
     // Touch swipe support
