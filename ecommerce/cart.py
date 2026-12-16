@@ -10,6 +10,10 @@ UNAVAILABLE_PRODUCT_MESSAGE = (
     'This product is currently unavailable. It may have been removed from the '
     'store. Please remove it from your cart before proceeding.'
 )
+MIXED_STORE_CART_MESSAGE = (
+    'Your cart contains products from different stores. Please check out with '
+    'products from one store at a time.'
+)
 
 
 def get_guest_cart_from_session(request):
@@ -62,9 +66,13 @@ def add_item_to_cart(cart, product, quantity=1):
         )
 
     with transaction.atomic():
+        locked_cart = Cart.objects.select_for_update().get(pk=cart.pk)
+        if locked_cart.items.exclude(product__store_id=product.store_id).exists():
+            raise ValidationError(MIXED_STORE_CART_MESSAGE)
+
         # Lock the cart item row for update to prevent race conditions
         item, created = CartItem.objects.select_for_update().get_or_create(
-            cart=cart,
+            cart=locked_cart,
             product=product,
             defaults={'quantity': quantity},
         )
@@ -127,33 +135,39 @@ def create_order_from_cart(cart, customer):
     if not cart.items.exists():
         raise ValidationError('Cart is empty.')
 
-    # Get store from first cart item's product (all items should be from same store)
-    first_item = cart.items.select_related('product').first()
-    store = first_item.product.store if first_item and first_item.product else None
-
     with transaction.atomic():
+        # Do not combine FOR UPDATE with the nullable parent outer join;
+        # PostgreSQL rejects locks on the nullable side of an outer join.
         cart_items = list(
-            cart.items.select_related('product__parent')
-            .select_for_update()
-            .order_by('id')
+            cart.items.select_for_update().order_by('id')
         )
         if not cart_items:
             raise ValidationError('Cart is empty.')
 
-        # Lock both variations and their parents before the authoritative
-        # publication check. Status services lock the same product rows.
+        # Discover parent IDs without locking joins, then lock every product
+        # and parent together in primary-key order. This keeps multi-item
+        # checkouts deterministic and prevents parent/status race conditions.
         product_ids = {item.product_id for item in cart_items}
-        product_ids.update(
-            item.product.parent_id
-            for item in cart_items
-            if item.product.parent_id
+        parent_ids = Product.objects.filter(pk__in=product_ids).values_list(
+            'parent_id', flat=True
         )
-        locked_products = Product.objects.select_for_update().in_bulk(product_ids)
+        product_ids.update(parent_id for parent_id in parent_ids if parent_id)
+        locked_products = (
+            Product.objects.select_for_update()
+            .filter(pk__in=product_ids)
+            .order_by('pk')
+            .in_bulk()
+        )
         for cart_item in cart_items:
             locked_product = locked_products[cart_item.product_id]
             if locked_product.parent_id:
                 locked_product.parent = locked_products[locked_product.parent_id]
             cart_item.product = locked_product
+
+        store_ids = {item.product.store_id for item in cart_items}
+        if len(store_ids) != 1:
+            raise ValidationError(MIXED_STORE_CART_MESSAGE)
+        store_id = next(iter(store_ids))
 
         unavailable_items = [
             item for item in cart_items
@@ -175,7 +189,7 @@ def create_order_from_cart(cart, customer):
         if invalid_items:
             raise ValidationError('Cart contains items that exceed available stock.')
 
-        order = Order.objects.create(customer=customer, store=store, status='pending')
+        order = Order.objects.create(customer=customer, store_id=store_id, status='pending')
         for cart_item in cart_items:
             OrderItem.objects.create(
                 order=order,

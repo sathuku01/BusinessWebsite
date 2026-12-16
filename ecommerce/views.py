@@ -182,6 +182,20 @@ class ProductViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(status=status_filter)
         return queryset
 
+    def destroy(self, request, *args, **kwargs):
+        product = self.get_object()
+        if product.variations.exists():
+            return Response(
+                {
+                    'detail': (
+                        'This product has variations and cannot be deleted. '
+                        'Deactivate it instead to hide it and all its variations.'
+                    )
+                },
+                status=drf_status.HTTP_409_CONFLICT,
+            )
+        return super().destroy(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
@@ -768,9 +782,16 @@ def add_to_cart_view(request, product_id):
         # Lock only customer-visible products; inactive products and children of
         # inactive parents must not be added through direct endpoint requests.
         product = get_object_or_404(
-            Product.objects.select_for_update().customer_visible(),
+            Product.objects.select_for_update(),
             pk=product_id,
         )
+        if product.parent_id:
+            product.parent = get_object_or_404(
+                Product.objects.select_for_update(),
+                pk=product.parent_id,
+            )
+        if not product.is_customer_visible:
+            raise Http404
 
         if not product.parent_id and product.variations.exists():
             return HttpResponseBadRequest(

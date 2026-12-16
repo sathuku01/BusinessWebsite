@@ -190,6 +190,30 @@ class CartProductStatusTests(TestCase):
             original_values,
         )
 
+    def test_add_item_rejects_a_different_store(self):
+        other_store_product = ProductFactory()
+
+        with self.assertRaises(ValidationError):
+            add_item_to_cart(self.cart, other_store_product, 1)
+
+        self.assertFalse(
+            self.cart.items.filter(product=other_store_product).exists()
+        )
+
+    def test_final_order_creation_rejects_mixed_store_cart(self):
+        other_store_product = ProductFactory(stock=5)
+        CartItemFactory(cart=self.cart, product=other_store_product, quantity=1)
+
+        with self.assertRaises(ValidationError):
+            create_order_from_cart(self.cart, self.customer)
+
+        self.assertFalse(Order.objects.exists())
+        self.product.refresh_from_db()
+        other_store_product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+        self.assertEqual(other_store_product.stock, 5)
+        self.assertEqual(self.cart.items.count(), 2)
+
 
 class CartVariationStatusTests(TestCase):
     def setUp(self):

@@ -129,6 +129,38 @@ class ProductAdmin(admin.ModelAdmin):
     def deactivate_products(self, request, queryset):
         self._change_status(request, queryset, Product.Status.INACTIVE)
 
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.variations.exists():
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_model(self, request, obj):
+        if obj.variations.exists():
+            self.message_user(
+                request,
+                'Parents with variations cannot be deleted; deactivate them instead.',
+                level=messages.WARNING,
+            )
+            return
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        protected_ids = queryset.filter(
+            variations__isnull=False
+        ).distinct().values_list('pk', flat=True)
+        protected_count = protected_ids.count()
+        if protected_count:
+            self.message_user(
+                request,
+                f'{protected_count} parents with variations were not deleted; '
+                'deactivate them instead.',
+                level=messages.WARNING,
+            )
+        super().delete_queryset(
+            request,
+            queryset.exclude(pk__in=protected_ids),
+        )
+
 
 @admin.register(ProductStatusAudit)
 class ProductStatusAuditAdmin(admin.ModelAdmin):
@@ -145,6 +177,19 @@ class ProductStatusAuditAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return (
+            request.user.is_active
+            and request.user.is_staff
+            and (
+                request.user.is_superuser
+                or request.user.has_perm('ecommerce.view_productstatusaudit')
+            )
+        )
+
+    def has_change_permission(self, request, obj=None):
         return False
 
     def has_delete_permission(self, request, obj=None):

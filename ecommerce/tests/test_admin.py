@@ -66,12 +66,32 @@ class ProductAdminTests(TestCase):
         self.assertEqual(audit.action, ProductStatusAudit.Action.BULK_DEACTIVATED)
         self.assertEqual(audit.user_role, 'admin')
 
+    def test_parent_delete_is_blocked_without_affecting_other_products(self):
+        variation = ProductFactory(parent=self.product, store=self.store)
+        standalone = ProductFactory(store=self.store)
+        request = RequestFactory().post('/admin/ecommerce/product/')
+        request.user = self.admin_user
+
+        self.assertFalse(self.admin.has_delete_permission(request, self.product))
+        with patch.object(self.admin, 'message_user'):
+            self.admin.delete_model(request, self.product)
+            self.admin.delete_queryset(
+                request,
+                Product.objects.filter(pk__in=[self.product.pk, standalone.pk]),
+            )
+
+        self.assertTrue(Product.objects.filter(pk=self.product.pk).exists())
+        self.assertTrue(Product.objects.filter(pk=variation.pk).exists())
+        self.assertFalse(Product.objects.filter(pk=standalone.pk).exists())
+
     def test_audit_admin_is_read_only_and_not_deletable(self):
         audit_admin = ProductStatusAuditAdmin(ProductStatusAudit, self.site)
         request = RequestFactory().get('/admin/ecommerce/productstatusaudit/')
         request.user = self.admin_user
 
         self.assertFalse(audit_admin.has_add_permission(request))
+        self.assertTrue(audit_admin.has_view_permission(request))
+        self.assertFalse(audit_admin.has_change_permission(request))
         self.assertFalse(audit_admin.has_delete_permission(request))
         self.assertIn('created_at', audit_admin.readonly_fields)
         self.assertIn('previous_status', audit_admin.readonly_fields)

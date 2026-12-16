@@ -232,6 +232,19 @@ class ProductAPITests(TestCase):
         self.other_product.refresh_from_db()
         self.assertEqual(self.other_product.status, Product.Status.ACTIVE)
 
+    def test_parent_delete_returns_conflict_and_preserves_variations(self):
+        variation = ProductFactory(parent=self.active, store=self.store)
+        self.authenticate(self.manager)
+
+        response = self.client.delete(
+            reverse('product-detail', args=[self.active.pk])
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('Deactivate it instead', response.data['detail'])
+        self.assertTrue(Product.objects.filter(pk=self.active.pk).exists())
+        self.assertTrue(Product.objects.filter(pk=variation.pk).exists())
+
     def test_bulk_status_reports_partial_failure_and_audits_changes(self):
         second_active = ProductFactory(store=self.store)
         self.authenticate(self.manager)
