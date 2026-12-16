@@ -1,0 +1,68 @@
+{% extends "ecommerce/base.html" %}
+{% block title %}Status History — {{ product.display_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <h1>Product Status History</h1>
+    <p>{{ product.display_name }} · Stock and publication status are managed independently.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'update_product' product.pk %}" class="btn btn-outline-primary">Edit Product</a>
+    <a href="{% url 'admin_products_list' %}" class="btn btn-outline-secondary">Back to Products</a>
+  </div>
+</div>
+
+<div class="card mb-4 p-3">
+  <div class="d-flex flex-wrap gap-3 align-items-center">
+    <span>Current status:
+      <span class="badge {% if product.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ product.get_status_display }}</span>
+    </span>
+    <span>Stock: <strong>{{ product.stock }}</strong></span>
+    {% if product.parent %}<span>Parent: <strong>{{ product.parent.display_name }}</strong></span>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Activation and deactivation audit trail</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Date and time</th>
+            <th>Change</th>
+            <th>Action</th>
+            <th>User</th>
+            <th>Role</th>
+            <th>Source</th>
+            <th>Product snapshot</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in history %}
+          <tr>
+            <td class="text-nowrap">{{ entry.created_at|date:'N j, Y H:i:s T' }}</td>
+            <td><span class="text-capitalize">{{ entry.previous_status }}</span> → <strong class="text-capitalize">{{ entry.new_status }}</strong></td>
+            <td>{{ entry.get_action_display }}</td>
+            <td>
+              {{ entry.user_name }}
+              <div class="small text-muted">User ID: {{ entry.user_id_snapshot }}</div>
+            </td>
+            <td>{{ entry.get_user_role_display }}</td>
+            <td>{{ entry.get_source_display }}</td>
+            <td>
+              {{ entry.product_name }}
+              <div class="small text-muted">Product ID: {{ entry.product_id_snapshot }}</div>
+              {% if entry.bulk_operation_id %}<div class="small text-muted">Bulk: {{ entry.bulk_operation_id }}</div>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">No status changes have been recorded for this product.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,4 +1,5 @@
 {% extends "ecommerce/base.html" %}
+{% load querystring_tags %}
 {% block title %}Products — Admin BizStore{% endblock %}
 
 {% block content %}
@@ -21,7 +22,7 @@
   <div class="col-6 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Total Products</div>
-      <div class="stat-value">{{ products|length }}</div>
+      <div class="stat-value">{{ filtered_count }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
@@ -44,28 +45,41 @@
   </div>
 </div>
 
-<div class="card mb-4 p-3">
+<form method="get" class="card mb-4 p-3" id="productFilters">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:300px;">
+    <div class="input-group" style="max-width:300px;flex:1 1 240px;">
       <span class="input-group-text bg-white"
             style="border:1px solid #E5E7EB;border-right:none;
                    border-radius:8px 0 0 8px;">
         <i class="bi bi-search" style="color:#9CA3AF;"></i>
       </span>
-      <input type="text" id="productSearch" class="form-control"
+      <input type="search" id="productSearch" name="q" value="{{ search_query }}" class="form-control"
              placeholder="Search products..."
              style="border-left:none;border-radius:0 8px 8px 0;">
     </div>
-    <select id="stockFilter" class="form-select" style="max-width:160px;">
-      <option value="all">All Stock</option>
-      <option value="instock">In Stock</option>
-      <option value="outofstock">Out of Stock</option>
+    <select id="statusFilter" name="status" class="form-select" style="max-width:170px;" onchange="this.form.submit()">
+      <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Products</option>
+      <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active Products</option>
+      <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive Products</option>
     </select>
+    <select id="categoryFilter" name="category" class="form-select" style="max-width:170px;" onchange="this.form.submit()">
+      <option value="">All Categories</option>
+      {% for category in categories %}
+      <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+      {% endfor %}
+    </select>
+    <select id="stockFilter" name="stock" class="form-select" style="max-width:160px;" onchange="this.form.submit()">
+      <option value="all" {% if selected_stock == 'all' %}selected{% endif %}>All Stock</option>
+      <option value="instock" {% if selected_stock == 'instock' %}selected{% endif %}>In Stock</option>
+      <option value="outofstock" {% if selected_stock == 'outofstock' %}selected{% endif %}>Out of Stock</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{% url 'admin_products_list' %}" class="btn btn-outline-secondary">Clear</a>
     <span class="ms-auto" style="font-size:0.8rem;color:#6B7280;">
-      <span id="productCount">{{ products|length }}</span> products
+      <span id="productCount">{{ filtered_count }}</span> products
     </span>
   </div>
-</div>
+</form>
 
 <div class="row g-3" id="productGrid">
   {% for product in products %}
@@ -97,15 +111,23 @@
         {% endif %}
       </div>
       <div class="product-info">
-        <div class="d-flex justify-content-between align-items-start mb-1">
-          <div class="product-name">{{ product.name }}</div>
-          {% if product.stock == 0 %}
-            <span class="badge bg-danger">Out of Stock (0)</span>
-          {% elif product.stock <= 5 %}
-            <span class="badge bg-warning text-dark">Low Stock ({{ product.stock }})</span>
-          {% else %}
-            <span class="badge bg-success">In Stock ({{ product.stock }})</span>
-          {% endif %}
+        <div class="d-flex justify-content-between align-items-start mb-1 gap-2">
+          <div>
+            <div class="product-name">{{ product.display_name }}</div>
+            {% if product.parent %}<span class="badge bg-info text-dark mt-1">Variation</span>{% endif %}
+          </div>
+          <div class="d-flex flex-column align-items-end gap-1">
+            <span class="badge {% if product.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
+              {{ product.get_status_display }}
+            </span>
+            {% if product.stock == 0 %}
+              <span class="badge bg-danger">Out of Stock (0)</span>
+            {% elif product.stock <= 5 %}
+              <span class="badge bg-warning text-dark">Low Stock ({{ product.stock }})</span>
+            {% else %}
+              <span class="badge bg-success">In Stock ({{ product.stock }})</span>
+            {% endif %}
+          </div>
         </div>
         <p style="font-size:0.78rem;color:#6B7280;margin-bottom:8px;
                     display:-webkit-box;-webkit-line-clamp:2;
@@ -132,6 +154,21 @@
             <i class="bi bi-trash me-1"></i> Delete
           </a>
         </div>
+        <div class="d-flex gap-2 mt-2">
+          <button type="button"
+                  class="btn btn-sm {% if product.status == 'active' %}btn-outline-warning{% else %}btn-outline-success{% endif %} flex-fill product-status-trigger"
+                  data-bs-toggle="modal"
+                  data-bs-target="#statusModal"
+                  data-product-name="{{ product.display_name }}"
+                  data-target-status="{% if product.status == 'active' %}inactive{% else %}active{% endif %}"
+                  data-action-url="{% url 'update_product_status' product.pk %}">
+            <i class="bi bi-{% if product.status == 'active' %}eye-slash{% else %}eye{% endif %} me-1"></i>
+            {% if product.status == 'active' %}Deactivate{% else %}Activate{% endif %}
+          </button>
+          <a href="{% url 'product_status_history' product.pk %}" class="btn btn-sm btn-outline-secondary flex-fill">
+            <i class="bi bi-clock-history me-1"></i> History
+          </a>
+        </div>
       </div>
     </div>
   </div>
@@ -145,6 +182,30 @@
   </div>
   {% endfor %}
 </div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<nav aria-label="Product management pagination" class="mt-4">
+  <ul class="pagination justify-content-center flex-wrap">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}" aria-label="Previous"><i class="bi bi-chevron-left"></i></a></li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+    {% endif %}
+    {% for number in page_obj.paginator.page_range %}
+      {% if number == page_obj.number %}
+      <li class="page-item active"><span class="page-link">{{ number }}</span></li>
+      {% elif number > page_obj.number|add:'-3' and number < page_obj.number|add:'3' %}
+      <li class="page-item"><a class="page-link" href="{% querystring page=number %}">{{ number }}</a></li>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}" aria-label="Next"><i class="bi bi-chevron-right"></i></a></li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
 
 <style>
   .product-gallery {
@@ -297,31 +358,53 @@
   });
 </script>
 
+<div class="modal fade" id="statusModal" tabindex="-1" aria-labelledby="statusModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="statusModalLabel">Confirm status change</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" id="statusForm">
+        {% csrf_token %}
+        <input type="hidden" name="status" id="statusAction" value="">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="modal-body">
+          <p id="statusConfirmationText" class="mb-0"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="statusConfirmButton">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script>
-  const searchInput = document.getElementById('productSearch');
-  const stockFilter = document.getElementById('stockFilter');
-  const items = document.querySelectorAll('.product-item');
-  const countEl = document.getElementById('productCount');
+  document.getElementById('statusModal').addEventListener('show.bs.modal', function(event) {
+    const trigger = event.relatedTarget;
+    const activating = trigger.dataset.targetStatus === 'active';
+    const productName = trigger.dataset.productName;
+    const action = activating ? 'activate' : 'deactivate';
+    const form = document.getElementById('statusForm');
+    const confirmButton = document.getElementById('statusConfirmButton');
 
-  function filterProducts() {
-    const q = searchInput.value.toLowerCase();
-    const stock = stockFilter.value;
-    let visible = 0;
-    items.forEach(item => {
-      const nameMatch = item.dataset.name.includes(q);
-      const stockVal = parseInt(item.dataset.stock);
-      const stockMatch = stock === 'all'
-        || (stock === 'instock' && stockVal > 0)
-        || (stock === 'outofstock' && stockVal === 0);
-      const show = nameMatch && stockMatch;
-      item.style.display = show ? '' : 'none';
-      if (show) visible++;
-    });
-    countEl.textContent = visible;
-  }
+    form.action = trigger.dataset.actionUrl;
+    document.getElementById('statusAction').value = trigger.dataset.targetStatus;
+    document.getElementById('statusConfirmationText').textContent = activating
+      ? `Are you sure you want to activate "${productName}"? This product and any individually active variations will become visible to customers.`
+      : `Are you sure you want to deactivate "${productName}"? This product and all its variations will no longer be visible to customers.`;
+    confirmButton.textContent = activating ? 'Confirm Activation' : 'Confirm Deactivation';
+    confirmButton.className = `btn ${activating ? 'btn-success' : 'btn-warning'}`;
+    confirmButton.disabled = false;
+    form.dataset.action = action;
+  });
 
-  searchInput.addEventListener('input', filterProducts);
-  stockFilter.addEventListener('change', filterProducts);
+  document.getElementById('statusForm').addEventListener('submit', function() {
+    document.getElementById('statusConfirmButton').disabled = true;
+  });
 </script>
+
 {% endblock %}
 

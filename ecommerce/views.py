@@ -1,7 +1,7 @@
 import json
 import logging
 from functools import wraps
-from django.db.models import Sum, Count, Q, DecimalField, ProtectedError
+from django.db.models import Sum, Count, Q, DecimalField, ProtectedError, F
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from rest_framework import viewsets, status as drf_status
@@ -1699,23 +1699,116 @@ def product_detail(request, pk):
     })
 
 
+def _staff_product_queryset(user):
+    queryset = Product.objects.select_related(
+        'store', 'category', 'brand', 'parent'
+    )
+    is_admin = user.is_superuser or (
+        hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin'
+    )
+    if not is_admin:
+        queryset = queryset.filter(store=user.staff_profile.store)
+    return queryset
+
+
+@manager_required
+@require_POST
+def update_product_status(request, pk):
+    product = get_object_or_404(_staff_product_queryset(request.user), pk=pk)
+    target_status = request.POST.get('status')
+
+    if target_status not in Product.Status.values:
+        messages.error(request, 'Unable to update product status. Please try again.')
+        return redirect(get_safe_redirect_url(request, fallback='admin_products_list'))
+
+    result = change_product_status(
+        product=product,
+        target_status=target_status,
+        actor=request.user,
+        source='dashboard',
+    )
+    if result.changed:
+        action = 'activated' if target_status == Product.Status.ACTIVE else 'deactivated'
+        messages.success(request, f"Product '{product.display_name}' successfully {action}.")
+    else:
+        messages.info(
+            request,
+            f"Product '{product.display_name}' is already {target_status}."
+        )
+    return redirect(get_safe_redirect_url(request, fallback='admin_products_list'))
+
+
+@manager_required
+def product_status_history(request, pk):
+    product = get_object_or_404(_staff_product_queryset(request.user), pk=pk)
+    history = product.status_history.select_related('changed_by').all()
+    return render(request, 'ecommerce/product_status_history.html', {
+        'product': product,
+        'history': history,
+        'is_admin': request.user.is_superuser or request.user.staff_profile.is_admin,
+    })
+
+
 @manager_required
 def admin_products_list(request):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    store = None if is_admin else user.staff_profile.store
-    
-    if is_admin:
-        products = Product.objects.all().prefetch_related('images')
-    else:
-        products = Product.objects.filter(store=store).prefetch_related('images')
-    
+    is_admin = user.is_superuser or (
+        hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin'
+    )
+    base_products = _staff_product_queryset(user)
+    products = base_products.prefetch_related('images')
+
+    search_query = request.GET.get('q', '').strip()
+    status_filter = request.GET.get('status', 'all')
+    category_slug = request.GET.get('category', '').strip()
+    stock_filter = request.GET.get('stock', 'all')
+
+    if status_filter not in {'all', *Product.Status.values}:
+        status_filter = 'all'
+    if stock_filter not in {'all', 'instock', 'outofstock'}:
+        stock_filter = 'all'
+
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query)
+            | Q(description__icontains=search_query)
+            | Q(category__name__icontains=search_query)
+            | Q(brand__name__icontains=search_query)
+            | Q(parent__name__icontains=search_query)
+        )
+    if category_slug:
+        products = products.filter(category__slug=category_slug)
+    if status_filter != 'all':
+        products = products.filter(status=status_filter)
+    if stock_filter == 'instock':
+        products = products.filter(stock__gt=0)
+    elif stock_filter == 'outofstock':
+        products = products.filter(stock=0)
+
+    products = products.order_by('name', 'id')
     in_stock_count = products.filter(stock__gt=0).count()
     out_of_stock_count = products.filter(stock=0).count()
-    total_value = sum(p.price * p.stock for p in products)
+    total_value = products.aggregate(
+        total=Sum(
+            F('price') * F('stock'),
+            output_field=DecimalField(max_digits=18, decimal_places=2),
+        )
+    )['total'] or Decimal('0.00')
+
+    from django.core.paginator import Paginator
+    paginator = Paginator(products, 12)
+    page_obj = paginator.get_page(request.GET.get('page', 1))
+    categories = Category.objects.filter(products__in=base_products).distinct()
 
     return render(request, 'ecommerce/admin_products_list.html', {
-        'products': products,
+        'products': page_obj.object_list,
+        'page_obj': page_obj,
+        'filtered_count': paginator.count,
+        'categories': categories,
+        'search_query': search_query,
+        'selected_status': status_filter,
+        'selected_category': category_slug,
+        'selected_stock': stock_filter,
         'in_stock_count': in_stock_count,
         'out_of_stock_count': out_of_stock_count,
         'total_value': total_value,
