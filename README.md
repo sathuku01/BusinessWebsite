@@ -34,6 +34,15 @@ A full-featured Django-based e-commerce platform for managing products, orders, 
 - **Financial Reports**: Purchases, sales, COGS estimation, gross/net profit, low-stock alerts
 - **Stock Adjustments**: Audit trail for inventory changes
 
+### Product Publication & Variations
+- Active/inactive publication status, independent of stock availability
+- Individual and bulk activation/deactivation with confirmation and per-product audit history
+- Server-side status, search, category, and stock filters with pagination
+- Parent products with independently priced, stocked, and activated variations
+- Parent deactivation hides all variations without overwriting their individual statuses
+- Backend storefront, cart, checkout, role, and store-scope enforcement
+- Current-inventory report filters that preserve historical sales and profitability
+
 ### Technical
 - REST API (DRF) with role-based permissions
 - Content Security Policy (CSP) middleware
@@ -67,7 +76,8 @@ BusinessWebsite/
 │   ├── views.py               # Business logic (FBVs + DRF ViewSets)
 │   ├── decorators.py          # @manager_required, @admin_required
 │   ├── permissions.py         # DRF permission classes
-│   ├── cart.py                # Cart logic (guest/user, merge on login)
+│   ├── cart.py                # Cart logic, availability checks, and order creation
+│   ├── services.py            # Audited individual/bulk product status transitions
 │   ├── signals.py             # Auto-create Customer, Debt, cart merge
 │   ├── context_processors.py  # cart_summary, staff_context
 │   ├── serializers.py         # DRF serializers
@@ -180,22 +190,32 @@ User (AbstractUser)
 
 ## 🧪 Running Tests
 
+The structured suite uses pytest and Factory Boy. Set `DJANGO_SETTINGS_MODULE` explicitly because the repository does not include a root pytest settings file.
+
 ```bash
 # All tests
-python manage.py test
+DJANGO_SETTINGS_MODULE=ecommerce_manager.settings python -m pytest
 
-# Specific test classes
-python manage.py test ecommerce.tests.EcommerceFeatureTests
-python manage.py test ecommerce.tests.ThreeTierRoleTests
+# Focused product publication and variation tests
+DJANGO_SETTINGS_MODULE=ecommerce_manager.settings python -m pytest \
+  ecommerce/tests/test_product_status.py \
+  ecommerce/tests/test_product_variations.py \
+  ecommerce/tests/test_storefront_product_status.py \
+  ecommerce/tests/test_cart_product_status.py \
+  ecommerce/tests/test_product_api.py \
+  ecommerce/tests/test_product_management_status.py \
+  ecommerce/tests/test_product_bulk_management.py \
+  ecommerce/tests/test_product_status_invariance.py
 ```
 
-**Test Coverage**: 20 tests covering:
-- Public product access
-- Cart/checkout flows
-- Role-based dashboard access
-- Store scoping (managers see only their store)
-- CRUD permissions per role
-- Staff management (admin only)
+Coverage includes:
+- Public product and variation visibility
+- Cart/checkout publication and stock validation
+- Role-based dashboard access and manager store scoping
+- Individual/bulk status actions and audit history
+- Product management API permissions and filters
+- Inventory, order-history, image, and reporting invariance
+- CRUD permissions per role and staff management
 
 ---
 

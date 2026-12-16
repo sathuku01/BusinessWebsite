@@ -99,6 +99,49 @@ Customer (OneToOne User)              StaffProfile
 | `StockAdjustment` | Via Product | Audit trail |
 | `Supplier` | **No** | Global (supplies chain) |
 | `Category`, `Brand` | No | Global catalog |
+| `ProductStatusAudit` | Via Product / snapshots | Append-only publication history |
+
+---
+
+## Product Publication & Variation Architecture
+
+### Publication Status
+
+`Product.status` is either `active` or `inactive` and defaults to `active`. Migration `0018_product_parent_product_status_and_more` assigns active status to existing records and adds status/parent indexes and constraints. Publication is independent of stock: inactive products retain stock and continue supporting inventory operations.
+
+The default product manager remains unfiltered so staff, inventory, orders, and reports can access every product. Customer code uses explicit querysets:
+
+- `Product.objects.customer_visible()` requires an active product and, for a variation, an active parent.
+- `Product.objects.catalog_products()` applies the same rule and returns root products only for storefront listings.
+
+Product detail, search, category/brand filters, pagination, and add-to-cart all use these backend rules. Inactive direct product URLs return 404.
+
+### Variations
+
+Variations are self-referencing `Product` rows with `parent` and structured `variant_attributes`. This preserves the existing cart, order, consignment, image, and stock-adjustment relationships. Variations have independent price, stock, publication status, and images.
+
+Rules enforced by model/form/API validation:
+
+- Only one variation level is allowed; cycles and nested variations are rejected.
+- Parent and variation must belong to the same store.
+- A parent with variations cannot be converted into a variation or deleted.
+- Deactivating a parent hides all variations without updating their status fields.
+- Reactivating a parent respects each variation's own status and stock.
+- A parent with variations cannot be added directly to cart; a variation must be selected.
+
+### Audited Status Transitions
+
+`ecommerce/services.py` is the shared transition boundary for dashboard views, DRF actions, and Django admin actions. Individual changes lock the product and save status plus `ProductStatusAudit` atomically. Repeated requests are idempotent and do not create duplicate audit entries.
+
+Bulk operations use an operation UUID and process each authorized product independently. Responses distinguish updated, unchanged, missing/unauthorized, and failed products. Successful products are not rolled back by another product's failure.
+
+Audit entries store old/new status, individual/bulk action, source, timestamp, and product/user snapshots. They are read-only in ordinary management interfaces and use `SET_NULL` with identifying snapshots when a referenced product or user is deleted. Migration: `0019_productstatusaudit`.
+
+### Cart, Orders, and Reports
+
+Cart pages mark unavailable items without deleting them. Checkout validates publication and stock before rendering/submission, then locks product and parent rows for the final authoritative check inside order creation. Cart rows are locked without nullable relation joins, and product/parent rows are locked together in primary-key order for PostgreSQL compatibility and deterministic multi-item behavior. Order store assignment is derived from the locked cart; mixed-store carts are rejected. Existing order items, prices, debts, payments, and statuses are never filtered or resaved by publication changes.
+
+The financial report's current-status filter applies only to current stock valuation and low-stock results. Historical sales, purchases, COGS, profit, payments, and order analytics remain transaction-based.
 
 ---
 
@@ -267,20 +310,19 @@ def manager_view(request):
 ## API Layer (DRF)
 
 ### ViewSet Pattern
-```python
-class ProductViewSet(ModelViewSet):
-    permission_classes = [IsManagerOrAdmin]
-    
-    def get_queryset(self):
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return Product.objects.filter(store=user.staff_profile.store)
-        return Product.objects.all()
-```
+`ProductViewSet` uses `IsManagerOrAdmin`, active staff checks, and manager store-scoped querysets. It returns all publication statuses by default and supports `?status=active` or `?status=inactive`.
+
+Dedicated endpoints call the shared audited service:
+
+- `POST /api/products/{id}/activate/`
+- `POST /api/products/{id}/deactivate/`
+- `POST /api/products/bulk-status/` with `product_ids` and `status`
+
+Bulk responses include updated/unchanged counts and product-specific errors. Partial success uses HTTP 207; completely failed valid requests use HTTP 400. There is no public product-management API.
 
 ### Serializers
 - `CustomerSerializer` — All fields
-- `ProductSerializer` — All fields + store
+- `ProductSerializer` — Product, store, parent, variation attributes, and read-only status
 - `OrderSerializer` — Nested items, payments, computed totals
 - `PaymentSerializer` — + outstanding_balance
 - `DebtSerializer` — Nested order + customer
@@ -432,7 +474,8 @@ models.py          → All models (User, Store, StaffProfile, Product, Order, et
 views.py           → 50+ FBVs + 7 DRF ViewSets (1448 lines)
 decorators.py      → @manager_required, @admin_required
 permissions.py     → DRF permission classes
-cart.py            → Cart logic (guest/user, merge)
+cart.py            → Cart logic, publication checks, and transactional order creation
+services.py        → Individual/bulk status transitions and audit results
 signals.py         → 7 signal handlers
 context_processors.py → cart_summary, staff_context
 forms.py           → 9 ModelForms

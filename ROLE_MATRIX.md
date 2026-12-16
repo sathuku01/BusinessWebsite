@@ -19,12 +19,17 @@
 | Password Change | ✅ | ✅ | ✅ |
 | Profile Update | ✅ | ✅ | ✅ |
 | **Products** |
-| View Products (storefront) | ✅ | ✅ | ✅ |
+| View Products (storefront) | ✅ (active products/variations only) | ✅ (active products/variations only) | ✅ (active products/variations only) |
 | View Products (admin list) | ❌ | ✅ | ✅ |
 | Create Product | ❌ | ✅ (auto-assigned to store) | ✅ (any store) |
-| Edit Product | ❌ | ✅ (own store only) | ✅ (any store) |
-| Delete Product | ❌ | ✅ (own store only) | ✅ (any store) |
-| Stock Adjustments | ❌ | ✅ (own store only) | ✅ (any store) |
+| Edit Product (active or inactive) | ❌ | ✅ (own store only) | ✅ (any store) |
+| Activate / Deactivate Product | ❌ | ✅ (own store only) | ✅ (any store) |
+| Bulk Activate / Deactivate | ❌ | ✅ (own store only) | ✅ (any store) |
+| Filter Products by Status | ❌ | ✅ (own store only) | ✅ (any store) |
+| Manage Product Variations | ❌ | ✅ (own store and parent only) | ✅ (any store) |
+| View Product Status History | ❌ | ✅ (own store only, read-only) | ✅ (any store, read-only) |
+| Delete Product | ❌ | ✅ (own store only; parents with variations protected) | ✅ (any store; parents with variations protected) |
+| Stock Adjustments | ❌ | ✅ (own store only, including inactive products) | ✅ (any store, including inactive products) |
 | **Orders** |
 | Place Order (checkout) | ✅ | ❌ | ❌ |
 | View Own Orders | ✅ | ❌ | ❌ |
@@ -88,12 +93,17 @@
 | Endpoint | Customer | Manager | Admin |
 |----------|----------|---------|-------|
 | `/api/products/` (list/create) | ❌ | ✅ (store-scoped) | ✅ |
-| `/api/products/{id}/` | ❌ | ✅ (store-scoped) | ✅ |
+| `/api/products/{id}/` | ❌ | ✅ (store-scoped, all statuses) | ✅ (all statuses) |
+| `/api/products/?status={active,inactive}` | ❌ | ✅ (store-scoped) | ✅ |
+| `/api/products/{id}/activate/` / `deactivate/` | ❌ | ✅ (own store only) | ✅ |
+| `/api/products/bulk-status/` | ❌ | ✅ (own store only) | ✅ |
 | `/api/orders/` | ❌ | ✅ (store-scoped) | ✅ |
 | `/api/orders/{id}/` | ❌ | ✅ (store-scoped) | ✅ |
 | `/api/payments/` | ❌ | ✅ (store-scoped) | ✅ |
 | `/api/debts/` | ❌ | ✅ (store-scoped) | ✅ |
 | `/api/customers/` | ✅ (own only) | ❌ | ✅ |
+
+Product status is read-only through ordinary product API create/update requests. Dedicated actions use the shared audited status service. New products default to active; managers cannot assign products or variation parents to another store. Customers have no public product-management API access.
 
 ---
 
