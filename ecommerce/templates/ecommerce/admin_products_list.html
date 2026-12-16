@@ -81,12 +81,41 @@
   </div>
 </form>
 
+<div class="card mb-3 p-3">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="form-check me-2">
+      <input class="form-check-input" type="checkbox" id="selectAllProducts">
+      <label class="form-check-label" for="selectAllProducts">Select all on this page</label>
+    </div>
+    <span class="small text-muted" id="selectedProductCount" aria-live="polite">0 selected</span>
+    <div class="ms-auto d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-outline-success bulk-status-trigger" data-bs-toggle="modal" data-bs-target="#bulkStatusModal" data-target-status="active" disabled>
+        <i class="bi bi-eye me-1"></i> Bulk Activate
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-warning bulk-status-trigger" data-bs-toggle="modal" data-bs-target="#bulkStatusModal" data-target-status="inactive" disabled>
+        <i class="bi bi-eye-slash me-1"></i> Bulk Deactivate
+      </button>
+    </div>
+  </div>
+</div>
+<form method="post" action="{% url 'bulk_update_product_status' %}" id="bulkStatusForm">
+  {% csrf_token %}
+  <input type="hidden" name="status" id="bulkStatusAction" value="">
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+</form>
+
 <div class="row g-3" id="productGrid">
   {% for product in products %}
   <div class="col-6 col-md-4 col-xl-3 product-item"
        data-name="{{ product.name|lower }}"
        data-stock="{{ product.stock }}">
     <div class="product-card h-100">
+      <div class="form-check mb-2">
+        <input class="form-check-input product-select-checkbox" type="checkbox"
+               name="product_ids" value="{{ product.pk }}" id="select-product-{{ product.pk }}"
+               form="bulkStatusForm">
+        <label class="form-check-label small" for="select-product-{{ product.pk }}">Select product</label>
+      </div>
       <div class="product-gallery" data-product-id="{{ product.id }}">
         <div class="gallery-container">
           {% for image in product.images.all %}
@@ -403,6 +432,67 @@
 
   document.getElementById('statusForm').addEventListener('submit', function() {
     document.getElementById('statusConfirmButton').disabled = true;
+  });
+</script>
+
+<div class="modal fade" id="bulkStatusModal" tabindex="-1" aria-labelledby="bulkStatusModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="bulkStatusModalLabel">Confirm bulk status change</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body"><p id="bulkStatusConfirmationText" class="mb-0"></p></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" form="bulkStatusForm" class="btn btn-primary" id="bulkStatusConfirmButton">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const productCheckboxes = Array.from(document.querySelectorAll('.product-select-checkbox'));
+  const selectAllProducts = document.getElementById('selectAllProducts');
+  const selectedProductCount = document.getElementById('selectedProductCount');
+  const bulkStatusButtons = document.querySelectorAll('.bulk-status-trigger');
+
+  function selectedCount() {
+    return productCheckboxes.filter(checkbox => checkbox.checked).length;
+  }
+
+  function updateBulkSelection() {
+    const count = selectedCount();
+    selectedProductCount.textContent = `${count} selected`;
+    bulkStatusButtons.forEach(button => { button.disabled = count === 0; });
+    selectAllProducts.checked = productCheckboxes.length > 0 && count === productCheckboxes.length;
+    selectAllProducts.indeterminate = count > 0 && count < productCheckboxes.length;
+  }
+
+  selectAllProducts.addEventListener('change', function() {
+    productCheckboxes.forEach(checkbox => { checkbox.checked = this.checked; });
+    updateBulkSelection();
+  });
+  productCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateBulkSelection));
+
+  document.getElementById('bulkStatusModal').addEventListener('show.bs.modal', function(event) {
+    const trigger = event.relatedTarget;
+    const activating = trigger.dataset.targetStatus === 'active';
+    const count = selectedCount();
+    const confirmButton = document.getElementById('bulkStatusConfirmButton');
+
+    document.getElementById('bulkStatusAction').value = trigger.dataset.targetStatus;
+    document.getElementById('bulkStatusConfirmationText').textContent = activating
+      ? `Are you sure you want to activate ${count} selected products? These products will become visible to customers.`
+      : `Are you sure you want to deactivate ${count} selected products? These products will no longer be visible to customers.`;
+    confirmButton.textContent = activating ? 'Confirm Activation' : 'Confirm Deactivation';
+    confirmButton.className = `btn ${activating ? 'btn-success' : 'btn-warning'}`;
+    confirmButton.disabled = false;
+  });
+
+  document.getElementById('bulkStatusForm').addEventListener('submit', function() {
+    document.getElementById('bulkStatusConfirmButton').disabled = true;
+    bulkStatusButtons.forEach(button => { button.disabled = true; });
   });
 </script>
 

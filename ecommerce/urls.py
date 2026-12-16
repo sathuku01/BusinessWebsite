@@ -22,7 +22,7 @@ from .views import (
     remove_cart_item_view, clear_cart_view, checkout_view,
     logout_view, add_payment_standalone, add_payment,
     update_payment, delete_payment, update_product_status,
-    product_status_history
+    bulk_update_product_status, product_status_history
 )
 
 urlpatterns = [
@@ -79,6 +79,7 @@ urlpatterns = [
     path("admin-dashboard/product/<int:pk>/edit/", update_product, name="update_product"),
     path("admin-dashboard/product/<int:pk>/delete/", delete_product, name="delete_product"),
     path("admin-dashboard/products/", admin_products_list, name="admin_products_list"),
+    path("admin-dashboard/products/bulk-status/", bulk_update_product_status, name="bulk_update_product_status"),
     path("admin-dashboard/product/<int:pk>/status/", update_product_status, name="update_product_status"),
     path("admin-dashboard/product/<int:pk>/history/", product_status_history, name="product_status_history"),
     path("admin-dashboard/product/<int:pk>/adjust-stock/", adjust_stock, name="adjust_stock"),

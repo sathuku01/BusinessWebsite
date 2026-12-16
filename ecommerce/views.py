@@ -1739,6 +1739,59 @@ def update_product_status(request, pk):
 
 
 @manager_required
+@require_POST
+def bulk_update_product_status(request):
+    target_status = request.POST.get('status')
+    redirect_url = get_safe_redirect_url(request, fallback='admin_products_list')
+    if target_status not in Product.Status.values:
+        messages.error(request, 'Unable to update product status. Please try again.')
+        return redirect(redirect_url)
+
+    raw_product_ids = request.POST.getlist('product_ids')
+    if not raw_product_ids:
+        messages.error(request, 'Select at least one product before choosing a bulk action.')
+        return redirect(redirect_url)
+
+    try:
+        product_ids = [int(product_id) for product_id in raw_product_ids]
+    except (TypeError, ValueError):
+        messages.error(request, 'Unable to update product status. Please try again.')
+        return redirect(redirect_url)
+
+    result = bulk_change_product_status(
+        product_ids=product_ids,
+        target_status=target_status,
+        actor=request.user,
+        queryset=_staff_product_queryset(request.user),
+        source='dashboard',
+    )
+    action_past_tense = 'activated' if target_status == Product.Status.ACTIVE else 'deactivated'
+    if result.updated_count:
+        noun = 'product' if result.updated_count == 1 else 'products'
+        messages.success(
+            request,
+            f'{result.updated_count} {noun} successfully {action_past_tense}.'
+        )
+    if result.unchanged_count:
+        noun = 'product' if result.unchanged_count == 1 else 'products'
+        messages.info(
+            request,
+            f'{result.unchanged_count} selected {noun} already had the requested status.'
+        )
+    if result.errors:
+        failed_products = ', '.join(
+            error['product_name'] or f"ID {error['product_id']}"
+            for error in result.errors[:10]
+        )
+        noun = 'product' if len(result.errors) == 1 else 'products'
+        messages.error(
+            request,
+            f"{len(result.errors)} {noun} could not be updated: {failed_products}."
+        )
+    return redirect(redirect_url)
+
+
+@manager_required
 def product_status_history(request, pk):
     product = get_object_or_404(_staff_product_queryset(request.user), pk=pk)
     history = product.status_history.select_related('changed_by').all()
