@@ -21,6 +21,7 @@ from decimal import Decimal
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile, CartItem
 from .forms import OrderForm, PaymentForm, ProductForm, CustomUserCreationForm, CustomAuthenticationForm, ConsignmentForm, ConsignmentItemForm, ExpenseForm, SupplierForm
 from .cart import (
+    UNAVAILABLE_PRODUCT_MESSAGE,
     add_item_to_cart,
     clear_cart,
     create_order_from_cart,
@@ -728,7 +729,17 @@ def add_to_cart_view(request, product_id):
 
 def cart_detail_view(request):
     cart = get_cart_for_request(request)
-    return render(request, 'ecommerce/cart.html', {'cart': cart})
+    invalid_items = validate_cart_stock(cart) if cart else []
+    unavailable_item_ids = {
+        entry['item'].pk
+        for entry in invalid_items
+        if entry['reason'] == 'unavailable'
+    }
+    return render(request, 'ecommerce/cart.html', {
+        'cart': cart,
+        'invalid_items': invalid_items,
+        'unavailable_item_ids': unavailable_item_ids,
+    })
 
 
 @require_POST
@@ -769,7 +780,10 @@ def checkout_view(request):
 
     invalid_items = validate_cart_stock(cart)
     if invalid_items:
-        messages.error(request, 'Some cart items exceed available stock. Please update your cart before checkout.')
+        if any(entry['reason'] == 'unavailable' for entry in invalid_items):
+            messages.error(request, UNAVAILABLE_PRODUCT_MESSAGE)
+        else:
+            messages.error(request, 'Some cart items exceed available stock. Please update your cart before checkout.')
         return redirect('cart_detail')
 
     if request.method == 'POST':

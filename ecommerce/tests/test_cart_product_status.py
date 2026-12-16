@@ -1,0 +1,241 @@
+"""Publication checks for existing carts, checkout, and order confirmation."""
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+
+from ecommerce.cart import (
+    UNAVAILABLE_PRODUCT_MESSAGE,
+    add_item_to_cart,
+    create_order_from_cart,
+    get_or_create_user_cart,
+    validate_cart_stock,
+)
+from ecommerce.models import Debt, Order, Product
+from ecommerce.tests.factories import (
+    CartFactory,
+    CartItemFactory,
+    CustomerFactory,
+    ProductFactory,
+    StoreFactory,
+)
+
+
+class CartProductStatusTests(TestCase):
+    def setUp(self):
+        self.store = StoreFactory()
+        self.customer = CustomerFactory()
+        self.product = ProductFactory(
+            store=self.store,
+            name='Cart Product',
+            price='50.00',
+            stock=10,
+        )
+        self.cart = get_or_create_user_cart(self.customer.user)
+        self.cart_item = CartItemFactory(
+            cart=self.cart,
+            product=self.product,
+            quantity=2,
+        )
+        self.client.force_login(self.customer.user)
+
+    def deactivate_product(self):
+        self.product.status = Product.Status.INACTIVE
+        self.product.save(update_fields=['status'])
+
+    def test_cart_validation_marks_product_unavailable_without_deleting_it(self):
+        self.deactivate_product()
+
+        invalid_items = validate_cart_stock(self.cart)
+
+        self.assertEqual(len(invalid_items), 1)
+        self.assertEqual(invalid_items[0]['reason'], 'unavailable')
+        self.assertEqual(invalid_items[0]['available'], 10)
+        self.assertEqual(invalid_items[0]['message'], UNAVAILABLE_PRODUCT_MESSAGE)
+        self.assertTrue(self.cart.items.filter(pk=self.cart_item.pk).exists())
+
+    def test_cart_page_explains_unavailability_and_allows_removal(self):
+        self.deactivate_product()
+
+        response = self.client.get(reverse('cart_detail'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'This product is currently unavailable')
+        self.assertContains(response, 'Unavailable')
+        self.assertContains(response, 'Resolve cart issues to checkout')
+        self.assertContains(response, 'Remove')
+        self.assertNotContains(
+            response,
+            reverse('product_detail', args=[self.product.pk]),
+        )
+
+        remove_response = self.client.post(
+            reverse('remove_cart_item', args=[self.cart_item.pk])
+        )
+        self.assertEqual(remove_response.status_code, 302)
+        self.assertFalse(self.cart.items.exists())
+
+    def test_checkout_get_and_post_are_blocked_for_inactive_product(self):
+        self.deactivate_product()
+
+        for method in ('get', 'post'):
+            with self.subTest(method=method):
+                response = getattr(self.client, method)(reverse('checkout'))
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.url, reverse('cart_detail'))
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+        self.assertFalse(Order.objects.exists())
+        self.assertFalse(Debt.objects.exists())
+        self.assertTrue(self.cart.items.exists())
+
+    def test_final_order_creation_rechecks_status_and_preserves_stock(self):
+        self.deactivate_product()
+
+        with self.assertRaises(ValidationError) as context:
+            create_order_from_cart(self.cart, self.customer)
+
+        self.assertIn(UNAVAILABLE_PRODUCT_MESSAGE, str(context.exception))
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+        self.assertFalse(Order.objects.exists())
+        self.assertTrue(self.cart.items.exists())
+
+    def test_reactivation_restores_checkout_with_existing_stock(self):
+        self.deactivate_product()
+        self.product.status = Product.Status.ACTIVE
+        self.product.save(update_fields=['status'])
+
+        response = self.client.post(reverse('checkout'))
+
+        self.assertEqual(response.status_code, 302)
+        order = Order.objects.get()
+        self.assertEqual(order.items.get().product, self.product)
+        self.assertEqual(order.items.get().quantity, 2)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 8)
+        self.assertFalse(self.cart.items.exists())
+
+    def test_inactive_cart_item_cannot_be_updated(self):
+        self.deactivate_product()
+
+        response = self.client.post(
+            reverse('update_cart_item', args=[self.cart_item.pk]),
+            {'quantity': 3},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.cart_item.refresh_from_db()
+        self.assertEqual(self.cart_item.quantity, 2)
+
+    def test_unavailable_item_blocks_mixed_cart_until_customer_removes_it(self):
+        active_product = ProductFactory(store=self.store, stock=5)
+        CartItemFactory(
+            cart=self.cart,
+            product=active_product,
+            quantity=1,
+        )
+        self.deactivate_product()
+
+        response = self.client.post(reverse('checkout'))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Order.objects.exists())
+
+        self.client.post(reverse('remove_cart_item', args=[self.cart_item.pk]))
+        response = self.client.post(reverse('checkout'))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Order.objects.get().items.get().product, active_product)
+        active_product.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertEqual(active_product.stock, 4)
+        self.assertEqual(self.product.stock, 10)
+
+    def test_add_item_helper_rejects_inactive_product(self):
+        self.deactivate_product()
+        cart = CartFactory()
+
+        with self.assertRaises(ValidationError):
+            add_item_to_cart(cart, self.product, 1)
+
+        self.assertFalse(cart.items.exists())
+
+    def test_existing_order_is_unchanged_by_later_deactivation(self):
+        self.client.post(reverse('checkout'))
+        order = Order.objects.get()
+        order_item = order.items.get()
+        original_values = (
+            order.status,
+            order_item.pk,
+            order_item.price,
+            order_item.quantity,
+            order.get_total_amount(),
+        )
+
+        self.deactivate_product()
+        order.refresh_from_db()
+        order_item.refresh_from_db()
+        response = self.client.get(reverse('order_detail', args=[order.pk]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.product.name)
+        self.assertEqual(
+            (
+                order.status,
+                order_item.pk,
+                order_item.price,
+                order_item.quantity,
+                order.get_total_amount(),
+            ),
+            original_values,
+        )
+
+
+class CartVariationStatusTests(TestCase):
+    def setUp(self):
+        self.store = StoreFactory()
+        self.customer = CustomerFactory()
+        self.parent = ProductFactory(store=self.store, stock=20)
+        self.variation = ProductFactory(
+            parent=self.parent,
+            store=self.store,
+            name=self.parent.name,
+            variant_attributes={'colour': 'Green'},
+            stock=6,
+        )
+        self.cart = get_or_create_user_cart(self.customer.user)
+        CartItemFactory(cart=self.cart, product=self.variation, quantity=2)
+
+    def test_inactive_parent_blocks_variation_order_without_changing_child(self):
+        self.parent.status = Product.Status.INACTIVE
+        self.parent.save(update_fields=['status'])
+
+        with self.assertRaises(ValidationError):
+            create_order_from_cart(self.cart, self.customer)
+
+        self.variation.refresh_from_db()
+        self.assertEqual(self.variation.status, Product.Status.ACTIVE)
+        self.assertEqual(self.variation.stock, 6)
+        self.assertFalse(Order.objects.exists())
+
+    def test_reactivated_parent_still_respects_inactive_variation(self):
+        self.parent.status = Product.Status.INACTIVE
+        self.parent.save(update_fields=['status'])
+        self.parent.status = Product.Status.ACTIVE
+        self.parent.save(update_fields=['status'])
+        self.variation.status = Product.Status.INACTIVE
+        self.variation.save(update_fields=['status'])
+
+        with self.assertRaises(ValidationError):
+            create_order_from_cart(self.cart, self.customer)
+
+        self.assertFalse(Order.objects.exists())
+
+    def test_active_parent_and_variation_allow_order(self):
+        order = create_order_from_cart(self.cart, self.customer)
+
+        self.assertEqual(order.items.get().product, self.variation)
+        self.variation.refresh_from_db()
+        self.parent.refresh_from_db()
+        self.assertEqual(self.variation.stock, 4)
+        self.assertEqual(self.parent.stock, 20)

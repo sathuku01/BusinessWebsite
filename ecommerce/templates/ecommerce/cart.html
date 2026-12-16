@@ -7,6 +7,12 @@
   <p>Review your items before checkout.</p>
 </div>
 
+{% if unavailable_item_ids %}
+<div class="alert alert-warning" role="alert">
+  <strong>Some items are unavailable.</strong> This product is currently unavailable. It may have been removed from the store. Please remove it from your cart before proceeding.
+</div>
+{% endif %}
+
 {% if cart and cart.items.exists %}
 <div class="card mb-4">
   <div class="card-body p-0">
@@ -25,15 +31,20 @@
           {% for item in cart.items.all %}
           <tr>
             <td>
-              <a href="{% url 'product_detail' item.product.id %}" class="fw-bold text-decoration-none">{{ item.product.name }}</a>
+              {% if item.product.is_customer_visible %}
+              <a href="{% url 'product_detail' item.product.id %}" class="fw-bold text-decoration-none">{{ item.product.display_name }}</a>
+              {% else %}
+              <span class="fw-bold">{{ item.product.display_name }}</span>
+              <span class="badge bg-secondary ms-2">Unavailable</span>
+              {% endif %}
               <div class="small text-muted">{{ item.product.category.name|default:"Uncategorized" }}</div>
             </td>
             <td class="text-center">KSh {{ item.product.price }}</td>
             <td class="text-center">
               <form method="post" action="{% url 'update_cart_item' item.id %}" class="d-flex justify-content-center align-items-center gap-2">
                 {% csrf_token %}
-                <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-control" style="width:86px;">
-                <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}" class="form-control" style="width:86px;" {% if item.id in unavailable_item_ids %}disabled{% endif %}>
+                <button type="submit" class="btn btn-sm btn-outline-primary" {% if item.id in unavailable_item_ids %}disabled{% endif %}>Update</button>
               </form>
             </td>
             <td class="text-end fw-bold">KSh {{ item.subtotal }}</td>
@@ -64,7 +75,11 @@
           {% csrf_token %}
           <button type="submit" class="btn btn-outline-danger">Clear Cart</button>
         </form>
+        {% if invalid_items %}
+        <button type="button" class="btn btn-primary" disabled>Resolve cart issues to checkout</button>
+        {% else %}
         <a href="{% url 'checkout' %}" class="btn btn-primary">Proceed to Checkout</a>
+        {% endif %}
       </div>
     </div>
   </div>
