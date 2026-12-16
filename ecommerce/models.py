@@ -364,6 +364,88 @@ class Product(models.Model):
         return self.display_name
 
 
+class ProductStatusAudit(models.Model):
+    """Append-only history of product publication changes."""
+
+    class Action(models.TextChoices):
+        ACTIVATED = 'activated', 'Product activated'
+        DEACTIVATED = 'deactivated', 'Product deactivated'
+        BULK_ACTIVATED = 'bulk_activated', 'Bulk activation'
+        BULK_DEACTIVATED = 'bulk_deactivated', 'Bulk deactivation'
+
+    class Source(models.TextChoices):
+        DASHBOARD = 'dashboard', 'Dashboard'
+        API = 'api', 'Management API'
+        DJANGO_ADMIN = 'django_admin', 'Django admin'
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.SET_NULL,
+        related_name='status_history',
+        null=True,
+        blank=True,
+    )
+    product_id_snapshot = models.PositiveBigIntegerField()
+    product_name = models.CharField(max_length=100)
+    previous_status = models.CharField(max_length=10, choices=Product.Status.choices)
+    new_status = models.CharField(max_length=10, choices=Product.Status.choices)
+    action = models.CharField(max_length=20, choices=Action.choices)
+    source = models.CharField(
+        max_length=20,
+        choices=Source.choices,
+        default=Source.DASHBOARD,
+    )
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name='product_status_changes',
+        null=True,
+        blank=True,
+    )
+    user_id_snapshot = models.PositiveBigIntegerField()
+    user_name = models.CharField(max_length=150)
+    user_role = models.CharField(max_length=20, choices=StaffProfile.ROLE_CHOICES)
+    bulk_operation_id = models.UUIDField(null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(fields=['product', '-created_at'], name='product_status_history_idx'),
+            models.Index(fields=['bulk_operation_id', 'created_at'], name='product_status_bulk_idx'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(previous_status__in=['active', 'inactive']),
+                name='product_audit_previous_status_valid',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(new_status__in=['active', 'inactive']),
+                name='product_audit_new_status_valid',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(action__in=[
+                    'activated', 'deactivated', 'bulk_activated', 'bulk_deactivated'
+                ]),
+                name='product_audit_action_valid',
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError('Product status audit records cannot be edited.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('Product status audit records cannot be deleted.')
+
+    def __str__(self):
+        return (
+            f'{self.product_name}: {self.previous_status} to {self.new_status} '
+            f'by {self.user_name}'
+        )
+
+
 class Cart(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
