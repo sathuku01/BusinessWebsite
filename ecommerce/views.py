@@ -1975,6 +1975,9 @@ def financial_report(request):
     # Get date range from request or default to today
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
+    product_status = request.GET.get('product_status', 'all')
+    if product_status not in {'all', *Product.Status.values}:
+        product_status = 'all'
     
     today = date.today()
     if start_date and end_date:
@@ -1995,6 +1998,11 @@ def financial_report(request):
         orders_qs = orders_qs.filter(store=store)
         expenses_qs = expenses_qs.filter(store=store)
         products_qs = products_qs.filter(store=store)
+
+    # Current publication filters apply only to current inventory, never to
+    # historical orders, consignments, payments, or profitability metrics.
+    if product_status != 'all':
+        products_qs = products_qs.filter(status=product_status)
     
     # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
@@ -2049,6 +2057,8 @@ def financial_report(request):
     context = {
         'start_date': start,
         'end_date': end,
+        'product_status': product_status,
+        'current_stock_value': current_stock_value,
         'stock_received': stock_received,
         'stock_sold': stock_sold,
         'total_purchases': total_purchases,
