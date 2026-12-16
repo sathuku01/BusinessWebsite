@@ -1,6 +1,11 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.html import format_html
-from .models import Customer, Product, ProductImage, Order, OrderItem, Payment, Debt, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Cart, CartItem
+from .models import (
+    Customer, Product, ProductStatusAudit, ProductImage, Order, OrderItem,
+    Payment, Debt, Category, Brand, Supplier, Consignment, ConsignmentItem,
+    Expense, Cart, CartItem,
+)
+from .services import bulk_change_product_status
 
 # --- Category & Brand ---
 @admin.register(Category)
@@ -78,11 +83,14 @@ class ProductImageInline(admin.TabularInline):
 # --- Product ---
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "category", "brand", "price", "stock")
+    list_display = (
+        "id", "name", "parent", "category", "brand", "price", "stock", "status",
+    )
     search_fields = ("name", "category__name", "brand__name")
-    list_filter = ("category", "brand", "price")
+    list_filter = ("status", "store", "category", "brand", "price")
     inlines = [ProductImageInline]
-    readonly_fields = ("stock",)
+    readonly_fields = ("stock", "status")
+    actions = ("activate_products", "deactivate_products")
 
     def image_preview(self, obj):
         # Show first image preview if exists
@@ -91,6 +99,56 @@ class ProductAdmin(admin.ModelAdmin):
             return format_html('<img src="{}" style="max-height:200px;" />', first_image.image.url)
         return "No image uploaded"
     image_preview.short_description = "Current Image"
+
+    def _change_status(self, request, queryset, target_status):
+        result = bulk_change_product_status(
+            product_ids=list(queryset.values_list('pk', flat=True)),
+            target_status=target_status,
+            actor=request.user,
+            queryset=Product.objects.all(),
+            source='django_admin',
+        )
+        self.message_user(
+            request,
+            f'{result.updated_count} products updated; '
+            f'{result.unchanged_count} already had the requested status.',
+            level=messages.SUCCESS,
+        )
+        if result.errors:
+            self.message_user(
+                request,
+                f'{len(result.errors)} products could not be updated.',
+                level=messages.WARNING,
+            )
+
+    @admin.action(description='Activate selected products')
+    def activate_products(self, request, queryset):
+        self._change_status(request, queryset, Product.Status.ACTIVE)
+
+    @admin.action(description='Deactivate selected products')
+    def deactivate_products(self, request, queryset):
+        self._change_status(request, queryset, Product.Status.INACTIVE)
+
+
+@admin.register(ProductStatusAudit)
+class ProductStatusAuditAdmin(admin.ModelAdmin):
+    list_display = (
+        'product_name', 'previous_status', 'new_status', 'action',
+        'user_name', 'user_role', 'source', 'created_at',
+    )
+    list_filter = ('action', 'new_status', 'user_role', 'source', 'created_at')
+    search_fields = ('product_name', 'product_id_snapshot', 'user_name')
+    readonly_fields = (
+        'product', 'product_id_snapshot', 'product_name', 'previous_status',
+        'new_status', 'action', 'source', 'changed_by', 'user_id_snapshot',
+        'user_name', 'user_role', 'bulk_operation_id', 'created_at',
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 # --- Inline definitions ---
 class OrderItemInline(admin.TabularInline):

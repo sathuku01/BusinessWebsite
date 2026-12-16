@@ -138,7 +138,10 @@ class PaymentForm(forms.ModelForm):
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "description", "price", "stock", "category", "brand", "store"]
+        fields = [
+            "name", "description", "price", "stock", "category", "brand",
+            "store", "parent", "variant_attributes",
+        ]
         widgets = {
             "name": forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g Samsung Galaxy S22'}),
             "description": forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Describe the product'}),
@@ -147,18 +150,36 @@ class ProductForm(forms.ModelForm):
             "category": forms.Select(attrs={'class': 'form-select'}),
             "brand": forms.Select(attrs={'class': 'form-select'}),
             "store": forms.Select(attrs={'class': 'form-select'}),
+            "parent": forms.Select(attrs={'class': 'form-select'}),
+            "variant_attributes": forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': '{"size": "M", "colour": "Red"}',
+            }),
         }
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # For managers, limit store choices to their store
+        parent_queryset = Product.objects.filter(parent__isnull=True).order_by('name')
+        if self.instance and self.instance.pk:
+            parent_queryset = parent_queryset.exclude(pk=self.instance.pk)
+
+        # For managers, limit store and parent choices to their store.
         if user and hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            self.fields['store'].queryset = Store.objects.filter(pk=user.staff_profile.store.pk)
-            self.fields['store'].initial = user.staff_profile.store
+            store = user.staff_profile.store
+            self.fields['store'].queryset = Store.objects.filter(pk=store.pk)
+            self.fields['store'].initial = store
+            parent_queryset = parent_queryset.filter(store=store)
             # Use hidden input instead of disabled so value is submitted in POST
             self.fields['store'].widget = forms.HiddenInput()
             # Store is set in view for managers, not required in form
             self.fields['store'].required = False
+
+        self.fields['parent'].queryset = parent_queryset
+        self.fields['variant_attributes'].help_text = (
+            'Optional JSON object for variations, for example '
+            '{"size": "M", "colour": "Red"}.'
+        )
 
 
 class ConsignmentForm(forms.ModelForm):

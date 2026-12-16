@@ -1,7 +1,7 @@
 import json
 import logging
 from functools import wraps
-from django.db.models import Sum, Count, Q, DecimalField
+from django.db.models import Sum, Count, Q, DecimalField, ProtectedError
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from rest_framework import viewsets, status as drf_status
@@ -1491,7 +1491,7 @@ def update_product(request, pk):
                 ProductImage.objects.create(product=product, image=image)
             delete_ids = request.POST.getlist('delete_images')
             if delete_ids:
-                ProductImage.objects.filter(id__in=delete_ids).delete()
+                ProductImage.objects.filter(id__in=delete_ids, product=product).delete()
             messages.success(request, f"Product '{product.name}' updated successfully.")
             return redirect("admin_products_list")
     else:
@@ -1512,7 +1512,15 @@ def delete_product(request, pk):
         product = get_object_or_404(Product, pk=pk, store=store)
     
     if request.method == "POST":
-        product.delete()
+        try:
+            product.delete()
+        except ProtectedError:
+            messages.error(
+                request,
+                'This product has variations and cannot be deleted. '
+                'Deactivate it instead to hide it and all its variations.'
+            )
+            return redirect('admin_products_list')
         messages.success(request, f"Product '{product.name}' deleted successfully.")
         return redirect("admin_products_list")
     return render(request, "ecommerce/confirm_delete.html", {
