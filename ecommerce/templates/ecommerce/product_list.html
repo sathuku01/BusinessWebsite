@@ -96,7 +96,11 @@
       <div class="product-info">
         <div class="d-flex justify-content-between align-items-start mb-1">
           <a href="{% url 'product_detail' product.id %}" class="product-name text-decoration-none">{{ product.name }}</a>
-          {% if product.stock > 0 %}
+          {% if product.is_variable %}
+            <span class="stock-badge" style="background:#EEF2FF;color:#4F46E5;">
+              Options available
+            </span>
+          {% elif product.stock > 0 %}
             <span class="stock-badge" style="background:#D1FAE5;color:#065F46;">
               {{ product.stock }} left
             </span>
@@ -115,7 +119,11 @@
         {% endif %}
         <div class="d-flex justify-content-between align-items-center mt-2">
           <div class="product-price">KSh {{ product.price }}</div>
-          {% if product.stock > 0 %}
+          {% if product.is_variable %}
+            <a href="{% url 'product_detail' product.id %}" class="btn btn-primary btn-sm product-action-btn w-100">
+              Select options
+            </a>
+          {% elif product.stock > 0 %}
             <div class="d-flex gap-1 w-100" style="max-width: 180px;">
               <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1;">
                 {% csrf_token %}

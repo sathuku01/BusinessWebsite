@@ -114,7 +114,7 @@ class ProductChoiceField(forms.ModelChoiceField):
 
 class OrderForm(forms.Form):
     product = forms.ModelChoiceField(
-        queryset=Product.objects.all(),
+        queryset=Product.objects.customer_visible(),
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     quantity = forms.IntegerField(

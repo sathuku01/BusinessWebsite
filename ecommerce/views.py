@@ -682,9 +682,18 @@ def add_to_cart_view(request, product_id):
         return HttpResponseBadRequest("Quantity must be greater than zero.")
 
     with transaction.atomic():
-        # Lock the product row for stock check
-        product = Product.objects.select_for_update().get(pk=product_id)
-        
+        # Lock only customer-visible products; inactive products and children of
+        # inactive parents must not be added through direct endpoint requests.
+        product = get_object_or_404(
+            Product.objects.select_for_update().customer_visible(),
+            pk=product_id,
+        )
+
+        if not product.parent_id and product.variations.exists():
+            return HttpResponseBadRequest(
+                'Please select a product variation before adding it to your cart.'
+            )
+
         if product.stock <= 0:
             return HttpResponseBadRequest(f"{product.name} is out of stock.")
 
@@ -1517,7 +1526,10 @@ def product_list(request):
     max_price = request.GET.get('max_price')
     page = request.GET.get('page', 1)
 
-    products = Product.objects.all().prefetch_related('images', 'category', 'brand')
+    visible_products = Product.objects.catalog_products().select_related(
+        'category', 'brand', 'parent'
+    )
+    products = visible_products.prefetch_related('images')
 
     if category_slug:
         products = products.filter(category__slug=category_slug)
@@ -1551,8 +1563,8 @@ def product_list(request):
     paginator = Paginator(products, 12)  # 12 products per page
     page_obj = paginator.get_page(page)
 
-    categories = Category.objects.all()
-    brands = Brand.objects.all()
+    categories = Category.objects.filter(products__in=visible_products).distinct()
+    brands = Brand.objects.filter(products__in=visible_products).distinct()
 
     return render(request, "ecommerce/product_list.html", {
         "products": page_obj.object_list,
@@ -1569,8 +1581,18 @@ def product_list(request):
 
 
 def product_detail(request, pk):
-    product = get_object_or_404(Product.objects.prefetch_related('images', 'category', 'brand'), pk=pk)
-    return render(request, 'ecommerce/product_detail.html', {'product': product})
+    product = get_object_or_404(
+        Product.objects.customer_visible().select_related(
+            'category', 'brand', 'parent'
+        ).prefetch_related('images'),
+        pk=pk,
+    )
+    variations = product.variations.customer_visible().order_by('name', 'id')
+    return render(request, 'ecommerce/product_detail.html', {
+        'product': product,
+        'variations': variations,
+        'has_variations': product.variations.exists(),
+    })
 
 
 @manager_required
