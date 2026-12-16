@@ -219,34 +219,149 @@ class Customer(models.Model):
         return self.user.username
 
 
+class ProductQuerySet(models.QuerySet):
+    """Product query helpers with explicit customer and staff visibility rules."""
+
+    def customer_visible(self):
+        """Return active products whose parent, when present, is also active."""
+        return self.filter(status=Product.Status.ACTIVE).filter(
+            models.Q(parent__isnull=True)
+            | models.Q(parent__status=Product.Status.ACTIVE)
+        )
+
+    def catalog_products(self):
+        """Return root products for storefront listings, never individual variants."""
+        return self.customer_visible().filter(parent__isnull=True)
+
+
 class Product(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        INACTIVE = 'inactive', 'Inactive'
+
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
     price = models.DecimalField(max_digits=14, decimal_places=2)
     stock = models.PositiveIntegerField()
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+        help_text='Publication status; independent of stock availability.',
+    )
+    parent = models.ForeignKey(
+        'self',
+        on_delete=models.PROTECT,
+        related_name='variations',
+        null=True,
+        blank=True,
+        help_text='Parent product when this record is a variation.',
+    )
+    variant_attributes = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text='Variation attributes, for example {"size": "M", "colour": "Red"}.',
+    )
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     brand = models.ForeignKey(Brand, on_delete=models.SET_NULL, null=True, blank=True, related_name='products')
     store = models.ForeignKey(Store, on_delete=models.PROTECT, related_name='products')
+
+    objects = ProductQuerySet.as_manager()
 
     class Meta:
         indexes = [
             models.Index(fields=['store', 'category']),        # admin_products_list filter
             models.Index(fields=['store', 'stock']),           # low stock queries
             models.Index(fields=['store', '-id']),             # recent products
+            models.Index(fields=['status'], name='product_status_idx'),
+            models.Index(fields=['store', 'status'], name='product_store_status_idx'),
+            models.Index(fields=['parent', 'status'], name='product_parent_status_idx'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['active', 'inactive']),
+                name='product_status_valid',
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(parent=models.F('pk')),
+                name='product_parent_not_self',
+            ),
         ]
 
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if not isinstance(self.variant_attributes, dict):
+            errors['variant_attributes'] = 'Variation attributes must be a JSON object.'
+        else:
+            for key, value in self.variant_attributes.items():
+                if not isinstance(key, str) or not key.strip():
+                    errors['variant_attributes'] = 'Variation attribute names must be non-empty strings.'
+                    break
+                if not isinstance(value, (str, int, float, bool)) or not str(value).strip():
+                    errors['variant_attributes'] = 'Variation attribute values must be non-empty scalar values.'
+                    break
+
+        if self.parent_id:
+            if self.pk and self.parent_id == self.pk:
+                errors['parent'] = 'A product cannot be its own parent.'
+            else:
+                parent = self.parent
+                if parent.parent_id:
+                    errors['parent'] = 'Variations cannot contain nested variations.'
+                elif self.store_id and parent.store_id != self.store_id:
+                    errors['parent'] = 'A variation must belong to the same store as its parent.'
+                elif self.pk and self.variations.exists():
+                    errors['parent'] = 'A parent product cannot be converted into a variation.'
+
+        if self.pk and not self.parent_id:
+            if self.variations.exclude(store_id=self.store_id).exists():
+                errors['store'] = 'Move or remove variations before changing the parent product store.'
+
+        if errors:
+            raise ValidationError(errors)
+
     def save(self, *args, **kwargs):
-        if not self.store_id:
+        if not self.store_id and self.parent_id:
+            self.store_id = self.parent.store_id
+        elif not self.store_id:
             # Assign default store if none provided
             default_store, _ = Store.objects.get_or_create(
                 code='DEFAULT',
                 defaults={'name': 'Default Store', 'address': 'Auto-assigned'}
             )
             self.store = default_store
+        self.clean()
         super().save(*args, **kwargs)
 
-    def __str__(self):
+    @property
+    def is_customer_visible(self):
+        return self.status == self.Status.ACTIVE and (
+            not self.parent_id or self.parent.status == self.Status.ACTIVE
+        )
+
+    @property
+    def is_variable(self):
+        return not self.parent_id and self.variations.exists()
+
+    @property
+    def variation_label(self):
+        if not self.parent_id or not self.variant_attributes:
+            return ''
+        return ', '.join(
+            f'{key.replace("_", " ").title()}: {value}'
+            for key, value in self.variant_attributes.items()
+        )
+
+    @property
+    def display_name(self):
+        if self.variation_label:
+            return f'{self.name} ({self.variation_label})'
         return self.name
+
+    def __str__(self):
+        return self.display_name
 
 
 class Cart(models.Model):
