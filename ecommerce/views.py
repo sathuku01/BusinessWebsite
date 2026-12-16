@@ -4,7 +4,9 @@ from functools import wraps
 from django.db.models import Sum, Count, Q, DecimalField
 from datetime import date
 from dateutil.relativedelta import relativedelta
-from rest_framework import viewsets
+from rest_framework import viewsets, status as drf_status
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -34,9 +36,10 @@ from .cart import (
 )
 
 from .serializers import (
-    CustomerSerializer, ProductSerializer, OrderSerializer,
-    OrderItemSerializer, PaymentSerializer, DebtSerializer
+    CustomerSerializer, ProductSerializer, BulkProductStatusSerializer,
+    OrderSerializer, OrderItemSerializer, PaymentSerializer, DebtSerializer
 )
+from .services import bulk_change_product_status, change_product_status
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
@@ -159,12 +162,91 @@ class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [IsManagerOrAdmin]
 
-    def get_queryset(self):
-        qs = Product.objects.select_related('store', 'category', 'brand')
+    def _store_scoped_queryset(self):
+        queryset = Product.objects.select_related(
+            'store', 'category', 'brand', 'parent'
+        )
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(store=user.staff_profile.store)
-        return qs
+            return queryset.filter(store=user.staff_profile.store)
+        return queryset
+
+    def get_queryset(self):
+        queryset = self._store_scoped_queryset()
+        status_filter = self.request.query_params.get('status', 'all')
+        if status_filter not in {'all', *Product.Status.values}:
+            raise DRFValidationError({
+                'status': 'Use all, active, or inactive.'
+            })
+        if status_filter != 'all':
+            queryset = queryset.filter(status=status_filter)
+        return queryset
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            serializer.save(store=user.staff_profile.store)
+        else:
+            serializer.save()
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            serializer.save(store=user.staff_profile.store)
+        else:
+            serializer.save()
+
+    def _change_status(self, request, target_status):
+        result = change_product_status(
+            product=self.get_object(),
+            target_status=target_status,
+            actor=request.user,
+            source='api',
+        )
+        return Response({
+            'changed': result.changed,
+            'product': self.get_serializer(result.product).data,
+        })
+
+    @action(detail=True, methods=['post'])
+    def activate(self, request, pk=None):
+        return self._change_status(request, Product.Status.ACTIVE)
+
+    @action(detail=True, methods=['post'])
+    def deactivate(self, request, pk=None):
+        return self._change_status(request, Product.Status.INACTIVE)
+
+    @action(detail=False, methods=['post'], url_path='bulk-status')
+    def bulk_status(self, request):
+        serializer = BulkProductStatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = bulk_change_product_status(
+            product_ids=serializer.validated_data['product_ids'],
+            target_status=serializer.validated_data['status'],
+            actor=request.user,
+            queryset=self._store_scoped_queryset(),
+            source='api',
+        )
+        updated_products = [
+            self.get_serializer(change.product).data
+            for change in result.results
+            if change.changed
+        ]
+        response_data = {
+            'operation_id': str(result.operation_id),
+            'status': result.target_status,
+            'updated_count': result.updated_count,
+            'unchanged_count': result.unchanged_count,
+            'updated_products': updated_products,
+            'errors': result.errors,
+        }
+        if result.errors and result.results:
+            response_status = drf_status.HTTP_207_MULTI_STATUS
+        elif result.errors:
+            response_status = drf_status.HTTP_400_BAD_REQUEST
+        else:
+            response_status = drf_status.HTTP_200_OK
+        return Response(response_data, status=response_status)
 
 
 class OrderViewSet(viewsets.ModelViewSet):

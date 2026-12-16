@@ -13,7 +13,10 @@ class IsManagerOrAdmin(permissions.BasePermission):
         if not hasattr(request.user, 'staff_profile'):
             return False
 
-        return request.user.staff_profile.role in ['manager', 'admin']
+        return (
+            request.user.staff_profile.is_active
+            and request.user.staff_profile.role in ['manager', 'admin']
+        )
 
 
 class IsAdmin(permissions.BasePermission):
