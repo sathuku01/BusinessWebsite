@@ -1,6 +1,10 @@
 """Publication checks for existing carts, checkout, and order confirmation."""
+import threading
+from unittest import skipUnless
+
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.db import close_old_connections, connection
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from ecommerce.cart import (
@@ -17,6 +21,7 @@ from ecommerce.tests.factories import (
     CustomerFactory,
     ProductFactory,
     StoreFactory,
+    create_user_with_role,
 )
 
 
@@ -263,3 +268,98 @@ class CartVariationStatusTests(TestCase):
         self.parent.refresh_from_db()
         self.assertEqual(self.variation.stock, 4)
         self.assertEqual(self.parent.stock, 20)
+
+
+@skipUnless(connection.vendor == 'postgresql', 'PostgreSQL row-locking integration test')
+class PostgreSQLProductStatusConcurrencyTests(TransactionTestCase):
+    """Exercise real database locks; these behaviors cannot be tested on SQLite."""
+
+    def _run_concurrently(self, first, second):
+        barrier = threading.Barrier(3)
+        errors = []
+
+        def run(function):
+            close_old_connections()
+            try:
+                barrier.wait()
+                function()
+            except ValidationError as exc:
+                errors.append(exc)
+            finally:
+                close_old_connections()
+
+        threads = [
+            threading.Thread(target=run, args=(first,)),
+            threading.Thread(target=run, args=(second,)),
+        ]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join(timeout=20)
+            self.assertFalse(thread.is_alive(), 'Concurrent checkout deadlocked')
+        return errors
+
+    def test_parent_deactivation_and_variation_checkout_are_linearizable(self):
+        store = StoreFactory()
+        admin = create_user_with_role('admin')
+        customer = CustomerFactory()
+        parent = ProductFactory(store=store)
+        variation = ProductFactory(parent=parent, store=store, stock=6)
+        cart = get_or_create_user_cart(customer.user)
+        CartItemFactory(cart=cart, product=variation, quantity=2)
+
+        errors = self._run_concurrently(
+            lambda: create_order_from_cart(cart, customer),
+            lambda: change_parent_to_inactive(parent, admin),
+        )
+
+        parent.refresh_from_db()
+        variation.refresh_from_db()
+        self.assertEqual(parent.status, Product.Status.INACTIVE)
+        order_count = Order.objects.count()
+        if order_count:
+            # Checkout won the lock before deactivation and committed a valid order.
+            self.assertEqual(order_count, 1)
+            self.assertEqual(variation.stock, 4)
+            self.assertEqual(errors, [])
+        else:
+            # Deactivation won and checkout rejected the now-hidden variation.
+            self.assertEqual(len(errors), 1)
+            self.assertEqual(variation.stock, 6)
+            self.assertTrue(cart.items.exists())
+
+    def test_opposite_order_multi_product_carts_do_not_deadlock(self):
+        store = StoreFactory()
+        first_customer = CustomerFactory()
+        second_customer = CustomerFactory()
+        first_product = ProductFactory(store=store, stock=10)
+        second_product = ProductFactory(store=store, stock=10)
+        first_cart = get_or_create_user_cart(first_customer.user)
+        second_cart = get_or_create_user_cart(second_customer.user)
+        CartItemFactory(cart=first_cart, product=first_product, quantity=1)
+        CartItemFactory(cart=first_cart, product=second_product, quantity=1)
+        CartItemFactory(cart=second_cart, product=second_product, quantity=1)
+        CartItemFactory(cart=second_cart, product=first_product, quantity=1)
+
+        errors = self._run_concurrently(
+            lambda: create_order_from_cart(first_cart, first_customer),
+            lambda: create_order_from_cart(second_cart, second_customer),
+        )
+
+        self.assertEqual(errors, [])
+        self.assertEqual(Order.objects.count(), 2)
+        first_product.refresh_from_db()
+        second_product.refresh_from_db()
+        self.assertEqual(first_product.stock, 8)
+        self.assertEqual(second_product.stock, 8)
+
+
+def change_parent_to_inactive(parent, actor):
+    """Small callable shared by the concurrency test's worker threads."""
+    from ecommerce.services import change_product_status
+    return change_product_status(
+        product=parent,
+        target_status=Product.Status.INACTIVE,
+        actor=actor,
+    )
