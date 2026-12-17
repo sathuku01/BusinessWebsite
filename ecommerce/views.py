@@ -410,11 +410,17 @@ def register_view(request):
                     except Exception:
                         pass  # Fail silently if email not configured
                     
-                    messages.success(
-                        request, 
-                        'Account created successfully! Please check your email to verify your account.'
+                    login(
+                        request,
+                        user,
+                        backend='django.contrib.auth.backends.ModelBackend',
                     )
-                    return redirect('login')
+                    messages.success(
+                        request,
+                        "Account created successfully! You're signed in. "
+                        'Please check your email to verify your account.'
+                    )
+                    return redirect(get_safe_redirect_url(request, 'dashboard'))
             except IntegrityError:
                 form.add_error(None, "A user with these details already exists.")
             except Exception as e:

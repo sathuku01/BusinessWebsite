@@ -128,6 +128,7 @@
 
     <form method="POST">
        {% csrf_token %}
+       <input type="hidden" name="next" value="{{ next }}">
         
        {{ form.non_field_errors }}
         
@@ -208,7 +209,7 @@
 
     <div class="auth-footer">
       Already have an account?
-      <a href="{% url 'login' %}">Sign in</a>
+      <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a>
     </div>
   </div>
 
