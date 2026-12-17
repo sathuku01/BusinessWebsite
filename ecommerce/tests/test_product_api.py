@@ -110,7 +110,6 @@ class ProductAPITests(TestCase):
                 'description': 'New product',
                 'price': '42.50',
                 'stock': 6,
-                'status': Product.Status.INACTIVE,
                 'store': self.store.pk,
             },
             format='json',
@@ -179,14 +178,13 @@ class ProductAPITests(TestCase):
         )
         self.assertEqual(response.data['status'], Product.Status.ACTIVE)
 
-    def test_inactive_product_remains_editable_but_status_and_stock_are_read_only(self):
+    def test_inactive_product_remains_editable_and_stock_is_read_only(self):
         self.authenticate(self.manager)
 
         response = self.client.patch(
             reverse('product-detail', args=[self.inactive.pk]),
             {
                 'name': 'Edited inactive product',
-                'status': Product.Status.ACTIVE,
                 'stock': 999,
             },
             format='json',
@@ -197,6 +195,21 @@ class ProductAPITests(TestCase):
         self.assertEqual(self.inactive.name, 'Edited inactive product')
         self.assertEqual(self.inactive.status, Product.Status.INACTIVE)
         self.assertEqual(self.inactive.stock, 9)
+        self.assertFalse(ProductStatusAudit.objects.exists())
+
+    def test_direct_status_patch_returns_400_with_action_guidance(self):
+        self.authenticate(self.manager)
+
+        response = self.client.patch(
+            reverse('product-detail', args=[self.inactive.pk]),
+            {'status': Product.Status.ACTIVE},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('activate/deactivate endpoints', response.data['status'][0])
+        self.inactive.refresh_from_db()
+        self.assertEqual(self.inactive.status, Product.Status.INACTIVE)
         self.assertFalse(ProductStatusAudit.objects.exists())
 
     def test_individual_status_actions_are_idempotent_and_audited(self):

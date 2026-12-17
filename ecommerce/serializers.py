@@ -33,6 +33,14 @@ class ProductSerializer(serializers.ModelSerializer):
             self.fields['store'].read_only = True
 
     def validate(self, attrs):
+        if 'status' in self.initial_data:
+            raise serializers.ValidationError({
+                'status': (
+                    'Product status cannot be changed directly. Use the '
+                    'activate/deactivate endpoints or the bulk-status endpoint.'
+                )
+            })
+
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         profile = getattr(user, 'staff_profile', None)
