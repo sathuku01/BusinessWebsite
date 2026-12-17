@@ -110,6 +110,33 @@ class ProductVariationModelTests(TestCase):
         with self.assertRaises(ValidationError):
             ProductFactory(parent=self.parent, variant_attributes={'size': ['M']})
 
+    def test_attribute_keys_are_normalized_and_common_aliases_are_canonicalized(self):
+        variation = ProductFactory(
+            parent=self.parent,
+            store=self.store,
+            variant_attributes={' Size ': 'M', 'Color': 'Red', 'Model Name': 'X'},
+        )
+
+        self.assertEqual(
+            variation.variant_attributes,
+            {'size': 'M', 'colour': 'Red', 'model_name': 'X'},
+        )
+
+    def test_duplicate_keys_after_normalization_are_rejected(self):
+        invalid_attributes = [
+            {'SIZE': 'M', ' size ': 'L'},
+            {'Color': 'Red', 'colour': 'Blue'},
+        ]
+
+        for attributes in invalid_attributes:
+            with self.subTest(attributes=attributes):
+                with self.assertRaises(ValidationError):
+                    ProductFactory(
+                        parent=self.parent,
+                        store=self.store,
+                        variant_attributes=attributes,
+                    )
+
     def test_customer_visibility_requires_active_product_and_parent(self):
         active_variation = ProductFactory(
             parent=self.parent,

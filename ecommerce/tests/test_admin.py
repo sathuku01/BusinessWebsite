@@ -95,6 +95,7 @@ class ProductAdminTests(TestCase):
         self.assertFalse(audit_admin.has_delete_permission(request))
         self.assertIn('created_at', audit_admin.readonly_fields)
         self.assertIn('previous_status', audit_admin.readonly_fields)
+        self.assertIn('bulk_operation_id', audit_admin.list_display)
 
 
 class StockAdjustmentAdminCreationTests(TestCase):

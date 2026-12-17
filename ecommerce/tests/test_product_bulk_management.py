@@ -170,6 +170,22 @@ class ProductBulkManagementTests(TestCase):
         self.assertEqual(variation.status, Product.Status.ACTIVE)
         self.assertFalse(variation.is_customer_visible)
 
+    def test_dashboard_bulk_action_rejects_more_than_50_products(self):
+        response = self.client.post(
+            reverse('bulk_update_product_status'),
+            {
+                'product_ids': list(range(1, 52)),
+                'status': Product.Status.INACTIVE,
+            },
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'more than 50 products')
+        self.products[0].refresh_from_db()
+        self.assertEqual(self.products[0].status, Product.Status.ACTIVE)
+        self.assertFalse(ProductStatusAudit.objects.exists())
+
     def test_customer_cannot_execute_bulk_status_action(self):
         self.client.force_login(self.customer)
 

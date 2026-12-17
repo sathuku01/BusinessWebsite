@@ -5,7 +5,11 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase
 
 from ecommerce.models import Product, ProductStatusAudit, StockAdjustment
-from ecommerce.services import bulk_change_product_status, change_product_status
+from ecommerce.services import (
+    MAX_BULK_PRODUCTS_PER_REQUEST,
+    bulk_change_product_status,
+    change_product_status,
+)
 from ecommerce.tests.factories import (
     ProductFactory,
     StaffProfileFactory,
@@ -290,3 +294,20 @@ class BulkProductStatusServiceTests(TestCase):
         self.assertEqual(ProductStatusAudit.objects.count(), 2)
         failing_product.refresh_from_db()
         self.assertEqual(failing_product.status, Product.Status.ACTIVE)
+
+    def test_bulk_request_rejects_more_than_50_products_before_updating(self):
+        product_ids = list(range(1, MAX_BULK_PRODUCTS_PER_REQUEST + 2))
+
+        with self.assertRaises(ValidationError) as context:
+            bulk_change_product_status(
+                product_ids=product_ids,
+                target_status=Product.Status.INACTIVE,
+                actor=self.manager,
+                queryset=Product.objects.filter(store=self.store),
+            )
+
+        self.assertIn('more than 50 products', str(context.exception))
+        for product in self.products:
+            product.refresh_from_db()
+            self.assertEqual(product.status, Product.Status.ACTIVE)
+        self.assertFalse(ProductStatusAudit.objects.exists())

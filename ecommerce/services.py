@@ -12,6 +12,7 @@ from .models import Product, ProductStatusAudit
 
 
 logger = logging.getLogger(__name__)
+MAX_BULK_PRODUCTS_PER_REQUEST = 50
 
 
 @dataclass(frozen=True)
@@ -146,6 +147,11 @@ def bulk_change_product_status(
         target_status=target_status,
     )
     unique_ids = list(dict.fromkeys(product_ids))
+    if len(unique_ids) > MAX_BULK_PRODUCTS_PER_REQUEST:
+        raise ValidationError(
+            f'Cannot update more than {MAX_BULK_PRODUCTS_PER_REQUEST} products '
+            'in one request. Narrow the selection and try again.'
+        )
     scoped_queryset = queryset if queryset is not None else Product.objects.all()
     products_by_id = {
         product.pk: product

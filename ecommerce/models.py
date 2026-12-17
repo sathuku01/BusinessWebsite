@@ -292,9 +292,12 @@ class Product(models.Model):
         super().clean()
         errors = {}
 
+        normalized_attributes = {}
+        normalized_sources = {}
         if not isinstance(self.variant_attributes, dict):
             errors['variant_attributes'] = 'Variation attributes must be a JSON object.'
         else:
+            aliases = {'color': 'colour'}
             for key, value in self.variant_attributes.items():
                 if not isinstance(key, str) or not key.strip():
                     errors['variant_attributes'] = 'Variation attribute names must be non-empty strings.'
@@ -302,6 +305,17 @@ class Product(models.Model):
                 if not isinstance(value, (str, int, float, bool)) or not str(value).strip():
                     errors['variant_attributes'] = 'Variation attribute values must be non-empty scalar values.'
                     break
+
+                normalized_key = key.strip().lower().replace(' ', '_')
+                normalized_key = aliases.get(normalized_key, normalized_key)
+                if normalized_key in normalized_attributes:
+                    errors['variant_attributes'] = (
+                        f'Duplicate attribute key "{key}" conflicts with '
+                        f'"{normalized_sources[normalized_key]}" after normalization.'
+                    )
+                    break
+                normalized_attributes[normalized_key] = value
+                normalized_sources[normalized_key] = key
 
         if self.parent_id:
             if self.pk and self.parent_id == self.pk:
@@ -321,6 +335,8 @@ class Product(models.Model):
 
         if errors:
             raise ValidationError(errors)
+        if isinstance(self.variant_attributes, dict):
+            self.variant_attributes = normalized_attributes
 
     def save(self, *args, **kwargs):
         if not self.store_id and self.parent_id:

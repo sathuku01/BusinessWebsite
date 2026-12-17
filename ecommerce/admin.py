@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
 from django.utils.html import format_html
 from .models import (
     Customer, Product, ProductStatusAudit, ProductImage, Order, OrderItem,
@@ -101,13 +102,21 @@ class ProductAdmin(admin.ModelAdmin):
     image_preview.short_description = "Current Image"
 
     def _change_status(self, request, queryset, target_status):
-        result = bulk_change_product_status(
-            product_ids=list(queryset.values_list('pk', flat=True)),
-            target_status=target_status,
-            actor=request.user,
-            queryset=Product.objects.all(),
-            source='django_admin',
-        )
+        try:
+            result = bulk_change_product_status(
+                product_ids=list(queryset.values_list('pk', flat=True)),
+                target_status=target_status,
+                actor=request.user,
+                queryset=Product.objects.all(),
+                source='django_admin',
+            )
+        except ValidationError as exc:
+            self.message_user(
+                request,
+                ' '.join(exc.messages),
+                level=messages.ERROR,
+            )
+            return
         self.message_user(
             request,
             f'{result.updated_count} products updated; '
@@ -166,7 +175,7 @@ class ProductAdmin(admin.ModelAdmin):
 class ProductStatusAuditAdmin(admin.ModelAdmin):
     list_display = (
         'product_name', 'previous_status', 'new_status', 'action',
-        'user_name', 'user_role', 'source', 'created_at',
+        'user_name', 'user_role', 'source', 'bulk_operation_id', 'created_at',
     )
     list_filter = ('action', 'new_status', 'user_role', 'source', 'created_at')
     search_fields = ('product_name', 'product_id_snapshot', 'user_name')

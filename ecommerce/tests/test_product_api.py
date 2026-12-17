@@ -311,3 +311,21 @@ class ProductAPITests(TestCase):
         self.assertEqual(empty_response.status_code, 400)
         self.assertEqual(invalid_response.status_code, 400)
         self.assertEqual(all_failed_response.status_code, 400)
+
+    def test_bulk_status_rejects_more_than_50_products(self):
+        self.authenticate(self.admin)
+
+        response = self.client.post(
+            reverse('product-bulk-status'),
+            {
+                'product_ids': list(range(1, 52)),
+                'status': Product.Status.INACTIVE,
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('more than 50 products', str(response.data))
+        self.active.refresh_from_db()
+        self.assertEqual(self.active.status, Product.Status.ACTIVE)
+        self.assertFalse(ProductStatusAudit.objects.exists())

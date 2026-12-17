@@ -234,13 +234,16 @@ class ProductViewSet(viewsets.ModelViewSet):
     def bulk_status(self, request):
         serializer = BulkProductStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        result = bulk_change_product_status(
-            product_ids=serializer.validated_data['product_ids'],
-            target_status=serializer.validated_data['status'],
-            actor=request.user,
-            queryset=self._store_scoped_queryset(),
-            source='api',
-        )
+        try:
+            result = bulk_change_product_status(
+                product_ids=serializer.validated_data['product_ids'],
+                target_status=serializer.validated_data['status'],
+                actor=request.user,
+                queryset=self._store_scoped_queryset(),
+                source='api',
+            )
+        except ValidationError as exc:
+            raise DRFValidationError({'detail': exc.messages})
         updated_products = [
             self.get_serializer(change.product).data
             for change in result.results
@@ -1785,13 +1788,17 @@ def bulk_update_product_status(request):
         messages.error(request, 'Unable to update product status. Please try again.')
         return redirect(redirect_url)
 
-    result = bulk_change_product_status(
-        product_ids=product_ids,
-        target_status=target_status,
-        actor=request.user,
-        queryset=_staff_product_queryset(request.user),
-        source='dashboard',
-    )
+    try:
+        result = bulk_change_product_status(
+            product_ids=product_ids,
+            target_status=target_status,
+            actor=request.user,
+            queryset=_staff_product_queryset(request.user),
+            source='dashboard',
+        )
+    except ValidationError as exc:
+        messages.error(request, ' '.join(exc.messages))
+        return redirect(redirect_url)
     action_past_tense = 'activated' if target_status == Product.Status.ACTIVE else 'deactivated'
     if result.updated_count:
         noun = 'product' if result.updated_count == 1 else 'products'
@@ -2031,6 +2038,12 @@ def financial_report(request):
     if product_status != 'all':
         products_qs = products_qs.filter(status=product_status)
     
+    # FIXME(PR#15): Filter leak - product_status filter affects current_stock_value
+    # Comment says filters "never apply to historical orders" but current_stock_value
+    # uses filtered products_qs. This makes "current stock value" depend on publication filter.
+    # Fix: Compute current_stock_value from ALL products (unfiltered), or rename to
+    # filtered_stock_value to clarify it's publication-filtered.
+    
     # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
     
@@ -2061,7 +2074,7 @@ def financial_report(request):
         total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
     )['total'] or 0
     
-    # Current stock value (at retail price)
+    # Current stock value (at retail price) - FIXME: uses filtered products_qs
     stock_value_agg = products_qs.aggregate(
         total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
     )
