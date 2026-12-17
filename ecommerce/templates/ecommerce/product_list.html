@@ -473,21 +473,25 @@
           if (response.ok) {
             const data = await response.json();
             if (data.success && data.cart_count !== undefined) {
-              // Update cart badge in navbar
-              const badge = document.querySelector('.nav-link[href*="cart_detail"] .badge');
-              if (badge) {
-                badge.textContent = data.cart_count;
-                badge.style.display = '';
-              } else {
-                // Badge doesn't exist yet (was 0), need to add it
-                const cartLink = document.querySelector('.nav-link[href*="cart_detail"]');
-                if (cartLink) {
-                  const newBadge = document.createElement('span');
-                  newBadge.className = 'badge rounded-pill text-bg-primary position-absolute translate-middle ms-1';
-                  newBadge.style.top = '0.45rem';
-                  newBadge.textContent = data.cart_count;
-                  cartLink.classList.add('position-relative');
-                  cartLink.appendChild(newBadge);
+              // Update total item quantity in the navbar, creating the badge
+              // when the cart was empty before this request.
+              const cartLink = document.querySelector('.cart-nav-link');
+              if (cartLink) {
+                let badge = cartLink.querySelector('.cart-count-badge');
+                const count = Number(data.cart_count);
+                if (count > 0) {
+                  if (!badge) {
+                    const newBadge = document.createElement('span');
+                    newBadge.id = 'cartCountBadge';
+                    newBadge.className = 'badge rounded-pill text-bg-primary position-absolute translate-middle ms-1 cart-count-badge';
+                    newBadge.style.top = '0.45rem';
+                    cartLink.appendChild(newBadge);
+                    badge = newBadge;
+                  }
+                  badge.textContent = count;
+                  badge.style.display = '';
+                } else if (badge) {
+                  badge.remove();
                 }
               }
               

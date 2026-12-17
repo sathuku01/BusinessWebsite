@@ -823,7 +823,7 @@ def add_to_cart_view(request, product_id):
         response = JsonResponse({
             'success': True,
             'message': f"{product.name} added to cart.",
-            'cart_count': cart.items.count()
+            'cart_count': cart.item_count
         })
         # Prevent caching for user-specific cart data
         response['Vary'] = 'Cookie'
