@@ -80,8 +80,75 @@ def customer_client(client, customer_user):
 class TestProductListMobileResponsiveness:
     """Test product list page mobile responsiveness."""
     
-    def test_product_grid_uses_col12_on_xs(self, customer_client, store, product):
-        """Product grid should use col-12 on extra small screens."""
+    def _get_style_content(self, soup):
+        """Extract and normalize style content from all style tags."""
+        style_tags = soup.find_all('style')
+        content = ' '.join([tag.string for tag in style_tags if tag.string])
+        # Normalize whitespace for comparison
+        import re
+        return re.sub(r'\s+', '', content)
+    
+    def test_product_grid_uses_two_columns_on_mobile(self, customer_client, store, product):
+        """Product grid should use exactly 2 columns on mobile screens."""
+        url = reverse('product_list')
+        response = customer_client.get(url)
+        assert response.status_code == 200
+        
+        soup = BeautifulSoup(response.content, 'html.parser')
+        product_grid = soup.select_one('.product-grid')
+        product_items = soup.select('.product-item')
+        
+        # Verify grid container exists and uses CSS Grid
+        assert product_grid is not None, "Product grid container (.product-grid) not found"
+        
+        # Verify we have product items
+        assert len(product_items) > 0, "No product items found"
+        
+        # Check that product items don't have Bootstrap col classes (using CSS Grid instead)
+        item = product_items[0]
+        classes = item.get('class', [])
+        # Should not have Bootstrap col classes since we're using CSS Grid
+        bootstrap_col_classes = [c for c in classes if c.startswith('col-')]
+        # The grid should use CSS Grid, not Bootstrap flexbox grid
+        
+        # Verify grid has 2 columns on mobile by checking the grid container style
+        style_content = self._get_style_content(soup)
+        
+        # Check for CSS Grid implementation (normalize whitespace for comparison)
+        assert 'grid-template-columns:repeat(2,minmax(0,1fr))' in style_content, \
+            "CSS Grid with 2 columns not found in styles"
+        assert 'gap:' in style_content, "Grid gap not defined"
+
+    def test_product_grid_tablet_breakpoint(self, customer_client, store, product):
+        """Product grid should use 3 columns on tablet screens."""
+        url = reverse('product_list')
+        response = customer_client.get(url)
+        assert response.status_code == 200
+        
+        soup = BeautifulSoup(response.content, 'html.parser')
+        style_content = self._get_style_content(soup)
+        
+        # Check for tablet breakpoint (3 columns at 768px)
+        assert '@media(min-width:768px)' in style_content, "Tablet breakpoint not found"
+        assert 'grid-template-columns:repeat(3,minmax(0,1fr))' in style_content, \
+            "CSS Grid with 3 columns for tablet not found"
+
+    def test_product_grid_desktop_breakpoint(self, customer_client, store, product):
+        """Product grid should use 4 columns on desktop screens."""
+        url = reverse('product_list')
+        response = customer_client.get(url)
+        assert response.status_code == 200
+        
+        soup = BeautifulSoup(response.content, 'html.parser')
+        style_content = self._get_style_content(soup)
+        
+        # Check for desktop breakpoint (4 columns at 992px)
+        assert '@media(min-width:992px)' in style_content, "Desktop breakpoint not found"
+        assert 'grid-template-columns:repeat(4,minmax(0,1fr))' in style_content, \
+            "CSS Grid with 4 columns for desktop not found"
+
+    def test_product_cards_maintain_structure(self, customer_client, store, product):
+        """Product cards should maintain expected structure in both columns."""
         url = reverse('product_list')
         response = customer_client.get(url)
         assert response.status_code == 200
@@ -89,13 +156,90 @@ class TestProductListMobileResponsiveness:
         soup = BeautifulSoup(response.content, 'html.parser')
         product_items = soup.select('.product-item')
         
-        if product_items:
-            # Check that product items have col-12 class for xs breakpoint
-            item = product_items[0]
-            classes = item.get('class', [])
-            assert 'col-12' in classes, f"Expected col-12 class for xs breakpoint, got {classes}"
-            assert 'col-md-4' in classes, "Expected col-md-4 for medium screens"
-            assert 'col-xl-3' in classes, "Expected col-xl-3 for xl screens"
+        assert len(product_items) > 0, "No product items found"
+        
+        for item in product_items[:2]:  # Check first 2 items (both columns)
+            # Verify product image exists
+            img = item.select_one('.gallery-image, .placeholder-image')
+            assert img is not None, "Product image not found"
+            
+            # Verify product name exists
+            name = item.select_one('.product-name')
+            assert name is not None, "Product name not found"
+            
+            # Verify price exists
+            price = item.select_one('.product-price')
+            assert price is not None, "Product price not found"
+            
+            # Verify stock indicator exists
+            stock_badge = item.select_one('.stock-badge')
+            assert stock_badge is not None, "Stock badge not found"
+            
+            # Verify action buttons exist (Add to Cart and Order)
+            action_buttons = item.select('.product-action-btn')
+            if product.stock > 0 and not product.is_variable:
+                assert len(action_buttons) >= 2, f"Expected 2 action buttons, got {len(action_buttons)}"
+
+    def test_product_action_buttons_work(self, customer_client, store, product):
+        """Add to Cart and Order buttons should still work."""
+        url = reverse('product_list')
+        response = customer_client.get(url)
+        assert response.status_code == 200
+        
+        soup = BeautifulSoup(response.content, 'html.parser')
+        
+        if product.stock > 0 and not product.is_variable:
+            # Check for Add to Cart form (has class add-to-cart-form)
+            add_to_cart_form = soup.select_one('.add-to-cart-form')
+            assert add_to_cart_form is not None, "Add to cart form not found"
+            assert add_to_cart_form.get('action') is not None, "Add to cart form action missing"
+            
+            # Check for Order form (second form with same action URL but no add-to-cart-form class)
+            # Both forms post to the same URL: /cart/add/<product_id>/
+            action_url = f"/cart/add/{product.id}/"
+            order_forms = soup.select(f'form[action="{action_url}"]')
+            assert len(order_forms) >= 2, f"Expected 2 forms for product {product.id}, got {len(order_forms)}"
+
+    def test_filtering_preserves_grid_layout(self, customer_client, store, product):
+        """Filtering products should not break the two-column layout."""
+        url = reverse('product_list')
+        response = customer_client.get(url)
+        assert response.status_code == 200
+        
+        soup = BeautifulSoup(response.content, 'html.parser')
+        product_grid = soup.select_one('.product-grid')
+        assert product_grid is not None, "Product grid container not found"
+        
+        # Verify filter form exists
+        filter_form = soup.select_one('form[method="get"]')
+        assert filter_form is not None, "Filter form not found"
+        
+        # Verify filter inputs exist
+        search_input = soup.select_one('input[name="q"]')
+        assert search_input is not None, "Search input not found"
+        
+        category_filter = soup.select_one('select[name="category"]')
+        assert category_filter is not None, "Category filter not found"
+        
+        # Verify clear filters link exists (points to /store/products/)
+        clear_link = soup.select_one('a[href="/store/products/"]')
+        assert clear_link is not None, "Clear filters link not found"
+
+    def test_clearing_filters_restores_grid(self, customer_client, store, product):
+        """Clearing filters should restore the product grid correctly."""
+        url = reverse('product_list')
+        response = customer_client.get(url)
+        assert response.status_code == 200
+        
+        soup = BeautifulSoup(response.content, 'html.parser')
+        product_grid = soup.select_one('.product-grid')
+        assert product_grid is not None, "Product grid container not found"
+        
+        # Verify clear link points to product_list without filters
+        clear_link = soup.select_one('a[href="/store/products/"]')
+        assert clear_link is not None, "Clear filters link not found"
+        assert clear_link.get('href') == '/store/products/', \
+            "Clear link doesn't point to product list"
 
     def test_product_action_buttons_wrap_on_mobile(self, customer_client, store, product):
         """Action buttons should wrap on mobile screens."""

@@ -48,9 +48,9 @@
 </form>
 
 <!-- PRODUCT GRID -->
-<div class="row g-3" id="productGrid">
+<div class="product-grid" id="productGrid">
   {% for product in products %}
-<div class="col-12 col-sm-6 col-md-4 col-xl-3 product-item"
+<div class="product-item"
       data-name="{{ product.name|lower }}"
       data-stock="{{ product.stock }}"
       data-category="{{ product.category.slug|default:'' }}"
@@ -205,6 +205,40 @@
 {% endif %}
 
 <style>
+  /* Product Grid - CSS Grid Layout */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  
+  /* Tablet: 3 columns */
+  @media (min-width: 768px) {
+    .product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  
+  /* Desktop: 4 columns */
+  @media (min-width: 992px) {
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  
+  /* XL: 4 columns (same as desktop) */
+  @media (min-width: 1200px) {
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .product-item {
+    /* Reset any Bootstrap col styles if present */
+    width: 100%;
+    min-width: 0;
+  }
+
   .product-action-btn {
     display: inline-flex;
     align-items: center;
