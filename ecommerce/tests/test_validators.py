@@ -290,3 +290,47 @@ class FormIntegrationTests(TestCase):
         })
         self.assertFalse(form.is_valid())
         self.assertIn('email', form.errors)
+
+    def test_password_is_hashed_on_save_commit_true(self):
+        """Test that password is properly hashed when saving with commit=True (Issue #16)."""
+        from django.contrib.auth import authenticate
+        form = self.form_class(data={
+            'username': 'hashuser',
+            'first_name': 'Hash',
+            'last_name': 'User',
+            'email': 'hashuser@example.com',
+            'password1': 'Str0ng-Pass!234',
+            'password2': 'Str0ng-Pass!234',
+        })
+        self.assertTrue(form.is_valid(), f"Form errors: {form.errors}")
+        user = form.save(commit=True)
+        # Check password is hashed (not plain text)
+        self.assertTrue(user.password.startswith('pbkdf2_sha256$'))
+        self.assertNotEqual(user.password, 'Str0ng-Pass!234')
+        # Verify user can authenticate with the password
+        auth_user = authenticate(username='hashuser', password='Str0ng-Pass!234')
+        self.assertIsNotNone(auth_user)
+        self.assertEqual(auth_user.pk, user.pk)
+
+    def test_password_is_hashed_on_save_commit_false(self):
+        """Test that password is properly hashed when saving with commit=False (Issue #16)."""
+        from django.contrib.auth import authenticate
+        form = self.form_class(data={
+            'username': 'hashuser2',
+            'first_name': 'Hash',
+            'last_name': 'User',
+            'email': 'hashuser2@example.com',
+            'password1': 'Str0ng-Pass!234',
+            'password2': 'Str0ng-Pass!234',
+        })
+        self.assertTrue(form.is_valid(), f"Form errors: {form.errors}")
+        user = form.save(commit=False)
+        # Check password is hashed even before manual save
+        self.assertTrue(user.password.startswith('pbkdf2_sha256$'))
+        self.assertNotEqual(user.password, 'Str0ng-Pass!234')
+        # Manually save the user
+        user.save()
+        # Verify user can authenticate with the password
+        auth_user = authenticate(username='hashuser2', password='Str0ng-Pass!234')
+        self.assertIsNotNone(auth_user)
+        self.assertEqual(auth_user.pk, user.pk)
