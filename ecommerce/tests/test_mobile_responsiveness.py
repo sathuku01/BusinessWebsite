@@ -3,6 +3,7 @@ Mobile Responsiveness Tests for Issue #16
 Tests to verify mobile responsiveness fixes.
 """
 import pytest
+from decimal import Decimal
 from django.test import Client
 from django.urls import reverse
 from bs4 import BeautifulSoup
@@ -187,13 +188,15 @@ class TestAdminDashboardMobileResponsiveness:
 class TestOrderDetailMobileResponsiveness:
     """Test order detail page mobile responsiveness."""
     
-    def test_order_detail_tables_have_table_responsive(self, manager_client, order, product):
+    def test_order_detail_tables_have_table_responsive(self, authenticated_client, store, product):
         """Order detail tables should be wrapped in table-responsive."""
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer, store=store)
         OrderItemFactory(order=order, product=product, quantity=2, price=product.price)
         PaymentFactory(order=order, amount=order.get_total_amount(), status='completed')
         
         url = reverse('order_detail', kwargs={'pk': order.pk})
-        response = manager_client.get(url)
+        response = authenticated_client.get(url)
         assert response.status_code == 200
         
         soup = BeautifulSoup(response.content, 'html.parser')
@@ -208,10 +211,17 @@ class TestOrderDetailMobileResponsiveness:
 class TestDebtsListMobileResponsiveness:
     """Test debts list page mobile responsiveness."""
     
-    def test_debt_table_headers_match_visible_data_on_mobile(self, customer_client, customer, order, product):
+    def test_debt_table_headers_match_visible_data_on_mobile(self, customer_client, store, product):
         """Debt table headers should match visible data on mobile."""
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer, store=store)
         OrderItemFactory(order=order, product=product, quantity=2, price=product.price)
-        debt = DebtFactory(order=order, customer=customer, amount_paid=0)
+        # Debt is auto-created by signal when Order is created
+        # Get it from customer's debts
+        debt = customer.debts.get(order=order)
+        debt.outstanding_balance = Decimal('100.00')
+        debt.is_paid = False
+        debt.save()
         
         url = reverse('debts_list')
         response = customer_client.get(url)
@@ -221,13 +231,28 @@ class TestDebtsListMobileResponsiveness:
         table = soup.select_one('table')
         assert table is not None
         
-        # Check that hidden columns on mobile have corresponding hidden headers
-        # Or that the table stacks properly on mobile
+        # Check that Order Total and Amount Paid headers are hidden on mobile (d-none d-md-table-cell)
         headers = table.select('thead th')
-        visible_headers = [h for h in headers if 'd-none' not in h.get('class', [])]
+        order_total_header = None
+        amount_paid_header = None
         
-        # On mobile (xs), Order Total and Amount Paid should be hidden along with their data
-        # This is a complex test - we'll verify after the fix
+        for header in headers:
+            if 'Order Total' in header.get_text():
+                order_total_header = header
+            elif 'Amount Paid' in header.get_text():
+                amount_paid_header = header
+        
+        assert order_total_header is not None, "Order Total header not found"
+        assert amount_paid_header is not None, "Amount Paid header not found"
+        
+        # Check they have d-none d-md-table-cell classes (hidden on mobile, visible on md+)
+        order_total_classes = order_total_header.get('class', [])
+        amount_paid_classes = amount_paid_header.get('class', [])
+        
+        assert 'd-none' in order_total_classes, f"Order Total header should be hidden on mobile, got {order_total_classes}"
+        assert 'd-md-table-cell' in order_total_classes, f"Order Total header should be visible on md+, got {order_total_classes}"
+        assert 'd-none' in amount_paid_classes, f"Amount Paid header should be hidden on mobile, got {amount_paid_classes}"
+        assert 'd-md-table-cell' in amount_paid_classes, f"Amount Paid header should be visible on md+, got {amount_paid_classes}"
 
 
 class TestGalleryControlsMobileResponsiveness:

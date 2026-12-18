@@ -2,46 +2,46 @@
 {% block title %}Financial Report — BizStore{% endblock %}
 
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center">
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
   <div>
     <h1>Financial Report</h1>
     <p>Inventory and sales performance</p>
   </div>
   <form method="get" class="d-flex flex-wrap gap-2">
-    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control" style="width:auto;" aria-label="Start date">
-    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control" style="width:auto;" aria-label="End date">
-    <select name="product_status" class="form-select" style="width:auto;" aria-label="Current product status">
+    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control" style="width:auto; flex: 1 1 140px;" aria-label="Start date">
+    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control" style="width:auto; flex: 1 1 140px;" aria-label="End date">
+    <select name="product_status" class="form-select" style="width:auto; flex: 1 1 180px;" aria-label="Current product status">
       <option value="all" {% if product_status == 'all' %}selected{% endif %}>All Current Statuses</option>
       <option value="active" {% if product_status == 'active' %}selected{% endif %}>Active Products</option>
       <option value="inactive" {% if product_status == 'inactive' %}selected{% endif %}>Inactive Products</option>
     </select>
-    <button type="submit" class="btn btn-primary">Go</button>
+    <button type="submit" class="btn btn-primary" style="flex: 1 1 80px;">Go</button>
   </form>
 </div>
 
 <!-- SUMMARY CARDS -->
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Stock Received</div>
       <div class="stat-value">{{ stock_received }}</div>
       <div class="stat-label">units</div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Stock Sold</div>
       <div class="stat-value">{{ stock_sold }}</div>
       <div class="stat-label">units</div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Total Sales</div>
       <div class="stat-value">KSh {{ total_sales|floatformat:0 }}</div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Net Profit</div>
       <div class="stat-value {% if net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
