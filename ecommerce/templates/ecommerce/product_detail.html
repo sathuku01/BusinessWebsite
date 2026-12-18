@@ -48,7 +48,11 @@
       
       <div class="product-price fs-3 fw-bold mb-3">KSh {{ product.price }}</div>
       
-      {% if product.stock > 0 %}
+      {% if has_variations %}
+        <span class="stock-badge mb-3 d-inline-block" style="background:#EEF2FF;color:#4F46E5;">
+          Choose a variation
+        </span>
+      {% elif product.stock > 0 %}
         <span class="stock-badge mb-3 d-inline-block" style="background:#D1FAE5;color:#065F46;">
           {{ product.stock }} in stock
         </span>
@@ -62,22 +66,54 @@
       <p class="mb-4">{{ product.description }}</p>
       {% endif %}
       
-      <div class="d-flex gap-2">
-        {% if product.stock > 0 %}
-          <form method="post" action="{% url 'add_to_cart' product.id %}" class="flex-grow-1 d-inline">
-            {% csrf_token %}
-            <div class="input-group mb-2">
-              <span class="input-group-text">Qty</span>
-              <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control" style="width: 80px;">
+      {% if has_variations %}
+        <div class="d-grid gap-3 mb-3">
+          {% for variation in variations %}
+          <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <strong>{{ variation.variation_label|default:variation.name }}</strong>
+              <span>KSh {{ variation.price }}</span>
             </div>
-            <button type="submit" class="btn btn-primary w-100">
-              <i class="bi bi-cart-plus me-1"></i> Add to Cart
-            </button>
-          </form>
-        {% else %}
-          <button class="btn btn-secondary flex-grow-1" disabled>Unavailable</button>
+            {% if variation.stock > 0 %}
+            <form method="post" action="{% url 'add_to_cart' variation.id %}" class="d-flex flex-wrap align-items-end gap-2">
+              {% csrf_token %}
+              <div>
+                <label for="variation-quantity-{{ variation.id }}" class="form-label small mb-1">Quantity</label>
+                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" max="{{ variation.stock }}" class="form-control" style="width: 90px;">
+              </div>
+              <button type="submit" class="btn btn-primary flex-grow-1">
+                <i class="bi bi-cart-plus me-1"></i> Add {{ variation.variation_label }} to Cart
+              </button>
+              <span class="small text-muted w-100">{{ variation.stock }} in stock</span>
+            </form>
+            {% else %}
+            <button class="btn btn-secondary" disabled>Out of Stock</button>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="alert alert-secondary mb-0">No variations are currently available.</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="d-flex gap-2">
+        {% if not has_variations %}
+          {% if product.stock > 0 %}
+            <form method="post" action="{% url 'add_to_cart' product.id %}" class="flex-grow-1 d-inline">
+              {% csrf_token %}
+              <div class="input-group mb-2">
+                <span class="input-group-text">Qty</span>
+                <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control" style="width: 80px;">
+              </div>
+              <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-cart-plus me-1"></i> Add to Cart
+              </button>
+            </form>
+          {% else %}
+            <button class="btn btn-secondary flex-grow-1" disabled>Unavailable</button>
+          {% endif %}
         {% endif %}
-        <a href="{% url 'webcat' %}" class="btn btn-outline-secondary">
+        <a href="{% if product.parent %}{% url 'product_detail' product.parent.id %}{% else %}{% url 'webcat' %}{% endif %}" class="btn btn-outline-secondary" aria-label="Back">
           <i class="bi bi-arrow-left"></i>
         </a>
       </div>

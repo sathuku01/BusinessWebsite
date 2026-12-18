@@ -134,6 +134,9 @@ class ProductFactory(DjangoModelFactory):
     description = 'Test product description'
     price = Decimal('100.00')
     stock = 10
+    status = Product.Status.ACTIVE
+    parent = None
+    variant_attributes = factory.Dict({})
     category = SubFactory(CategoryFactory)
     brand = SubFactory(BrandFactory)
     store = SubFactory(StoreFactory)

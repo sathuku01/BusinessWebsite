@@ -96,7 +96,11 @@
       <div class="product-info">
         <div class="d-flex justify-content-between align-items-start mb-1">
           <a href="{% url 'product_detail' product.id %}" class="product-name text-decoration-none">{{ product.name }}</a>
-          {% if product.stock > 0 %}
+          {% if product.is_variable %}
+            <span class="stock-badge" style="background:#EEF2FF;color:#4F46E5;">
+              Options available
+            </span>
+          {% elif product.stock > 0 %}
             <span class="stock-badge" style="background:#D1FAE5;color:#065F46;">
               {{ product.stock }} left
             </span>
@@ -115,7 +119,11 @@
         {% endif %}
         <div class="d-flex justify-content-between align-items-center mt-2">
           <div class="product-price">KSh {{ product.price }}</div>
-          {% if product.stock > 0 %}
+          {% if product.is_variable %}
+            <a href="{% url 'product_detail' product.id %}" class="btn btn-primary btn-sm product-action-btn w-100">
+              Select options
+            </a>
+          {% elif product.stock > 0 %}
             <div class="d-flex gap-1 w-100" style="max-width: 180px;">
               <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1;">
                 {% csrf_token %}
@@ -465,21 +473,25 @@
           if (response.ok) {
             const data = await response.json();
             if (data.success && data.cart_count !== undefined) {
-              // Update cart badge in navbar
-              const badge = document.querySelector('.nav-link[href*="cart_detail"] .badge');
-              if (badge) {
-                badge.textContent = data.cart_count;
-                badge.style.display = '';
-              } else {
-                // Badge doesn't exist yet (was 0), need to add it
-                const cartLink = document.querySelector('.nav-link[href*="cart_detail"]');
-                if (cartLink) {
-                  const newBadge = document.createElement('span');
-                  newBadge.className = 'badge rounded-pill text-bg-primary position-absolute translate-middle ms-1';
-                  newBadge.style.top = '0.45rem';
-                  newBadge.textContent = data.cart_count;
-                  cartLink.classList.add('position-relative');
-                  cartLink.appendChild(newBadge);
+              // Update total item quantity in the navbar, creating the badge
+              // when the cart was empty before this request.
+              const cartLink = document.querySelector('.cart-nav-link');
+              if (cartLink) {
+                let badge = cartLink.querySelector('.cart-count-badge');
+                const count = Number(data.cart_count);
+                if (count > 0) {
+                  if (!badge) {
+                    const newBadge = document.createElement('span');
+                    newBadge.id = 'cartCountBadge';
+                    newBadge.className = 'badge rounded-pill text-bg-primary position-absolute translate-middle ms-1 cart-count-badge';
+                    newBadge.style.top = '0.45rem';
+                    cartLink.appendChild(newBadge);
+                    badge = newBadge;
+                  }
+                  badge.textContent = count;
+                  badge.style.display = '';
+                } else if (badge) {
+                  badge.remove();
                 }
               }
               

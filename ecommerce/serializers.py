@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from .models import Customer, Product, Order, OrderItem, Payment, Debt
 
@@ -7,10 +8,76 @@ class CustomerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class ProductSerializer(serializers.ModelSerializer):
+    stock = serializers.IntegerField(min_value=0)
+
     class Meta:
         model = Product
-        fields = '__all__'
-        read_only_fields = ('stock',)
+        fields = [
+            'id', 'name', 'description', 'price', 'stock', 'status',
+            'parent', 'variant_attributes', 'category', 'brand', 'store',
+        ]
+        read_only_fields = ('status',)
+        extra_kwargs = {
+            'store': {'required': False},
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance is not None:
+            self.fields['stock'].read_only = True
+
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        profile = getattr(user, 'staff_profile', None)
+        if profile and profile.role == 'manager':
+            self.fields['store'].read_only = True
+
+    def validate(self, attrs):
+        if 'status' in self.initial_data:
+            raise serializers.ValidationError({
+                'status': (
+                    'Product status cannot be changed directly. Use the '
+                    'activate/deactivate endpoints or the bulk-status endpoint.'
+                )
+            })
+
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        profile = getattr(user, 'staff_profile', None)
+        instance = self.instance or Product()
+
+        if profile and profile.role == 'manager':
+            manager_store = instance.store if self.instance else profile.store
+            instance.store = manager_store
+
+        for field_name, value in attrs.items():
+            setattr(instance, field_name, value)
+
+        if (
+            instance.parent_id
+            and instance.store_id
+            and instance.parent.store_id != instance.store_id
+        ):
+            raise serializers.ValidationError({
+                'parent': 'A variation must belong to your store and its parent store.'
+            })
+
+        try:
+            instance.clean()
+        except DjangoValidationError as exc:
+            if hasattr(exc, 'message_dict'):
+                raise serializers.ValidationError(exc.message_dict)
+            raise serializers.ValidationError({'non_field_errors': exc.messages})
+
+        return attrs
+
+
+class BulkProductStatusSerializer(serializers.Serializer):
+    product_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        allow_empty=False,
+    )
+    status = serializers.ChoiceField(choices=Product.Status.choices)
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:

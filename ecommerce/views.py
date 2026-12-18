@@ -1,10 +1,12 @@
 import json
 import logging
 from functools import wraps
-from django.db.models import Sum, Count, Q, DecimalField
+from django.db.models import Sum, Count, Q, DecimalField, ProtectedError, F
 from datetime import date
 from dateutil.relativedelta import relativedelta
-from rest_framework import viewsets
+from rest_framework import viewsets, status as drf_status
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -21,6 +23,7 @@ from decimal import Decimal
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile, CartItem
 from .forms import OrderForm, PaymentForm, ProductForm, CustomUserCreationForm, CustomAuthenticationForm, ConsignmentForm, ConsignmentItemForm, ExpenseForm, SupplierForm
 from .cart import (
+    UNAVAILABLE_PRODUCT_MESSAGE,
     add_item_to_cart,
     clear_cart,
     create_order_from_cart,
@@ -33,9 +36,10 @@ from .cart import (
 )
 
 from .serializers import (
-    CustomerSerializer, ProductSerializer, OrderSerializer,
-    OrderItemSerializer, PaymentSerializer, DebtSerializer
+    CustomerSerializer, ProductSerializer, BulkProductStatusSerializer,
+    OrderSerializer, OrderItemSerializer, PaymentSerializer, DebtSerializer
 )
+from .services import bulk_change_product_status, change_product_status
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
@@ -158,12 +162,108 @@ class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [IsManagerOrAdmin]
 
-    def get_queryset(self):
-        qs = Product.objects.select_related('store', 'category', 'brand')
+    def _store_scoped_queryset(self):
+        queryset = Product.objects.select_related(
+            'store', 'category', 'brand', 'parent'
+        )
         user = self.request.user
         if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(store=user.staff_profile.store)
-        return qs
+            return queryset.filter(store=user.staff_profile.store)
+        return queryset
+
+    def get_queryset(self):
+        queryset = self._store_scoped_queryset()
+        status_filter = self.request.query_params.get('status', 'all')
+        if status_filter not in {'all', *Product.Status.values}:
+            raise DRFValidationError({
+                'status': 'Use all, active, or inactive.'
+            })
+        if status_filter != 'all':
+            queryset = queryset.filter(status=status_filter)
+        return queryset
+
+    def destroy(self, request, *args, **kwargs):
+        product = self.get_object()
+        if product.variations.exists():
+            return Response(
+                {
+                    'detail': (
+                        'This product has variations and cannot be deleted. '
+                        'Deactivate it instead to hide it and all its variations.'
+                    )
+                },
+                status=drf_status.HTTP_409_CONFLICT,
+            )
+        return super().destroy(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            serializer.save(store=user.staff_profile.store)
+        else:
+            serializer.save()
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
+            serializer.save(store=user.staff_profile.store)
+        else:
+            serializer.save()
+
+    def _change_status(self, request, target_status):
+        result = change_product_status(
+            product=self.get_object(),
+            target_status=target_status,
+            actor=request.user,
+            source='api',
+        )
+        return Response({
+            'changed': result.changed,
+            'product': self.get_serializer(result.product).data,
+        })
+
+    @action(detail=True, methods=['post'])
+    def activate(self, request, pk=None):
+        return self._change_status(request, Product.Status.ACTIVE)
+
+    @action(detail=True, methods=['post'])
+    def deactivate(self, request, pk=None):
+        return self._change_status(request, Product.Status.INACTIVE)
+
+    @action(detail=False, methods=['post'], url_path='bulk-status')
+    def bulk_status(self, request):
+        serializer = BulkProductStatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = bulk_change_product_status(
+                product_ids=serializer.validated_data['product_ids'],
+                target_status=serializer.validated_data['status'],
+                actor=request.user,
+                queryset=self._store_scoped_queryset(),
+                source='api',
+            )
+        except ValidationError as exc:
+            raise DRFValidationError({'detail': exc.messages})
+        updated_products = [
+            self.get_serializer(change.product).data
+            for change in result.results
+            if change.changed
+        ]
+        response_data = {
+            'operation_id': str(result.operation_id),
+            'status': result.target_status,
+            'updated_count': result.updated_count,
+            'unchanged_count': result.unchanged_count,
+            'updated_products': updated_products,
+            'errors': result.errors,
+        }
+        if result.errors and result.results:
+            response_status = drf_status.HTTP_207_MULTI_STATUS
+        elif result.errors:
+            response_status = drf_status.HTTP_400_BAD_REQUEST
+        else:
+            response_status = drf_status.HTTP_200_OK
+        return Response(response_data, status=response_status)
 
 
 class OrderViewSet(viewsets.ModelViewSet):
@@ -313,11 +413,17 @@ def register_view(request):
                     except Exception:
                         pass  # Fail silently if email not configured
                     
-                    messages.success(
-                        request, 
-                        'Account created successfully! Please check your email to verify your account.'
+                    login(
+                        request,
+                        user,
+                        backend='django.contrib.auth.backends.ModelBackend',
                     )
-                    return redirect('login')
+                    messages.success(
+                        request,
+                        "Account created successfully! You're signed in. "
+                        'Please check your email to verify your account.'
+                    )
+                    return redirect(get_safe_redirect_url(request, 'dashboard'))
             except IntegrityError:
                 form.add_error(None, "A user with these details already exists.")
             except Exception as e:
@@ -682,9 +788,25 @@ def add_to_cart_view(request, product_id):
         return HttpResponseBadRequest("Quantity must be greater than zero.")
 
     with transaction.atomic():
-        # Lock the product row for stock check
-        product = Product.objects.select_for_update().get(pk=product_id)
-        
+        # Lock only customer-visible products; inactive products and children of
+        # inactive parents must not be added through direct endpoint requests.
+        product = get_object_or_404(
+            Product.objects.select_for_update(),
+            pk=product_id,
+        )
+        if product.parent_id:
+            product.parent = get_object_or_404(
+                Product.objects.select_for_update(),
+                pk=product.parent_id,
+            )
+        if not product.is_customer_visible:
+            raise Http404
+
+        if not product.parent_id and product.variations.exists():
+            return HttpResponseBadRequest(
+                'Please select a product variation before adding it to your cart.'
+            )
+
         if product.stock <= 0:
             return HttpResponseBadRequest(f"{product.name} is out of stock.")
 
@@ -704,7 +826,7 @@ def add_to_cart_view(request, product_id):
         response = JsonResponse({
             'success': True,
             'message': f"{product.name} added to cart.",
-            'cart_count': cart.items.count()
+            'cart_count': cart.item_count
         })
         # Prevent caching for user-specific cart data
         response['Vary'] = 'Cookie'
@@ -719,7 +841,17 @@ def add_to_cart_view(request, product_id):
 
 def cart_detail_view(request):
     cart = get_cart_for_request(request)
-    return render(request, 'ecommerce/cart.html', {'cart': cart})
+    invalid_items = validate_cart_stock(cart) if cart else []
+    unavailable_item_ids = {
+        entry['item'].pk
+        for entry in invalid_items
+        if entry['reason'] == 'unavailable'
+    }
+    return render(request, 'ecommerce/cart.html', {
+        'cart': cart,
+        'invalid_items': invalid_items,
+        'unavailable_item_ids': unavailable_item_ids,
+    })
 
 
 @require_POST
@@ -760,7 +892,10 @@ def checkout_view(request):
 
     invalid_items = validate_cart_stock(cart)
     if invalid_items:
-        messages.error(request, 'Some cart items exceed available stock. Please update your cart before checkout.')
+        if any(entry['reason'] == 'unavailable' for entry in invalid_items):
+            messages.error(request, UNAVAILABLE_PRODUCT_MESSAGE)
+        else:
+            messages.error(request, 'Some cart items exceed available stock. Please update your cart before checkout.')
         return redirect('cart_detail')
 
     if request.method == 'POST':
@@ -1386,7 +1521,7 @@ def update_product(request, pk):
                 ProductImage.objects.create(product=product, image=image)
             delete_ids = request.POST.getlist('delete_images')
             if delete_ids:
-                ProductImage.objects.filter(id__in=delete_ids).delete()
+                ProductImage.objects.filter(id__in=delete_ids, product=product).delete()
             messages.success(request, f"Product '{product.name}' updated successfully.")
             return redirect("admin_products_list")
     else:
@@ -1407,7 +1542,15 @@ def delete_product(request, pk):
         product = get_object_or_404(Product, pk=pk, store=store)
     
     if request.method == "POST":
-        product.delete()
+        try:
+            product.delete()
+        except ProtectedError:
+            messages.error(
+                request,
+                'This product has variations and cannot be deleted. '
+                'Deactivate it instead to hide it and all its variations.'
+            )
+            return redirect('admin_products_list')
         messages.success(request, f"Product '{product.name}' deleted successfully.")
         return redirect("admin_products_list")
     return render(request, "ecommerce/confirm_delete.html", {
@@ -1517,7 +1660,10 @@ def product_list(request):
     max_price = request.GET.get('max_price')
     page = request.GET.get('page', 1)
 
-    products = Product.objects.all().prefetch_related('images', 'category', 'brand')
+    visible_products = Product.objects.catalog_products().select_related(
+        'category', 'brand', 'parent'
+    )
+    products = visible_products.prefetch_related('images')
 
     if category_slug:
         products = products.filter(category__slug=category_slug)
@@ -1551,8 +1697,8 @@ def product_list(request):
     paginator = Paginator(products, 12)  # 12 products per page
     page_obj = paginator.get_page(page)
 
-    categories = Category.objects.all()
-    brands = Brand.objects.all()
+    categories = Category.objects.filter(products__in=visible_products).distinct()
+    brands = Brand.objects.filter(products__in=visible_products).distinct()
 
     return render(request, "ecommerce/product_list.html", {
         "products": page_obj.object_list,
@@ -1569,27 +1715,187 @@ def product_list(request):
 
 
 def product_detail(request, pk):
-    product = get_object_or_404(Product.objects.prefetch_related('images', 'category', 'brand'), pk=pk)
-    return render(request, 'ecommerce/product_detail.html', {'product': product})
+    product = get_object_or_404(
+        Product.objects.customer_visible().select_related(
+            'category', 'brand', 'parent'
+        ).prefetch_related('images'),
+        pk=pk,
+    )
+    variations = product.variations.customer_visible().order_by('name', 'id')
+    return render(request, 'ecommerce/product_detail.html', {
+        'product': product,
+        'variations': variations,
+        'has_variations': product.variations.exists(),
+    })
+
+
+def _staff_product_queryset(user):
+    queryset = Product.objects.select_related(
+        'store', 'category', 'brand', 'parent'
+    )
+    is_admin = user.is_superuser or (
+        hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin'
+    )
+    if not is_admin:
+        queryset = queryset.filter(store=user.staff_profile.store)
+    return queryset
+
+
+@manager_required
+@require_POST
+def update_product_status(request, pk):
+    product = get_object_or_404(_staff_product_queryset(request.user), pk=pk)
+    target_status = request.POST.get('status')
+
+    if target_status not in Product.Status.values:
+        messages.error(request, 'Unable to update product status. Please try again.')
+        return redirect(get_safe_redirect_url(request, fallback='admin_products_list'))
+
+    result = change_product_status(
+        product=product,
+        target_status=target_status,
+        actor=request.user,
+        source='dashboard',
+    )
+    if result.changed:
+        action = 'activated' if target_status == Product.Status.ACTIVE else 'deactivated'
+        messages.success(request, f"Product '{product.display_name}' successfully {action}.")
+    else:
+        messages.info(
+            request,
+            f"Product '{product.display_name}' is already {target_status}."
+        )
+    return redirect(get_safe_redirect_url(request, fallback='admin_products_list'))
+
+
+@manager_required
+@require_POST
+def bulk_update_product_status(request):
+    target_status = request.POST.get('status')
+    redirect_url = get_safe_redirect_url(request, fallback='admin_products_list')
+    if target_status not in Product.Status.values:
+        messages.error(request, 'Unable to update product status. Please try again.')
+        return redirect(redirect_url)
+
+    raw_product_ids = request.POST.getlist('product_ids')
+    if not raw_product_ids:
+        messages.error(request, 'Select at least one product before choosing a bulk action.')
+        return redirect(redirect_url)
+
+    try:
+        product_ids = [int(product_id) for product_id in raw_product_ids]
+    except (TypeError, ValueError):
+        messages.error(request, 'Unable to update product status. Please try again.')
+        return redirect(redirect_url)
+
+    try:
+        result = bulk_change_product_status(
+            product_ids=product_ids,
+            target_status=target_status,
+            actor=request.user,
+            queryset=_staff_product_queryset(request.user),
+            source='dashboard',
+        )
+    except ValidationError as exc:
+        messages.error(request, ' '.join(exc.messages))
+        return redirect(redirect_url)
+    action_past_tense = 'activated' if target_status == Product.Status.ACTIVE else 'deactivated'
+    if result.updated_count:
+        noun = 'product' if result.updated_count == 1 else 'products'
+        messages.success(
+            request,
+            f'{result.updated_count} {noun} successfully {action_past_tense}.'
+        )
+    if result.unchanged_count:
+        noun = 'product' if result.unchanged_count == 1 else 'products'
+        messages.info(
+            request,
+            f'{result.unchanged_count} selected {noun} already had the requested status.'
+        )
+    if result.errors:
+        failed_products = ', '.join(
+            error['product_name'] or f"ID {error['product_id']}"
+            for error in result.errors[:10]
+        )
+        noun = 'product' if len(result.errors) == 1 else 'products'
+        messages.error(
+            request,
+            f"{len(result.errors)} {noun} could not be updated: {failed_products}."
+        )
+    return redirect(redirect_url)
+
+
+@manager_required
+def product_status_history(request, pk):
+    product = get_object_or_404(_staff_product_queryset(request.user), pk=pk)
+    history = product.status_history.select_related('changed_by').all()
+    return render(request, 'ecommerce/product_status_history.html', {
+        'product': product,
+        'history': history,
+        'is_admin': request.user.is_superuser or request.user.staff_profile.is_admin,
+    })
 
 
 @manager_required
 def admin_products_list(request):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    store = None if is_admin else user.staff_profile.store
-    
-    if is_admin:
-        products = Product.objects.all().prefetch_related('images')
-    else:
-        products = Product.objects.filter(store=store).prefetch_related('images')
-    
+    is_admin = user.is_superuser or (
+        hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin'
+    )
+    base_products = _staff_product_queryset(user)
+    products = base_products.prefetch_related('images')
+
+    search_query = request.GET.get('q', '').strip()
+    status_filter = request.GET.get('status', 'all')
+    category_slug = request.GET.get('category', '').strip()
+    stock_filter = request.GET.get('stock', 'all')
+
+    if status_filter not in {'all', *Product.Status.values}:
+        status_filter = 'all'
+    if stock_filter not in {'all', 'instock', 'outofstock'}:
+        stock_filter = 'all'
+
+    if search_query:
+        products = products.filter(
+            Q(name__icontains=search_query)
+            | Q(description__icontains=search_query)
+            | Q(category__name__icontains=search_query)
+            | Q(brand__name__icontains=search_query)
+            | Q(parent__name__icontains=search_query)
+        )
+    if category_slug:
+        products = products.filter(category__slug=category_slug)
+    if status_filter != 'all':
+        products = products.filter(status=status_filter)
+    if stock_filter == 'instock':
+        products = products.filter(stock__gt=0)
+    elif stock_filter == 'outofstock':
+        products = products.filter(stock=0)
+
+    products = products.order_by('name', 'id')
     in_stock_count = products.filter(stock__gt=0).count()
     out_of_stock_count = products.filter(stock=0).count()
-    total_value = sum(p.price * p.stock for p in products)
+    total_value = products.aggregate(
+        total=Sum(
+            F('price') * F('stock'),
+            output_field=DecimalField(max_digits=18, decimal_places=2),
+        )
+    )['total'] or Decimal('0.00')
+
+    from django.core.paginator import Paginator
+    paginator = Paginator(products, 12)
+    page_obj = paginator.get_page(request.GET.get('page', 1))
+    categories = Category.objects.filter(products__in=base_products).distinct()
 
     return render(request, 'ecommerce/admin_products_list.html', {
-        'products': products,
+        'products': page_obj.object_list,
+        'page_obj': page_obj,
+        'filtered_count': paginator.count,
+        'categories': categories,
+        'search_query': search_query,
+        'selected_status': status_filter,
+        'selected_category': category_slug,
+        'selected_stock': stock_filter,
         'in_stock_count': in_stock_count,
         'out_of_stock_count': out_of_stock_count,
         'total_value': total_value,
@@ -1703,6 +2009,9 @@ def financial_report(request):
     # Get date range from request or default to today
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
+    product_status = request.GET.get('product_status', 'all')
+    if product_status not in {'all', *Product.Status.values}:
+        product_status = 'all'
     
     today = date.today()
     if start_date and end_date:
@@ -1723,6 +2032,12 @@ def financial_report(request):
         orders_qs = orders_qs.filter(store=store)
         expenses_qs = expenses_qs.filter(store=store)
         products_qs = products_qs.filter(store=store)
+
+    # Current publication filters apply only to current inventory, never to
+    # historical orders, consignments, payments, or profitability metrics.
+    all_products_qs = products_qs
+    if product_status != 'all':
+        products_qs = products_qs.filter(status=product_status)
     
     # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
@@ -1754,11 +2069,16 @@ def financial_report(request):
         total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
     )['total'] or 0
     
-    # Current stock value (at retail price)
-    stock_value_agg = products_qs.aggregate(
+    # Preserve the all-product valuation while also exposing the explicitly
+    # filtered valuation for the selected publication status.
+    stock_value_agg = all_products_qs.aggregate(
         total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
     )
     current_stock_value = stock_value_agg['total'] or 0
+    filtered_stock_value_agg = products_qs.aggregate(
+        total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
+    )
+    filtered_stock_value = filtered_stock_value_agg['total'] or 0
     
     # COGS: Calculate weighted average cost from period consignments only
     # Compute total units and cost from consignments in the period
@@ -1777,6 +2097,9 @@ def financial_report(request):
     context = {
         'start_date': start,
         'end_date': end,
+        'product_status': product_status,
+        'current_stock_value': current_stock_value,
+        'filtered_stock_value': filtered_stock_value,
         'stock_received': stock_received,
         'stock_sold': stock_sold,
         'total_purchases': total_purchases,

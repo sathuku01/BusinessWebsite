@@ -2,10 +2,18 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Cart, CartItem, Order, OrderItem
+from .models import Cart, CartItem, Order, OrderItem, Product
 
 
 CART_SESSION_KEY = 'bizstore_guest_cart'
+UNAVAILABLE_PRODUCT_MESSAGE = (
+    'This product is currently unavailable. It may have been removed from the '
+    'store. Please remove it from your cart before proceeding.'
+)
+MIXED_STORE_CART_MESSAGE = (
+    'Your cart contains products from different stores. Please check out with '
+    'products from one store at a time.'
+)
 
 
 def get_guest_cart_from_session(request):
@@ -50,11 +58,21 @@ def add_item_to_cart(cart, product, quantity=1):
     quantity = int(quantity)
     if quantity <= 0:
         raise ValidationError('Quantity must be greater than zero.')
+    if not product.is_customer_visible:
+        raise ValidationError(UNAVAILABLE_PRODUCT_MESSAGE)
+    if not product.parent_id and product.variations.exists():
+        raise ValidationError(
+            'Please select a product variation before adding it to your cart.'
+        )
 
     with transaction.atomic():
+        locked_cart = Cart.objects.select_for_update().get(pk=cart.pk)
+        if locked_cart.items.exclude(product__store_id=product.store_id).exists():
+            raise ValidationError(MIXED_STORE_CART_MESSAGE)
+
         # Lock the cart item row for update to prevent race conditions
         item, created = CartItem.objects.select_for_update().get_or_create(
-            cart=cart,
+            cart=locked_cart,
             product=product,
             defaults={'quantity': quantity},
         )
@@ -69,6 +87,12 @@ def set_cart_item_quantity(cart_item, quantity):
     if quantity <= 0:
         cart_item.delete()
         return None
+    if not cart_item.product.is_customer_visible:
+        raise ValidationError(UNAVAILABLE_PRODUCT_MESSAGE)
+    if quantity > cart_item.product.stock:
+        raise ValidationError(
+            f'Only {cart_item.product.stock} items left in stock.'
+        )
     cart_item.quantity = quantity
     cart_item.save(update_fields=['quantity', 'updated_at'])
     return cart_item
@@ -83,14 +107,26 @@ def clear_cart(cart):
 
 
 def validate_cart_stock(cart):
+    """Return publication and stock errors without modifying the customer's cart."""
     invalid_items = []
-    for item in cart.items.select_related('product'):
-        if item.quantity > item.product.stock:
+    for item in cart.items.select_related('product__parent'):
+        if not item.product.is_customer_visible:
             invalid_items.append({
                 'item': item,
                 'product': item.product,
                 'requested': item.quantity,
                 'available': item.product.stock,
+                'reason': 'unavailable',
+                'message': UNAVAILABLE_PRODUCT_MESSAGE,
+            })
+        elif item.quantity > item.product.stock:
+            invalid_items.append({
+                'item': item,
+                'product': item.product,
+                'requested': item.quantity,
+                'available': item.product.stock,
+                'reason': 'stock',
+                'message': 'Requested quantity exceeds available stock.',
             })
     return invalid_items
 
@@ -99,15 +135,58 @@ def create_order_from_cart(cart, customer):
     if not cart.items.exists():
         raise ValidationError('Cart is empty.')
 
-    # Get store from first cart item's product (all items should be from same store)
-    first_item = cart.items.select_related('product').first()
-    store = first_item.product.store if first_item and first_item.product else None
-
     with transaction.atomic():
-        # Lock all product rows for the cart items to prevent race conditions
-        cart_items = list(cart.items.select_related('product').select_for_update())
-        
-        # Validate stock inside the transaction with locked rows
+        # Lock ordering convention: Product rows first (in primary-key order),
+        # then cart rows. Add-to-cart follows the same Product -> Cart -> CartItem
+        # order. Never combine FOR UPDATE with the nullable parent outer join;
+        # PostgreSQL rejects locks on the nullable side of an outer join.
+        cart_product_ids = set(cart.items.values_list('product_id', flat=True))
+        if not cart_product_ids:
+            raise ValidationError('Cart is empty.')
+
+        product_ids = set(cart_product_ids)
+        parent_ids = Product.objects.filter(pk__in=product_ids).values_list(
+            'parent_id', flat=True
+        )
+        product_ids.update(parent_id for parent_id in parent_ids if parent_id)
+        locked_products = (
+            Product.objects.select_for_update()
+            .filter(pk__in=product_ids)
+            .order_by('pk')
+            .in_bulk()
+        )
+
+        cart_items = list(cart.items.select_for_update().order_by('id'))
+        if not cart_items:
+            raise ValidationError('Cart is empty.')
+        if {item.product_id for item in cart_items} != cart_product_ids:
+            raise ValidationError(
+                'Your cart changed while checkout was being prepared. '
+                'Please review it and try again.'
+            )
+        for cart_item in cart_items:
+            locked_product = locked_products[cart_item.product_id]
+            if locked_product.parent_id:
+                if locked_product.parent_id not in locked_products:
+                    raise ValidationError(
+                        'Your cart changed while checkout was being prepared. '
+                        'Please review it and try again.'
+                    )
+                locked_product.parent = locked_products[locked_product.parent_id]
+            cart_item.product = locked_product
+
+        store_ids = {item.product.store_id for item in cart_items}
+        if len(store_ids) != 1:
+            raise ValidationError(MIXED_STORE_CART_MESSAGE)
+        store_id = next(iter(store_ids))
+
+        unavailable_items = [
+            item for item in cart_items
+            if not item.product.is_customer_visible
+        ]
+        if unavailable_items:
+            raise ValidationError(UNAVAILABLE_PRODUCT_MESSAGE)
+
         invalid_items = []
         for cart_item in cart_items:
             if cart_item.quantity > cart_item.product.stock:
@@ -117,11 +196,11 @@ def create_order_from_cart(cart, customer):
                     'requested': cart_item.quantity,
                     'available': cart_item.product.stock,
                 })
-        
+
         if invalid_items:
             raise ValidationError('Cart contains items that exceed available stock.')
 
-        order = Order.objects.create(customer=customer, store=store, status='pending')
+        order = Order.objects.create(customer=customer, store_id=store_id, status='pending')
         for cart_item in cart_items:
             OrderItem.objects.create(
                 order=order,
