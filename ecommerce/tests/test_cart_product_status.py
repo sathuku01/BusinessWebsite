@@ -1,10 +1,11 @@
 """Publication checks for existing carts, checkout, and order confirmation."""
 import threading
 from unittest import skipUnless
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections, connection
-from django.test import TestCase, TransactionTestCase
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from ecommerce.cart import (
@@ -14,7 +15,7 @@ from ecommerce.cart import (
     get_or_create_user_cart,
     validate_cart_stock,
 )
-from ecommerce.models import Debt, Order, Product
+from ecommerce.models import Cart, Debt, Order, Product
 from ecommerce.tests.factories import (
     CartFactory,
     CartItemFactory,
@@ -219,6 +220,32 @@ class CartProductStatusTests(TestCase):
         self.assertEqual(other_store_product.stock, 5)
         self.assertEqual(self.cart.items.count(), 2)
 
+    def test_cart_change_during_lock_preparation_aborts_checkout(self):
+        other_product = ProductFactory(store=self.store, stock=5)
+        original_select_for_update = Product.objects.select_for_update
+
+        def add_item_before_cart_lock():
+            CartItemFactory(cart=self.cart, product=other_product, quantity=1)
+            return original_select_for_update()
+
+        with patch.object(
+            Product.objects,
+            'select_for_update',
+            side_effect=add_item_before_cart_lock,
+        ):
+            with self.assertRaises(ValidationError) as context:
+                create_order_from_cart(self.cart, self.customer)
+
+        self.assertIn('cart changed', str(context.exception))
+        self.assertFalse(Order.objects.exists())
+        self.product.refresh_from_db()
+        other_product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+        self.assertEqual(other_product.stock, 5)
+        # The mocked insertion shares the rolled-back transaction; the
+        # original cart row remains untouched.
+        self.assertEqual(self.cart.items.count(), 1)
+
 
 class CartVariationStatusTests(TestCase):
     def setUp(self):
@@ -328,6 +355,35 @@ class PostgreSQLProductStatusConcurrencyTests(TransactionTestCase):
             self.assertEqual(len(errors), 1)
             self.assertEqual(variation.stock, 6)
             self.assertTrue(cart.items.exists())
+
+    def test_add_to_cart_and_deactivation_do_not_deadlock(self):
+        store = StoreFactory()
+        admin = create_user_with_role('admin')
+        product = ProductFactory(store=store, stock=5)
+        response_statuses = []
+
+        def add_to_cart():
+            client = Client()
+            response = client.post(
+                reverse('add_to_cart', args=[product.pk]),
+                {'quantity': 1},
+            )
+            response_statuses.append(response.status_code)
+
+        errors = self._run_concurrently(
+            add_to_cart,
+            lambda: change_parent_to_inactive(product, admin),
+        )
+
+        self.assertEqual(errors, [])
+        self.assertEqual(len(response_statuses), 1)
+        self.assertIn(response_statuses[0], (302, 404))
+        product.refresh_from_db()
+        self.assertEqual(product.status, Product.Status.INACTIVE)
+        if response_statuses[0] == 302:
+            self.assertTrue(Cart.objects.filter(items__product=product).exists())
+        else:
+            self.assertFalse(Cart.objects.filter(items__product=product).exists())
 
     def test_opposite_order_multi_product_carts_do_not_deadlock(self):
         store = StoreFactory()

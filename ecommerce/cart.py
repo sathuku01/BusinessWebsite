@@ -136,18 +136,15 @@ def create_order_from_cart(cart, customer):
         raise ValidationError('Cart is empty.')
 
     with transaction.atomic():
-        # Do not combine FOR UPDATE with the nullable parent outer join;
+        # Lock ordering convention: Product rows first (in primary-key order),
+        # then cart rows. Add-to-cart follows the same Product -> Cart -> CartItem
+        # order. Never combine FOR UPDATE with the nullable parent outer join;
         # PostgreSQL rejects locks on the nullable side of an outer join.
-        cart_items = list(
-            cart.items.select_for_update().order_by('id')
-        )
-        if not cart_items:
+        cart_product_ids = set(cart.items.values_list('product_id', flat=True))
+        if not cart_product_ids:
             raise ValidationError('Cart is empty.')
 
-        # Discover parent IDs without locking joins, then lock every product
-        # and parent together in primary-key order. This keeps multi-item
-        # checkouts deterministic and prevents parent/status race conditions.
-        product_ids = {item.product_id for item in cart_items}
+        product_ids = set(cart_product_ids)
         parent_ids = Product.objects.filter(pk__in=product_ids).values_list(
             'parent_id', flat=True
         )
@@ -158,9 +155,23 @@ def create_order_from_cart(cart, customer):
             .order_by('pk')
             .in_bulk()
         )
+
+        cart_items = list(cart.items.select_for_update().order_by('id'))
+        if not cart_items:
+            raise ValidationError('Cart is empty.')
+        if {item.product_id for item in cart_items} != cart_product_ids:
+            raise ValidationError(
+                'Your cart changed while checkout was being prepared. '
+                'Please review it and try again.'
+            )
         for cart_item in cart_items:
             locked_product = locked_products[cart_item.product_id]
             if locked_product.parent_id:
+                if locked_product.parent_id not in locked_products:
+                    raise ValidationError(
+                        'Your cart changed while checkout was being prepared. '
+                        'Please review it and try again.'
+                    )
                 locked_product.parent = locked_products[locked_product.parent_id]
             cart_item.product = locked_product
 
