@@ -2035,14 +2035,9 @@ def financial_report(request):
 
     # Current publication filters apply only to current inventory, never to
     # historical orders, consignments, payments, or profitability metrics.
+    all_products_qs = products_qs
     if product_status != 'all':
         products_qs = products_qs.filter(status=product_status)
-    
-    # FIXME(PR#15): Filter leak - product_status filter affects current_stock_value
-    # Comment says filters "never apply to historical orders" but current_stock_value
-    # uses filtered products_qs. This makes "current stock value" depend on publication filter.
-    # Fix: Compute current_stock_value from ALL products (unfiltered), or rename to
-    # filtered_stock_value to clarify it's publication-filtered.
     
     # Calculate metrics using database aggregates (avoid O(N) Python loops)
     consignments = consignments_qs.filter(date_received__range=[start, end])
@@ -2074,11 +2069,16 @@ def financial_report(request):
         total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
     )['total'] or 0
     
-    # Current stock value (at retail price) - FIXME: uses filtered products_qs
-    stock_value_agg = products_qs.aggregate(
+    # Preserve the all-product valuation while also exposing the explicitly
+    # filtered valuation for the selected publication status.
+    stock_value_agg = all_products_qs.aggregate(
         total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
     )
     current_stock_value = stock_value_agg['total'] or 0
+    filtered_stock_value_agg = products_qs.aggregate(
+        total=Sum(F('price') * F('stock'), output_field=DecimalField(max_digits=18, decimal_places=2))
+    )
+    filtered_stock_value = filtered_stock_value_agg['total'] or 0
     
     # COGS: Calculate weighted average cost from period consignments only
     # Compute total units and cost from consignments in the period
@@ -2099,6 +2099,7 @@ def financial_report(request):
         'end_date': end,
         'product_status': product_status,
         'current_stock_value': current_stock_value,
+        'filtered_stock_value': filtered_stock_value,
         'stock_received': stock_received,
         'stock_sold': stock_sold,
         'total_purchases': total_purchases,

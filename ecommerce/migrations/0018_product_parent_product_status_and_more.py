@@ -33,6 +33,9 @@ class Migration(migrations.Migration):
                 max_length=10,
             ),
         ),
+        # Backward compatibility: existing products intentionally remain visible.
+        # Publication and stock availability are independent business concepts;
+        # stock quantity must never be used to infer an initial publication status.
         migrations.AddField(
             model_name="product",
             name="variant_attributes",

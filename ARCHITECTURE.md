@@ -122,6 +122,7 @@ Variations are self-referencing `Product` rows with `parent` and structured `var
 
 Rules enforced by model/form/API validation:
 
+- Attribute keys are normalized for case and spacing, common aliases such as `color`/`colour` are canonicalized, and normalized duplicates are rejected.
 - Only one variation level is allowed; cycles and nested variations are rejected.
 - Parent and variation must belong to the same store.
 - A parent with variations cannot be converted into a variation or deleted.
@@ -133,15 +134,15 @@ Rules enforced by model/form/API validation:
 
 `ecommerce/services.py` is the shared transition boundary for dashboard views, DRF actions, and Django admin actions. Individual changes lock the product and save status plus `ProductStatusAudit` atomically. Repeated requests are idempotent and do not create duplicate audit entries.
 
-Bulk operations use an operation UUID and process each authorized product independently. Responses distinguish updated, unchanged, missing/unauthorized, and failed products. Successful products are not rolled back by another product's failure.
+Bulk operations use an operation UUID and process each authorized product independently. Requests are limited to 50 unique products to bound request duration. Responses distinguish updated, unchanged, missing/unauthorized, and failed products. Successful products are not rolled back by another product's failure.
 
 Audit entries store old/new status, individual/bulk action, source, timestamp, and product/user snapshots. They are read-only in ordinary management interfaces and use `SET_NULL` with identifying snapshots when a referenced product or user is deleted. Migration: `0019_productstatusaudit`.
 
 ### Cart, Orders, and Reports
 
-Cart pages mark unavailable items without deleting them. Checkout validates publication and stock before rendering/submission, then locks product and parent rows for the final authoritative check inside order creation. Cart rows are locked without nullable relation joins, and product/parent rows are locked together in primary-key order for PostgreSQL compatibility and deterministic multi-item behavior. Order store assignment is derived from the locked cart; mixed-store carts are rejected. Existing order items, prices, debts, payments, and statuses are never filtered or resaved by publication changes.
+Cart pages mark unavailable items without deleting them. Checkout validates publication and stock before rendering/submission, then locks product and parent rows for the final authoritative check inside order creation. The lock convention is Product → Cart → CartItem, with product/parent rows locked together in primary-key order for PostgreSQL compatibility and deterministic multi-item behavior. Cart contents are rechecked after locking and checkout aborts if they changed during preparation. Order store assignment is derived from the locked cart; mixed-store carts are rejected. Existing order items, prices, debts, payments, and statuses are never filtered or resaved by publication changes.
 
-The financial report's current-status filter applies only to current stock valuation and low-stock results. Historical sales, purchases, COGS, profit, payments, and order analytics remain transaction-based.
+The financial report exposes both an all-product current stock value and a clearly labelled filtered stock value for the selected publication status. Low-stock results also use the current-status filter. Historical sales, purchases, COGS, profit, payments, and order analytics remain transaction-based.
 
 ---
 

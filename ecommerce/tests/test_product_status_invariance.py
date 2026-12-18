@@ -236,11 +236,15 @@ class ProductStatusReportingTests(TestCase):
                 with self.subTest(field=field, status=response.context['product_status']):
                     self.assertEqual(response.context[field], expected[field])
 
-        self.assertEqual(all_products.context['current_stock_value'], Decimal('200'))
-        self.assertEqual(active.context['current_stock_value'], 0)
-        self.assertEqual(inactive.context['current_stock_value'], Decimal('200'))
+        for response in (all_products, active, inactive):
+            self.assertEqual(response.context['current_stock_value'], Decimal('200'))
+        self.assertEqual(all_products.context['filtered_stock_value'], Decimal('200'))
+        self.assertEqual(active.context['filtered_stock_value'], 0)
+        self.assertEqual(inactive.context['filtered_stock_value'], Decimal('200'))
         self.assertFalse(active.context['low_stock_products'].exists())
         self.assertIn(self.product, inactive.context['low_stock_products'])
+        self.assertContains(inactive, 'Filtered Current Stock Value')
+        self.assertContains(inactive, 'All-product current stock value')
         self.assertContains(inactive, 'All Current Statuses')
         self.assertContains(inactive, 'Inactive Products')
 
