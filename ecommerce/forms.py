@@ -24,7 +24,7 @@ class CustomUserCreationForm(UserCreationForm):
     )
     phone_number = forms.CharField(
         max_length=20, required=False,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+254 700 000 000'})
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+254 700 000 000', 'type': 'tel'})
     )
     address = forms.CharField(
         required=False,

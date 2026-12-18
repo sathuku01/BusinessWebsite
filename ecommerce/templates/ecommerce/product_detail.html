@@ -150,23 +150,24 @@
     padding: 0 8px;
   }
   .gallery-nav {
-    background: rgba(255,255,255,0.8);
-    border: none;
+    background: #fff;
+    border: 1px solid var(--border);
     border-radius: 50%;
-    width: 36px;
-    height: 36px;
+    width: 44px; /* Minimum touch target */
+    height: 44px; /* Minimum touch target */
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   }
   .gallery-dots {
     display: flex;
-    gap: 6px;
+    gap: 8px;
   }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 12px; /* Larger for touch */
+    height: 12px; /* Larger for touch */
     border-radius: 50%;
     background: rgba(0,0,0,0.3);
     cursor: pointer;
