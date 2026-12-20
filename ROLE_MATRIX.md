@@ -44,7 +44,7 @@
 | Edit Payment | ❌ | ✅ (own store) | ✅ |
 | Delete Payment | ❌ | ❌ | ✅ |
 | **Debts** |
-| View Own Debts | ✅ | ❌ | ❌ |
+| View Own Debts | ✅ (only when an unpaid balance exists) | ❌ | ❌ |
 | View All Debts (store) | ❌ | ✅ | ❌ |
 | View All Debts (all stores) | ❌ | ❌ | ✅ |
 | Manage Debts | ❌ | ✅ (own store) | ✅ |
