@@ -119,6 +119,23 @@ class HasUnpaidDebtContextProcessorTests(TestCase):
         StaffProfileFactory(user=admin, role='admin', store=None, is_active=True)
         context = self._context_for(admin)
         self.assertFalse(context['has_unpaid_debt'])
+        self.assertTrue(context['show_balance_ui'])
+
+    def test_show_balance_ui_matches_visibility(self):
+        anonymous_context = self._context_for(AnonymousUser())
+        self.assertFalse(anonymous_context['show_balance_ui'])
+
+        customer = CustomerFactory()
+        self.assertFalse(self._context_for(customer.user)['show_balance_ui'])
+
+        create_debt_for_customer(customer, self.product)
+        self.assertTrue(self._context_for(customer.user)['show_balance_ui'])
+
+        manager = UserFactory()
+        StaffProfileFactory(
+            user=manager, role='manager', store=StoreFactory(), is_active=True
+        )
+        self.assertTrue(self._context_for(manager)['show_balance_ui'])
 
 
 class CustomerDebtVisibilityTests(TestCase):

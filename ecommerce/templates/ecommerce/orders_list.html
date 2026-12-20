@@ -16,25 +16,25 @@
 
 <!-- SUMMARY CARDS -->
 <div class="row g-3 mb-4">
-  <div class="col-12 {% if is_admin or is_manager or has_unpaid_debt %}col-md-3{% else %}col-md-4{% endif %}">
+  <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Total Orders</div>
       <div class="stat-value">{{ total_orders }}</div>
     </div>
   </div>
-  <div class="col-12 {% if is_admin or is_manager or has_unpaid_debt %}col-md-3{% else %}col-md-4{% endif %}">
+  <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Pending</div>
       <div class="stat-value" style="color:#F59E0B;">{{ pending_orders }}</div>
     </div>
   </div>
-  <div class="col-12 {% if is_admin or is_manager or has_unpaid_debt %}col-md-3{% else %}col-md-4{% endif %}">
+  <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Delivered</div>
       <div class="stat-value" style="color:#10B981;">{{ delivered_orders }}</div>
     </div>
   </div>
-  {% if is_admin or is_manager or has_unpaid_debt %}
+  {% if show_balance_ui %}
   <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Outstanding</div>
@@ -99,7 +99,7 @@
             <th class="d-none d-md-table-cell">Items</th>
             <th>Total</th>
             <th class="d-none d-md-table-cell">Paid</th>
-            {% if is_admin or is_manager or has_unpaid_debt %}<th class="d-none d-md-table-cell">Balance</th>{% endif %}
+            {% if show_balance_ui %}<th class="d-none d-md-table-cell">Balance</th>{% endif %}
             <th>Status</th>
             <th>Actions</th>
           </tr>
@@ -131,7 +131,7 @@
              <td class="d-none d-md-table-cell" style="color:#10B981;font-weight:600;">
                KSh {{ order.get_total_paid }}
              </td>
-             {% if is_admin or is_manager or has_unpaid_debt %}
+             {% if show_balance_ui %}
              <td class="d-none d-md-table-cell">
                {% if order.get_debt_outstanding_balance > 0 %}
                  <span style="color:#EF4444;font-weight:700;">
@@ -162,7 +162,7 @@
           </tr>
           {% empty %}
            <tr>
-             <td colspan="{% if is_admin or is_manager or has_unpaid_debt %}9{% else %}8{% endif %}" class="text-center py-5" style="color:#6B7280;">
+             <td colspan="{% if show_balance_ui %}9{% else %}8{% endif %}" class="text-center py-5" style="color:#6B7280;">
                <i class="bi bi-inbox fs-1 d-block mb-3" style="color:#D1D5DB;"></i>
                <div style="font-weight:600;font-size:1rem;margin-bottom:4px;">
                  No orders yet

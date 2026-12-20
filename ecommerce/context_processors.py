@@ -15,4 +15,8 @@ def staff_context(request):
     if request.user.is_authenticated and not context['is_manager']:
         context['has_unpaid_debt'] = Debt.objects.unpaid_for(request.user).exists()
 
+    context['show_balance_ui'] = (
+        context['is_admin'] or context['is_manager'] or context['has_unpaid_debt']
+    )
+
     return context

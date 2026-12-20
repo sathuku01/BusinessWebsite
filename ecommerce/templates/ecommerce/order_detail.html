@@ -22,7 +22,7 @@
         <p><strong>Created:</strong> {{ order.order_date }}</p>
         <p><strong>Total:</strong> KSh {{ order.get_total_amount|floatformat:0 }}</p>
         <p><strong>Paid:</strong> KSh {{ order.get_total_paid|floatformat:0 }}</p>
-        {% if is_admin or is_manager or has_unpaid_debt %}
+        {% if show_balance_ui %}
         <p><strong>Balance:</strong> <span class="{% if order.get_debt_outstanding_balance > 0 %}text-danger{% endif %}">KSh {{ order.get_debt_outstanding_balance|floatformat:0 }}</span></p>
         {% endif %}
         {% if is_admin or is_manager %}
