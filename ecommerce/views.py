@@ -21,6 +21,7 @@ from django.conf import settings
 from decimal import Decimal
 
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile, CartItem
+from .access import get_staff_flags
 from .forms import OrderForm, PaymentForm, ProductForm, CustomUserCreationForm, CustomAuthenticationForm, ConsignmentForm, ConsignmentItemForm, ExpenseForm, SupplierForm
 from .cart import (
     UNAVAILABLE_PRODUCT_MESSAGE,
@@ -689,37 +690,34 @@ def order_detail_view(request, pk):
 
 @login_required
 def debts_list_view(request):
-    user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
-    
-    # Annotate amount_paid to avoid N+1 queries
     from django.db.models import Sum
-    
+
+    user = request.user
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+    is_manager = staff_flags['is_manager']
+
+    # Annotate amount_paid to avoid N+1 queries
+
     if is_admin:
         debts = Debt.objects.select_related('customer__user', 'order').annotate(
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
     elif is_manager:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         debts = Debt.objects.filter(order__store=store).select_related('customer__user', 'order').annotate(
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
     else:
         try:
             customer = Customer.objects.get(user=user)
-            has_unpaid_debt = Debt.objects.filter(
-                customer=customer,
-                is_paid=False,
-                outstanding_balance__gt=0,
-            ).exists()
-            if has_unpaid_debt:
-                debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
-                    amount_paid=Sum('order__payments__amount')
-                )
-            else:
-                debts = Debt.objects.none()
         except Customer.DoesNotExist:
+            customer = None
+        if customer is not None and Debt.objects.unpaid_for(user).exists():
+            debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
+                amount_paid=Sum('order__payments__amount')
+            ).order_by('-outstanding_balance')
+        else:
             debts = Debt.objects.none()
 
     total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)

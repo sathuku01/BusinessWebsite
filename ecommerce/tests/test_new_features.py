@@ -20,6 +20,7 @@ from ecommerce_manager.settings import parse_debug
 from ecommerce.views import custom_login
 from ecommerce.context_processors import cart_summary, staff_context
 from ecommerce.cart import get_cart_for_request
+from ecommerce.tests.factories import UserFactory, StaffProfileFactory
 
 User = get_user_model()
 
@@ -298,17 +299,10 @@ class StaffContextProcessorTests(TestCase):
         self.assertFalse(context['is_admin'])
         self.assertIsNotNone(context['user_store'])
 
-    @patch('ecommerce.context_processors.Debt.objects.filter')
-    def test_inactive_staff_false(self, mock_filter):
+    def test_inactive_staff_false(self):
         """Inactive staff gets False for both"""
-        mock_filter.return_value.exists.return_value = False
-        user = MagicMock()
-        user.is_authenticated = True
-
-        profile = MagicMock()
-        profile.role = 'admin'
-        profile.is_active = False
-        user.staff_profile = profile
+        user = UserFactory()
+        StaffProfileFactory(user=user, role='admin', store=None, is_active=False)
 
         request = self.factory.get('/')
         request.user = user
@@ -318,16 +312,11 @@ class StaffContextProcessorTests(TestCase):
         self.assertFalse(context['is_manager'])
         self.assertFalse(context['is_admin'])
         self.assertIsNone(context['user_store'])
+        self.assertFalse(context['has_unpaid_debt'])
 
-    @patch('ecommerce.context_processors.Debt.objects.filter')
-    def test_regular_user_false(self, mock_filter):
+    def test_regular_user_false(self):
         """Regular user gets False for both"""
-        mock_filter.return_value.exists.return_value = False
-        user = MagicMock()
-        user.is_authenticated = True
-        user.is_staff = False
-        if hasattr(user, 'staff_profile'):
-            del user.staff_profile
+        user = UserFactory()
 
         request = self.factory.get('/')
         request.user = user
@@ -337,6 +326,7 @@ class StaffContextProcessorTests(TestCase):
         self.assertFalse(context['is_manager'])
         self.assertFalse(context['is_admin'])
         self.assertIsNone(context['user_store'])
+        self.assertFalse(context['has_unpaid_debt'])
 
     def test_anonymous_user_false(self):
         """Anonymous user gets False for both"""

@@ -765,12 +765,28 @@ class Payment(models.Model):
         return f"{self.amount} via {self.payment_method} for Order {self.order.id}"
 
 
+class DebtQuerySet(models.QuerySet):
+    """Query helpers for customer debt visibility."""
+
+    def unpaid_for(self, user):
+        """Return unpaid debts with a positive balance for the given user."""
+        if not getattr(user, 'is_authenticated', False):
+            return self.none()
+        return self.filter(
+            customer__user=user,
+            is_paid=False,
+            outstanding_balance__gt=0,
+        )
+
+
 class Debt(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='debts')
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     outstanding_balance = models.DecimalField(max_digits=14, decimal_places=2)
     paid_at = models.DateField(null=True, blank=True)
     is_paid = models.BooleanField(default=False)
+
+    objects = DebtQuerySet.as_manager()
 
     class Meta:
         constraints = [
