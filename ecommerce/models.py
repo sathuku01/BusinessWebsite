@@ -600,6 +600,22 @@ class Order(models.Model):
         balance = self.get_total_amount() - self.get_total_paid()
         return max(balance, 0)
 
+    def get_debt_outstanding_balance(self):
+        """Return outstanding balance from the order's Debt record.
+
+        ``Debt`` only counts completed payments, so this keeps per-order
+        balance displays consistent with the dashboard and debts page.
+        """
+        debt = self.debt_set.first()
+        if debt is not None:
+            return debt.outstanding_balance
+
+        from django.db.models import Sum
+        total_paid = self.payments.filter(status='completed').aggregate(
+            total=Sum('amount')
+        )['total'] or 0
+        return max(self.get_total_amount() - total_paid, 0)
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)

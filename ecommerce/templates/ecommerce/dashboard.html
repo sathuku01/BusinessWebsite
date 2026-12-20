@@ -101,9 +101,9 @@
             <td>KSh {{ order.get_total_paid }}</td>
             {% if is_admin or is_manager or has_unpaid_debt %}
             <td>
-              {% if order.get_outstanding_balance > 0 %}
+              {% if order.get_debt_outstanding_balance > 0 %}
                 <span style="color:#EF4444;font-weight:600;">
-                  KSh {{ order.get_outstanding_balance }}
+                  KSh {{ order.get_debt_outstanding_balance }}
                 </span>
               {% else %}
                 <span style="color:#10B981;font-weight:600;">Paid</span>

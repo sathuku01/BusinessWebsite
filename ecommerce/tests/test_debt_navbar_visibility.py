@@ -168,12 +168,18 @@ class CustomerDebtVisibilityTests(TestCase):
         self.assertContains(response, 'My Debts')
 
     def test_customer_without_debt_does_not_see_balance_ui(self):
+        order = OrderFactory(customer=self.customer, store=self.product.store)
+
         response = self.client.get(reverse('dashboard'))
         self.assertNotContains(response, 'Outstanding Balance')
         self.assertNotContains(response, '<th>Balance</th>')
 
         response = self.client.get(reverse('orders_list'))
         self.assertNotContains(response, 'Outstanding')
+        self.assertNotContains(response, '>Balance</th>')
+
+        response = self.client.get(reverse('order_detail', args=[order.id]))
+        self.assertNotContains(response, '<strong>Balance:</strong>')
 
     def test_customer_with_paid_debt_does_not_see_balance_ui(self):
         order, _debt = create_debt_for_customer(
@@ -186,6 +192,7 @@ class CustomerDebtVisibilityTests(TestCase):
 
         response = self.client.get(reverse('orders_list'))
         self.assertNotContains(response, 'Outstanding')
+        self.assertNotContains(response, '>Balance</th>')
 
         response = self.client.get(reverse('order_detail', args=[order.id]))
         self.assertNotContains(response, '<strong>Balance:</strong>')
@@ -199,6 +206,7 @@ class CustomerDebtVisibilityTests(TestCase):
 
         response = self.client.get(reverse('orders_list'))
         self.assertContains(response, 'Outstanding')
+        self.assertContains(response, '>Balance</th>')
 
         response = self.client.get(reverse('order_detail', args=[order.id]))
         self.assertContains(response, '<strong>Balance:</strong>')
@@ -214,6 +222,22 @@ class CustomerDebtVisibilityTests(TestCase):
 
         response = self.client.get(reverse('dashboard'))
         self.assertEqual(response.context['outstanding'], Decimal('200.00'))
+        content = response.content.decode()
+        self.assertNotIn('150', content)
+        self.assertIn('KSh 200.00', content)
+
+        response = self.client.get(reverse('orders_list'))
+        content = response.content.decode()
+        self.assertNotIn('150', content)
+        self.assertIn('KSh 200.00', content)
+
+        response = self.client.get(reverse('order_detail', args=[order.id]))
+        content = response.content.decode()
+        self.assertNotIn('150', content)
+        self.assertRegex(
+            content,
+            r'<strong>Balance:</strong>.*?KSh 200\b',
+        )
 
     def test_customer_with_mixed_paid_and_unpaid_debts(self):
         paid_order, _ = create_debt_for_customer(
