@@ -12,6 +12,7 @@ import re
 from unittest.mock import patch, MagicMock, PropertyMock
 from django.test import TestCase, RequestFactory, override_settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.template import Context, Template
 
@@ -20,7 +21,11 @@ from ecommerce_manager.settings import parse_debug
 from ecommerce.views import custom_login
 from ecommerce.context_processors import cart_summary, staff_context
 from ecommerce.cart import get_cart_for_request
-from ecommerce.tests.factories import UserFactory, StaffProfileFactory
+from ecommerce.tests.factories import (
+    StaffProfileFactory,
+    StoreFactory,
+    UserFactory,
+)
 
 User = get_user_model()
 
@@ -259,15 +264,9 @@ class StaffContextProcessorTests(TestCase):
 
     def test_admin_user_context(self):
         """Admin user gets correct context"""
-        user = MagicMock()
-        user.is_authenticated = True
-        user.is_superuser = False
-
-        profile = MagicMock()
-        profile.role = 'admin'
-        profile.is_active = True
-        profile.store = MagicMock()
-        user.staff_profile = profile
+        store = StoreFactory()
+        user = UserFactory()
+        StaffProfileFactory(user=user, role='admin', store=store, is_active=True)
 
         request = self.factory.get('/')
         request.user = user
@@ -276,19 +275,13 @@ class StaffContextProcessorTests(TestCase):
 
         self.assertTrue(context['is_manager'])
         self.assertTrue(context['is_admin'])
-        self.assertIsNotNone(context['user_store'])
+        self.assertEqual(context['user_store'], store)
 
     def test_manager_user_context(self):
         """Manager user gets correct context"""
-        user = MagicMock()
-        user.is_authenticated = True
-        user.is_superuser = False
-
-        profile = MagicMock()
-        profile.role = 'manager'
-        profile.is_active = True
-        profile.store = MagicMock()
-        user.staff_profile = profile
+        store = StoreFactory()
+        user = UserFactory()
+        StaffProfileFactory(user=user, role='manager', store=store, is_active=True)
 
         request = self.factory.get('/')
         request.user = user
@@ -297,7 +290,7 @@ class StaffContextProcessorTests(TestCase):
 
         self.assertTrue(context['is_manager'])
         self.assertFalse(context['is_admin'])
-        self.assertIsNotNone(context['user_store'])
+        self.assertEqual(context['user_store'], store)
 
     def test_inactive_staff_false(self):
         """Inactive staff gets False for both"""
@@ -330,19 +323,16 @@ class StaffContextProcessorTests(TestCase):
 
     def test_anonymous_user_false(self):
         """Anonymous user gets False for both"""
-        user = MagicMock()
-        user.is_authenticated = False
-        user.is_staff = False
-        user.staff_profile = None
-
         request = self.factory.get('/')
-        request.user = user
+        request.user = AnonymousUser()
 
         context = staff_context(request)
 
         self.assertFalse(context['is_manager'])
         self.assertFalse(context['is_admin'])
         self.assertIsNone(context['user_store'])
+        self.assertFalse(context['has_unpaid_debt'])
+        self.assertFalse(context['show_balance_ui'])
 
 
 class TemplateTagTests(TestCase):

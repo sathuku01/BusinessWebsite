@@ -281,7 +281,7 @@ class CustomerDebtVisibilityTests(TestCase):
         self.assertEqual(order_ids, {paid_order.id, unpaid_order.id})
 
     def test_zero_balance_unpaid_debt_keeps_debt_ui_hidden(self):
-        create_debt_for_customer(
+        order, _debt = create_debt_for_customer(
             self.customer, self.product, balance=Decimal('0.00')
         )
 
@@ -290,6 +290,15 @@ class CustomerDebtVisibilityTests(TestCase):
 
         response = self.client.get(reverse('dashboard'))
         self.assertNotContains(response, 'My Debts')
+        self.assertNotContains(response, 'Outstanding Balance')
+        self.assertNotContains(response, '<th>Balance</th>')
+
+        response = self.client.get(reverse('orders_list'))
+        self.assertNotContains(response, 'Outstanding')
+        self.assertNotContains(response, '>Balance</th>')
+
+        response = self.client.get(reverse('order_detail', args=[order.id]))
+        self.assertNotContains(response, '<strong>Balance:</strong>')
 
         response = self.client.get(reverse('debts_list'))
         self.assertRedirects(response, reverse('dashboard'))
@@ -390,6 +399,48 @@ class StaffDebtVisibilityTests(TestCase):
         response = self.client.get(reverse('debts_list'))
         self.assertEqual(response.status_code, 200)
         order_ids = {debt.order_id for debt in response.context['debts']}
+        self.assertIn(own_order.id, order_ids)
+        self.assertIn(other_order.id, order_ids)
+
+    def test_manager_without_personal_debt_sees_link_and_store_debts(self):
+        manager = UserFactory()
+        StaffProfileFactory(
+            user=manager, role='manager', store=self.store, is_active=True
+        )
+        own_order, _ = create_debt_for_customer(CustomerFactory(), self.product)
+        other_order, _ = create_debt_for_customer(
+            CustomerFactory(), self.other_product
+        )
+
+        self.client.force_login(manager)
+        response = self.client.get(reverse('product_list'))
+        self.assertContains(response, reverse('debts_list'))
+
+        response = self.client.get(reverse('debts_list'))
+        self.assertEqual(response.status_code, 200)
+        order_ids = {debt.order_id for debt in response.context['debts']}
+        self.assertIn(own_order.id, order_ids)
+        self.assertNotIn(other_order.id, order_ids)
+
+    def test_admin_with_personal_unpaid_debt_sees_all_store_debts(self):
+        admin = UserFactory(is_staff=True, is_superuser=True)
+        StaffProfileFactory(user=admin, role='admin', store=None, is_active=True)
+        personal_order, _ = create_debt_for_customer(
+            admin.customer, self.product
+        )
+        own_order, _ = create_debt_for_customer(CustomerFactory(), self.product)
+        other_order, _ = create_debt_for_customer(
+            CustomerFactory(), self.other_product
+        )
+
+        self.client.force_login(admin)
+        response = self.client.get(reverse('product_list'))
+        self.assertContains(response, reverse('debts_list'))
+
+        response = self.client.get(reverse('debts_list'))
+        self.assertEqual(response.status_code, 200)
+        order_ids = {debt.order_id for debt in response.context['debts']}
+        self.assertIn(personal_order.id, order_ids)
         self.assertIn(own_order.id, order_ids)
         self.assertIn(other_order.id, order_ids)
 
