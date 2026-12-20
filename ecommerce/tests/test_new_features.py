@@ -261,7 +261,7 @@ class StaffContextProcessorTests(TestCase):
         """Admin user gets correct context"""
         user = MagicMock()
         user.is_authenticated = True
-        user.is_superuser = True
+        user.is_superuser = False
 
         profile = MagicMock()
         profile.role = 'admin'

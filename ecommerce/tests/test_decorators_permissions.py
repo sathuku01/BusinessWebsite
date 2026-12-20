@@ -123,6 +123,19 @@ class ManagerRequiredDecoratorTests(TestCase):
         response = view(request)
         # Check that next parameter is preserved in redirect
         self.assertIn('next=', response.url)
+    
+    def test_allows_superuser_without_staff_profile(self):
+        @manager_required
+        def view(request):
+            return HttpResponse('OK')
+        
+        superuser = UserFactory(is_superuser=True, is_staff=True)
+        request = self.factory.get('/test/')
+        request.user = superuser
+        self._add_session_and_messages(request)
+        
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
 
 
 class AdminRequiredDecoratorTests(TestCase):
@@ -176,6 +189,19 @@ class AdminRequiredDecoratorTests(TestCase):
         
         response = view(request)
         self.assertEqual(response.status_code, 302)
+    
+    def test_allows_superuser_without_staff_profile(self):
+        @admin_required
+        def view(request):
+            return HttpResponse('OK')
+        
+        superuser = UserFactory(is_superuser=True, is_staff=True)
+        request = self.factory.get('/test/')
+        request.user = superuser
+        self._add_session_and_messages(request)
+        
+        response = view(request)
+        self.assertEqual(response.status_code, 200)
 
 
 class StoreManagerRequiredDecoratorTests(TestCase):
@@ -283,6 +309,13 @@ class IsManagerOrAdminPermissionTests(TestCase):
         request.user = UserFactory()
         
         self.assertFalse(permission.has_permission(request, None))
+    
+    def test_allows_superuser_without_staff_profile(self):
+        permission = IsManagerOrAdmin()
+        request = self.factory.get('/api/test/')
+        request.user = UserFactory(is_superuser=True, is_staff=True)
+        
+        self.assertTrue(permission.has_permission(request, None))
 
 
 class IsAdminPermissionTests(TestCase):
@@ -307,6 +340,13 @@ class IsAdminPermissionTests(TestCase):
         request.user = self.manager
         
         self.assertFalse(permission.has_permission(request, None))
+    
+    def test_allows_superuser_without_staff_profile(self):
+        permission = IsAdmin()
+        request = self.factory.get('/api/test/')
+        request.user = UserFactory(is_superuser=True, is_staff=True)
+        
+        self.assertTrue(permission.has_permission(request, None))
 
 
 class IsStoreManagerPermissionTests(TestCase):

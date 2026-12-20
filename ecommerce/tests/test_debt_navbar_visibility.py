@@ -6,6 +6,7 @@ from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 
 from ecommerce.context_processors import staff_context
+from ecommerce.access import get_staff_flags
 from ecommerce.models import Debt
 from ecommerce.tests.factories import (
     CustomerFactory,
@@ -34,6 +35,35 @@ def create_debt_for_customer(customer, product, paid=False, balance=None):
         debt.is_paid = False
     debt.save()
     return order, debt
+
+
+class GetStaffFlagsTests(TestCase):
+    """Tests for superuser precedence in get_staff_flags."""
+
+    def test_superuser_without_staff_profile_is_admin(self):
+        user = UserFactory(is_superuser=True, is_staff=True)
+        flags = get_staff_flags(user)
+        self.assertTrue(flags['is_admin'])
+        self.assertTrue(flags['is_manager'])
+        self.assertIsNone(flags['user_store'])
+
+    def test_superuser_with_active_manager_profile_is_admin(self):
+        store = StoreFactory()
+        user = UserFactory(is_superuser=True, is_staff=True)
+        StaffProfileFactory(user=user, role='manager', store=store, is_active=True)
+        flags = get_staff_flags(user)
+        self.assertTrue(flags['is_admin'])
+        self.assertTrue(flags['is_manager'])
+        self.assertIsNone(flags['user_store'])
+
+    def test_superuser_with_inactive_profile_is_admin(self):
+        store = StoreFactory()
+        user = UserFactory(is_superuser=True, is_staff=True)
+        StaffProfileFactory(user=user, role='admin', store=store, is_active=False)
+        flags = get_staff_flags(user)
+        self.assertTrue(flags['is_admin'])
+        self.assertTrue(flags['is_manager'])
+        self.assertIsNone(flags['user_store'])
 
 
 class HasUnpaidDebtContextProcessorTests(TestCase):

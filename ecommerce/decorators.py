@@ -3,6 +3,8 @@ from django.shortcuts import redirect
 from django.contrib import messages
 from django.urls import reverse
 
+from .access import get_staff_flags
+
 
 def manager_required(view_func):
     """Requires user to be manager or admin with active staff profile."""
@@ -12,13 +14,9 @@ def manager_required(view_func):
             next_url = request.GET.get('next', request.path)
             return redirect(f"{reverse('login')}?next={next_url}")
 
-        if not hasattr(request.user, 'staff_profile') or not request.user.staff_profile.is_active:
+        flags = get_staff_flags(request.user)
+        if not flags['is_manager']:
             messages.error(request, 'Access denied. Staff profile required.')
-            next_url = request.GET.get('next', request.path)
-            return redirect(f"{reverse('dashboard')}?next={next_url}")
-
-        if request.user.staff_profile.role not in ['manager', 'admin']:
-            messages.error(request, 'Access denied. Manager or Admin role required.')
             next_url = request.GET.get('next', request.path)
             return redirect(f"{reverse('dashboard')}?next={next_url}")
 
@@ -27,17 +25,14 @@ def manager_required(view_func):
 
 
 def admin_required(view_func):
-    """Requires user to be admin with active staff profile."""
+    """Requires user to be admin with an active staff profile or superuser."""
     @wraps(view_func)
     def wrapped(request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect(f"{reverse('login')}?next={request.path}")
 
-        if not hasattr(request.user, 'staff_profile') or not request.user.staff_profile.is_active:
-            messages.error(request, 'Access denied. Staff profile required.')
-            return redirect('dashboard')
-
-        if request.user.staff_profile.role != 'admin':
+        flags = get_staff_flags(request.user)
+        if not flags['is_admin']:
             messages.error(request, 'Access denied. Admin role required.')
             return redirect('dashboard')
 
@@ -57,16 +52,12 @@ def store_manager_required(view_func):
         if not request.user.is_authenticated:
             return redirect(f"{reverse('login')}?next={request.path}")
 
-        if not hasattr(request.user, 'staff_profile') or not request.user.staff_profile.is_active:
+        flags = get_staff_flags(request.user)
+        if not flags['is_manager']:
             messages.error(request, 'Access denied.')
             return redirect('dashboard')
 
-        profile = request.user.staff_profile
-        if profile.role not in ['manager', 'admin']:
-            messages.error(request, 'Manager or Admin role required.')
-            return redirect('dashboard')
-
-        if profile.role == 'admin':
+        if flags['is_admin']:
             return view_func(request, *args, **kwargs)
 
         # For managers, enforce store matching
@@ -81,7 +72,7 @@ def store_manager_required(view_func):
             for model in [Product, Order, Consignment, Expense]:
                 try:
                     obj = model.objects.get(pk=obj_pk)
-                    if hasattr(obj, 'store') and obj.store != profile.store:
+                    if hasattr(obj, 'store') and obj.store != flags['user_store']:
                         messages.error(request, 'Access denied. Object not in your store.')
                         return redirect('dashboard')
                     break
