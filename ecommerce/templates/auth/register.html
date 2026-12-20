@@ -109,6 +109,15 @@
       font-size: 1rem;
       z-index: 1;
     }
+    /* Required field asterisk */
+    .required-asterisk {
+      color: #EF4444;
+      font-weight: 700;
+      margin-left: 4px;
+      font-size: 1rem;
+      line-height: 1;
+      vertical-align: middle;
+    }
   </style>
 </head>
 <body>
@@ -133,16 +142,16 @@
        {{ form.non_field_errors }}
         
        <div class="row g-3">
-         <div class="col-6">
-           <label class="form-label">First Name</label>
+         <div class="col-12 col-sm-6">
+           <label class="form-label">First Name<span class="required-asterisk" aria-hidden="true">*</span></label>
            <div class="input-icon-wrap">
              <i class="bi bi-person"></i>
              {{ form.first_name }}
              {{ form.first_name.errors }}
            </div>
          </div>
-         <div class="col-6">
-           <label class="form-label">Last Name</label>
+         <div class="col-12 col-sm-6">
+           <label class="form-label">Last Name<span class="required-asterisk" aria-hidden="true">*</span></label>
            <div class="input-icon-wrap">
              <i class="bi bi-person"></i>
              {{ form.last_name }}
@@ -150,7 +159,7 @@
            </div>
          </div>
          <div class="col-12">
-           <label class="form-label">Username</label>
+           <label class="form-label">Username<span class="required-asterisk" aria-hidden="true">*</span></label>
            <div class="input-icon-wrap">
              <i class="bi bi-at"></i>
              {{ form.username }}
@@ -158,7 +167,7 @@
            </div>
          </div>
          <div class="col-12">
-           <label class="form-label">Email</label>
+           <label class="form-label">Email<span class="required-asterisk" aria-hidden="true">*</span></label>
            <div class="input-icon-wrap">
              <i class="bi bi-envelope"></i>
              {{ form.email }}
@@ -182,7 +191,7 @@
            </div>
          </div>
          <div class="col-12">
-           <label class="form-label">Password</label>
+           <label class="form-label">Password<span class="required-asterisk" aria-hidden="true">*</span></label>
            <div class="input-icon-wrap position-relative">
              <i class="bi bi-lock"></i>
              {{ form.password1 }}
@@ -190,7 +199,7 @@
            </div>
          </div>
          <div class="col-12">
-           <label class="form-label">Confirm Password</label>
+           <label class="form-label">Confirm Password<span class="required-asterisk" aria-hidden="true">*</span></label>
            <div class="input-icon-wrap position-relative">
              <i class="bi bi-lock-fill"></i>
              {{ form.password2 }}

@@ -48,9 +48,9 @@
 </form>
 
 <!-- PRODUCT GRID -->
-<div class="row g-3" id="productGrid">
+<div class="product-grid" id="productGrid">
   {% for product in products %}
-<div class="col-6 col-md-4 col-xl-3 product-item"
+<div class="product-item"
       data-name="{{ product.name|lower }}"
       data-stock="{{ product.stock }}"
       data-category="{{ product.category.slug|default:'' }}"
@@ -124,8 +124,8 @@
               Select options
             </a>
           {% elif product.stock > 0 %}
-            <div class="d-flex gap-1 w-100" style="max-width: 180px;">
-              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1;">
+            <div class="d-flex flex-wrap gap-1 w-100">
+              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1 1 140px; min-width: 0;">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-outline-primary btn-sm product-action-btn w-100" title="Add to cart">
@@ -135,7 +135,7 @@
                   </span>
                 </button>
               </form>
-              <form method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1;">
+              <form method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1 1 140px; min-width: 0;">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-primary btn-sm product-action-btn w-100">
@@ -205,19 +205,53 @@
 {% endif %}
 
 <style>
+  /* Product Grid - CSS Grid Layout */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  
+  /* Tablet: 3 columns */
+  @media (min-width: 768px) {
+    .product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  
+  /* Desktop: 4 columns */
+  @media (min-width: 992px) {
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  
+  /* XL: 4 columns (same as desktop) */
+  @media (min-width: 1200px) {
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .product-item {
+    /* Reset any Bootstrap col styles if present */
+    width: 100%;
+    min-width: 0;
+  }
+
   .product-action-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0.5rem 0.75rem;
-    min-height: 42px;
-    min-width: 85px;
+    min-height: 44px; /* Minimum touch target */
+    min-width: 0; /* Allow shrinking for flex-wrap */
     border-radius: 8px;
-    font-size: 0.75rem;
+    font-size: 0.8rem; /* 16px minimum to prevent iOS zoom */
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
-    white-space: nowrap;
+    /* Removed white-space: nowrap to allow wrapping */
     transition: all 0.15s ease;
   }
   .product-action-btn .fw-bold {
@@ -262,16 +296,19 @@
     padding: 0 8px;
     opacity: 0;
     transition: opacity 0.2s;
+    /* Touch-friendly: visible on touch devices and focus */
   }
-  .product-gallery:hover .gallery-controls {
-    opacity: 1;
+  .product-gallery:hover .gallery-controls,
+  .product-gallery:focus-within .gallery-controls,
+  @media (hover: none) and (pointer: coarse) {
+    .gallery-controls { opacity: 1; }
   }
   .gallery-nav {
-    background: rgba(255,255,255,0.8);
+    background: rgba(255,255,255,0.9);
     border: none;
     border-radius: 50%;
-    width: 28px;
-    height: 28px;
+    width: 44px; /* Minimum touch target */
+    height: 44px; /* Minimum touch target */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -279,11 +316,11 @@
   }
   .gallery-dots {
     display: flex;
-    gap: 4px;
+    gap: 6px;
   }
   .dot {
-    width: 8px;
-    height: 8px;
+    width: 12px; /* Larger for touch */
+    height: 12px; /* Larger for touch */
     border-radius: 50%;
     background: rgba(255,255,255,0.6);
     cursor: pointer;

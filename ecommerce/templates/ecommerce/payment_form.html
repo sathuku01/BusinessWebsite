@@ -57,7 +57,7 @@
                       background:#FEF3C7;border:1px solid #FDE68A;
                       border-radius:10px;padding:1rem;margin-top:0.5rem;">
             <div class="row g-2 text-center">
-              <div class="col-4">
+              <div class="col-12 col-md-4">
                 <div style="font-size:0.72rem;color:#92400E;font-weight:600;
                             text-transform:uppercase;letter-spacing:0.05em;">
                   Order Total
@@ -67,7 +67,7 @@
                   {% if order %}KSh {{ order.get_total_amount }}{% endif %}
                 </div>
               </div>
-              <div class="col-4">
+              <div class="col-12 col-md-4">
                 <div style="font-size:0.72rem;color:#92400E;font-weight:600;
                             text-transform:uppercase;letter-spacing:0.05em;">
                   Already Paid
@@ -77,7 +77,7 @@
                   {% if order %}KSh {{ order.get_total_paid }}{% endif %}
                 </div>
               </div>
-              <div class="col-4">
+              <div class="col-12 col-md-4">
                 <div style="font-size:0.72rem;color:#92400E;font-weight:600;
                             text-transform:uppercase;letter-spacing:0.05em;">
                   Outstanding
@@ -141,13 +141,13 @@
       </div>
 
       <!-- SUBMIT -->
-      <div class="d-flex gap-3">
-        <button type="submit" class="btn btn-primary px-4">
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary px-4" style="flex: 1 1 200px; min-width: 0;">
           <i class="bi bi-{% if payment %}check-lg{% else %}plus-lg{% endif %} me-1"></i>
           {% if payment %}Update Payment{% else %}Add Payment{% endif %}
         </button>
         <a href="{% url 'payment_list' %}"
-           class="btn btn-outline-secondary px-4">
+           class="btn btn-outline-secondary px-4" style="flex: 1 1 150px; min-width: 0;">
           Cancel
         </a>
       </div>

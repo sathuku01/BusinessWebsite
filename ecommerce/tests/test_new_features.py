@@ -498,6 +498,63 @@ class PasswordToggleTests(TestCase):
         self.assertIn('DOMContentLoaded', rendered)
 
 
+class RequiredFieldAsteriskTests(TestCase):
+    """Test that mandatory fields are identified with red asterisks in register form"""
+
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.user = User.objects.create_user(username='testuser', password='testpass123')
+
+    def _render_register(self):
+        from django.template.loader import render_to_string
+        from django.contrib.auth.middleware import AuthenticationMiddleware
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        request = self.factory.get('/?next=/')
+        request.session = {}
+        request._messages = FallbackStorage(request)
+        request.user = self.user
+        middleware = AuthenticationMiddleware(lambda r: None)
+        middleware.process_request(request)
+        from ecommerce.forms import CustomUserCreationForm
+        context = {'form': CustomUserCreationForm(), 'request': request}
+        return render_to_string('auth/register.html', context, request=request)
+
+    def test_required_fields_have_red_asterisk(self):
+        """Required fields (name, username, email, password) should show red asterisk"""
+        rendered = self._render_register()
+
+        # Required field labels should contain the red asterisk span
+        required_labels = [
+            'First Name', 'Last Name', 'Username', 'Email', 'Password', 'Confirm Password'
+        ]
+        for label in required_labels:
+            expected_pattern = f'<label class="form-label">{label}<span class="required-asterisk"'
+            self.assertIn(expected_pattern, rendered, f"Required label {label} should have red asterisk.")
+
+    def test_optional_fields_do_not_have_asterisk(self):
+        """Optional fields (Phone Number, Address) should NOT have asterisk"""
+        rendered = self._render_register()
+
+        optional_labels = ['Phone Number', 'Address']
+        for label in optional_labels:
+            # Check the label does NOT have required-asterisk
+            expected_absence = f'<label class="form-label">{label}<span class="required-asterisk"'
+            self.assertNotIn(expected_absence, rendered, f"Optional label {label} should NOT have asterisk.")
+
+    def test_asterisk_is_red_colored(self):
+        """The required-asterisk CSS class should be defined with red color"""
+        rendered = self._render_register()
+
+        self.assertIn('.required-asterisk', rendered)
+        self.assertIn('color: #EF4444', rendered)
+
+    def test_asterisk_has_aria_hidden(self):
+        """The asterisk should be aria-hidden for accessibility"""
+        rendered = self._render_register()
+
+        self.assertIn('aria-hidden="true"', rendered)
+
+
 if __name__ == '__main__':
     import unittest
     unittest.main()
