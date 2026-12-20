@@ -716,16 +716,11 @@ def debts_list_view(request):
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
     else:
-        try:
-            customer = Customer.objects.get(user=user)
-        except Customer.DoesNotExist:
-            customer = None
-        if customer is not None and Debt.objects.unpaid_for(user).exists():
-            debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
-                amount_paid=Sum('order__payments__amount')
-            ).order_by('-outstanding_balance')
-        else:
-            debts = Debt.objects.none()
+        if not Debt.objects.unpaid_for(user).exists():
+            return redirect('dashboard')
+        debts = Debt.objects.filter(customer__user=user).select_related('order').annotate(
+            amount_paid=Sum('order__payments__amount')
+        ).order_by('-outstanding_balance')
 
     total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)
     paid_count = debts.filter(is_paid=True).count()

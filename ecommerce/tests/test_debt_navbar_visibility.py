@@ -109,10 +109,9 @@ class CustomerDebtVisibilityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'My Debts')
 
-    def test_customer_without_debt_gets_empty_debts_page(self):
+    def test_customer_without_debt_is_redirected_from_debts_page(self):
         response = self.client.get(reverse('debts_list'))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.context['debts']), 0)
+        self.assertRedirects(response, reverse('dashboard'))
 
     def test_customer_with_paid_debt_does_not_see_debt_ui(self):
         create_debt_for_customer(self.customer, self.product, paid=True)
@@ -124,7 +123,7 @@ class CustomerDebtVisibilityTests(TestCase):
         self.assertNotContains(response, 'My Debts')
 
         response = self.client.get(reverse('debts_list'))
-        self.assertEqual(len(response.context['debts']), 0)
+        self.assertRedirects(response, reverse('dashboard'))
 
     def test_customer_with_unpaid_debt_sees_navbar_link(self):
         create_debt_for_customer(self.customer, self.product)
