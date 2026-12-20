@@ -586,7 +586,12 @@ def dashboard_view(request):
 
         total_orders = orders.count()
         total_spent = sum(o.get_total_amount() for o in orders)
-        outstanding = sum(o.get_outstanding_balance() for o in orders)
+        outstanding = Debt.objects.unpaid_for(request.user).aggregate(
+            total=Sum(
+                'outstanding_balance',
+                output_field=DecimalField(max_digits=18, decimal_places=2),
+            )
+        )['total'] or 0
         pending_orders = orders.filter(status='pending').count()
         recent_orders = orders[:5]
 
@@ -609,8 +614,9 @@ def dashboard_view(request):
 @login_required
 def orders_list_view(request):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+    is_manager = staff_flags['is_manager']
     
     from django.db.models import Sum, F, DecimalField
     from django.db.models.functions import Coalesce
@@ -619,7 +625,7 @@ def orders_list_view(request):
         orders = Order.objects.select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
     elif is_manager:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         orders = Order.objects.filter(store=store).select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
     else:
@@ -669,13 +675,14 @@ def orders_list_view(request):
 @login_required
 def order_detail_view(request, pk):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+    is_manager = staff_flags['is_manager']
     
     if is_admin:
         order = get_object_or_404(Order, pk=pk)
     elif is_manager:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         order = get_object_or_404(Order, pk=pk, store=store)
     else:
         try:
