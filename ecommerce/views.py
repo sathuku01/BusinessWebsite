@@ -21,7 +21,7 @@ from django.conf import settings
 from decimal import Decimal
 
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile, CartItem
-from .access import get_staff_flags
+from .access import get_staff_flags, get_scoped_store
 from .forms import OrderForm, PaymentForm, ProductForm, CustomUserCreationForm, CustomAuthenticationForm, ConsignmentForm, ConsignmentItemForm, ExpenseForm, SupplierForm
 from .cart import (
     UNAVAILABLE_PRODUCT_MESSAGE,
@@ -154,7 +154,8 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin'):
+        staff_flags = get_staff_flags(user)
+        if staff_flags['is_admin']:
             return Customer.objects.all()
         return Customer.objects.filter(user=user)
 
@@ -167,9 +168,9 @@ class ProductViewSet(viewsets.ModelViewSet):
         queryset = Product.objects.select_related(
             'store', 'category', 'brand', 'parent'
         )
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return queryset.filter(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return queryset.filter(store=store)
         return queryset
 
     def get_queryset(self):
@@ -198,16 +199,16 @@ class ProductViewSet(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
     def perform_create(self, serializer):
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            serializer.save(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            serializer.save(store=store)
         else:
             serializer.save()
 
     def perform_update(self, serializer):
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            serializer.save(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            serializer.save(store=store)
         else:
             serializer.save()
 
@@ -273,9 +274,9 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Order.objects.select_related('store', 'customer__user')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(store=store)
         return qs
 
 
@@ -285,9 +286,9 @@ class OrderItemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = OrderItem.objects.select_related('order', 'product__store', 'product__category', 'product__brand')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(order__store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(order__store=store)
         return qs
 
 
@@ -297,9 +298,9 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Payment.objects.select_related('order__store', 'order__customer__user', 'created_by')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(order__store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(order__store=store)
         return qs
 
 
@@ -309,9 +310,9 @@ class DebtViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Debt.objects.select_related('order__store', 'customer__user')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(order__store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(order__store=store)
         return qs
 
 csp_logger = logging.getLogger("csp.violations")

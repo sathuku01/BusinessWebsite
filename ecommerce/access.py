@@ -31,3 +31,16 @@ def get_staff_flags(user):
     flags['is_manager'] = role in ('manager', 'admin')
     flags['is_admin'] = role == 'admin'
     return flags
+
+
+def get_scoped_store(user):
+    """Return the store a pure manager is scoped to, or None.
+
+    Managers (active ``StaffProfile`` with the manager role) only see their
+    own store's data; admins and superusers see everything, so ``None`` is
+    returned for them. Mirrors the UI-side store scoping.
+    """
+    flags = get_staff_flags(user)
+    if flags['is_manager'] and not flags['is_admin']:
+        return flags['user_store']
+    return None
