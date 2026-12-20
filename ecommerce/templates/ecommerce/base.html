@@ -433,10 +433,12 @@
             <a href="{% url 'orders_list' %}" class="nav-link {{ orders_active }}">
               <i class="bi bi-receipt me-1"></i> Orders
             </a>
+            {% if has_unpaid_debt %}
             {% is_active 'debts_list' as debts_active %}
             <a href="{% url 'debts_list' %}" class="nav-link {{ debts_active }}">
               <i class="bi bi-wallet2 me-1"></i> Debts
             </a>
+            {% endif %}
              <a href="{% url 'profile_page' %}" class="nav-link">
                <i class="bi bi-person-circle me-1"></i> {{ user.username }}
              </a>

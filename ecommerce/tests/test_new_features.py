@@ -298,8 +298,10 @@ class StaffContextProcessorTests(TestCase):
         self.assertFalse(context['is_admin'])
         self.assertIsNotNone(context['user_store'])
 
-    def test_inactive_staff_false(self):
+    @patch('ecommerce.context_processors.Debt.objects.filter')
+    def test_inactive_staff_false(self, mock_filter):
         """Inactive staff gets False for both"""
+        mock_filter.return_value.exists.return_value = False
         user = MagicMock()
         user.is_authenticated = True
 
@@ -317,8 +319,10 @@ class StaffContextProcessorTests(TestCase):
         self.assertFalse(context['is_admin'])
         self.assertIsNone(context['user_store'])
 
-    def test_regular_user_false(self):
+    @patch('ecommerce.context_processors.Debt.objects.filter')
+    def test_regular_user_false(self, mock_filter):
         """Regular user gets False for both"""
+        mock_filter.return_value.exists.return_value = False
         user = MagicMock()
         user.is_authenticated = True
         user.is_staff = False
