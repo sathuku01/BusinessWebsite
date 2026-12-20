@@ -597,6 +597,8 @@ def dashboard_view(request):
         recent_orders = orders[:5]
 
     except Customer.DoesNotExist:
+        # Authenticated users without a customer profile (e.g. staff) get a
+        # zeroed-out dashboard instead of a crash; customer debt UI stays hidden.
         total_orders = 0
         total_spent = 0
         outstanding = 0
@@ -951,8 +953,9 @@ class ProfileView(APIView):
 @manager_required
 def admin_dashboard(request):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+
     low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
 
     from django.db.models import DecimalField
@@ -973,7 +976,7 @@ def admin_dashboard(request):
         top_debtors = Debt.objects.filter(is_paid=False).select_related('customer__user').order_by('-outstanding_balance')[:5]
         order_status_breakdown = list(Order.objects.values('status').annotate(count=Count('status')))
     else:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         total_revenue = Payment.objects.filter(order__store=store).aggregate(
             total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
         )['total'] or 0
@@ -996,7 +999,7 @@ def admin_dashboard(request):
     if is_admin:
         payments_qs = Payment.objects.all()
     else:
-        store = request.user.staff_profile.store
+        store = staff_flags['user_store']
         payments_qs = Payment.objects.filter(order__store=store)
     
     # Get 6 months of data in one query
@@ -1056,10 +1059,10 @@ def reports_view(request):
     from datetime import datetime
     today = date.today()
     first_of_month = today.replace(day=1)
-    
-    user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    store = None if is_admin else user.staff_profile.store
+
+    staff_flags = get_staff_flags(request.user)
+    is_admin = staff_flags['is_admin']
+    store = None if is_admin else staff_flags['user_store']
     
     date_from_str = request.GET.get('date_from')
     date_to_str = request.GET.get('date_to')
@@ -1847,7 +1850,7 @@ def product_status_history(request, pk):
     return render(request, 'ecommerce/product_status_history.html', {
         'product': product,
         'history': history,
-        'is_admin': request.user.is_superuser or request.user.staff_profile.is_admin,
+        'is_admin': get_staff_flags(request.user)['is_admin'],
     })
 
 
