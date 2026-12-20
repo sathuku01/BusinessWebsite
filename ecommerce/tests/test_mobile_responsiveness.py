@@ -171,9 +171,10 @@ class TestProductListMobileResponsiveness:
             price = item.select_one('.product-price')
             assert price is not None, "Product price not found"
             
-            # Verify stock indicator exists
+            # Verify the stock badge is hidden for in-stock items for normal users
             stock_badge = item.select_one('.stock-badge')
-            assert stock_badge is not None, "Stock badge not found"
+            if product.stock > 0:
+                assert stock_badge is None, "Stock badge should not be shown to normal users for in-stock items"
             
             # Verify action buttons exist (Add to Cart and Order)
             action_buttons = item.select('.product-action-btn')

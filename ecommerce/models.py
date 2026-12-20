@@ -632,7 +632,7 @@ class OrderItem(models.Model):
             available_stock = self.product.stock
 
         if self.quantity > available_stock:
-            raise ValidationError(f"Only {available_stock} items left in stock.")
+            raise ValidationError("Insufficient stock.")
 
     def save(self, *args, **kwargs):
         # Run validation and stock update atomically with row locking
@@ -655,7 +655,7 @@ class OrderItem(models.Model):
                 available_stock = product.stock
 
             if self.quantity > available_stock:
-                raise ValidationError(f"Only {available_stock} items left in stock.")
+                raise ValidationError("Insufficient stock.")
 
             super().save(*args, **kwargs)
 

@@ -90,9 +90,7 @@ def set_cart_item_quantity(cart_item, quantity):
     if not cart_item.product.is_customer_visible:
         raise ValidationError(UNAVAILABLE_PRODUCT_MESSAGE)
     if quantity > cart_item.product.stock:
-        raise ValidationError(
-            f'Only {cart_item.product.stock} items left in stock.'
-        )
+        raise ValidationError('Insufficient stock.')
     cart_item.quantity = quantity
     cart_item.save(update_fields=['quantity', 'updated_at'])
     return cart_item

@@ -812,7 +812,16 @@ def add_to_cart_view(request, product_id):
 
         # Check stock availability inside transaction
         if quantity > product.stock:
-            return HttpResponseBadRequest(f"Insufficient stock. Only {product.stock} available.")
+            user = request.user
+            is_staff = (
+                user.is_authenticated
+                and hasattr(user, 'staff_profile')
+                and user.staff_profile.is_active
+                and user.staff_profile.role in ('manager', 'admin')
+            )
+            if is_staff:
+                return HttpResponseBadRequest(f"Insufficient stock. Only {product.stock} available.")
+            return HttpResponseBadRequest("Insufficient stock.")
 
         cart = get_cart_for_request(request)
         try:

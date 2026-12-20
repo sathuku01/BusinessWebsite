@@ -52,7 +52,7 @@
   {% for product in products %}
 <div class="product-item"
       data-name="{{ product.name|lower }}"
-      data-stock="{{ product.stock }}"
+      data-stock-status="{% if product.stock > 0 %}instock{% else %}outofstock{% endif %}"
       data-category="{{ product.category.slug|default:'' }}"
       data-brand="{{ product.brand.slug|default:'' }}">
       <div class="product-card h-100">
@@ -97,13 +97,17 @@
         <div class="d-flex justify-content-between align-items-start mb-1">
           <a href="{% url 'product_detail' product.id %}" class="product-name text-decoration-none">{{ product.name }}</a>
           {% if product.is_variable %}
+            {% if is_manager or is_admin %}
             <span class="stock-badge" style="background:#EEF2FF;color:#4F46E5;">
               Options available
             </span>
+            {% endif %}
           {% elif product.stock > 0 %}
+            {% if is_manager or is_admin %}
             <span class="stock-badge" style="background:#D1FAE5;color:#065F46;">
               {{ product.stock }} left
             </span>
+            {% endif %}
           {% else %}
             <span class="stock-badge" style="background:#FEE2E2;color:#991B1B;">
               Out of Stock
@@ -452,10 +456,10 @@
      
      items.forEach(item => {
        const nameMatch = item.dataset.name.includes(q);
-       const stockVal = parseInt(item.dataset.stock);
+       const stockStatus = item.dataset.stockStatus;
        const stockMatch = stock === 'all'
-         || (stock === 'instock' && stockVal > 0)
-         || (stock === 'outofstock' && stockVal === 0);
+         || (stock === 'instock' && stockStatus === 'instock')
+         || (stock === 'outofstock' && stockStatus === 'outofstock');
        
        const catMatch = !cat || item.dataset.category === cat;
        const brandMatch = !brand || item.dataset.brand === brand;

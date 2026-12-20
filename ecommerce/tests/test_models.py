@@ -243,7 +243,7 @@ class OrderItemModelTests(TestCase):
         item = OrderItemFactory.build(order=order, product=product, quantity=10)
         with self.assertRaises(ValidationError) as cm:
             item.clean()
-        self.assertIn('Only 5 items left in stock', str(cm.exception))
+        self.assertIn('Insufficient stock', str(cm.exception))
     
     def test_clean_allows_within_stock(self):
         product = ProductFactory(stock=10)

@@ -49,13 +49,17 @@
       <div class="product-price fs-3 fw-bold mb-3">KSh {{ product.price }}</div>
       
       {% if has_variations %}
+        {% if is_manager or is_admin %}
         <span class="stock-badge mb-3 d-inline-block" style="background:#EEF2FF;color:#4F46E5;">
           Choose a variation
         </span>
+        {% endif %}
       {% elif product.stock > 0 %}
+        {% if is_manager or is_admin %}
         <span class="stock-badge mb-3 d-inline-block" style="background:#D1FAE5;color:#065F46;">
           {{ product.stock }} in stock
         </span>
+        {% endif %}
       {% else %}
         <span class="stock-badge mb-3 d-inline-block" style="background:#FEE2E2;color:#991B1B;">
           Out of Stock
@@ -79,12 +83,12 @@
               {% csrf_token %}
               <div>
                 <label for="variation-quantity-{{ variation.id }}" class="form-label small mb-1">Quantity</label>
-                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" max="{{ variation.stock }}" class="form-control" style="width: 90px;">
+                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ variation.stock }}"{% endif %} class="form-control" style="width: 90px;">
               </div>
               <button type="submit" class="btn btn-primary flex-grow-1">
                 <i class="bi bi-cart-plus me-1"></i> Add {{ variation.variation_label }} to Cart
               </button>
-              <span class="small text-muted w-100">{{ variation.stock }} in stock</span>
+              {% if is_manager or is_admin %}<span class="small text-muted w-100">{{ variation.stock }} in stock</span>{% endif %}
             </form>
             {% else %}
             <button class="btn btn-secondary" disabled>Out of Stock</button>
@@ -103,7 +107,7 @@
               {% csrf_token %}
               <div class="input-group mb-2">
                 <span class="input-group-text">Qty</span>
-                <input type="number" name="quantity" value="1" min="1" max="{{ product.stock }}" class="form-control" style="width: 80px;">
+                <input type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ product.stock }}"{% endif %} class="form-control" style="width: 80px;">
               </div>
               <button type="submit" class="btn btn-primary w-100">
                 <i class="bi bi-cart-plus me-1"></i> Add to Cart
