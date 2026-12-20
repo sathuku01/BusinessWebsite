@@ -708,11 +708,19 @@ def debts_list_view(request):
     else:
         try:
             customer = Customer.objects.get(user=user)
-            debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
-                amount_paid=Sum('order__payments__amount')
-            )
+            has_unpaid_debt = Debt.objects.filter(
+                customer=customer,
+                is_paid=False,
+                outstanding_balance__gt=0,
+            ).exists()
+            if has_unpaid_debt:
+                debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
+                    amount_paid=Sum('order__payments__amount')
+                )
+            else:
+                debts = Debt.objects.none()
         except Customer.DoesNotExist:
-            debts = []
+            debts = Debt.objects.none()
 
     total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)
     paid_count = debts.filter(is_paid=True).count()
