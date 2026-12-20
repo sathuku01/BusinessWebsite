@@ -194,6 +194,7 @@ class CustomerDebtVisibilityTests(TestCase):
         response = self.client.get(reverse('orders_list'))
         self.assertNotContains(response, 'Outstanding')
         self.assertNotContains(response, '>Balance</th>')
+        self.assertNotContains(response, 'bi-check-circle-fill me-1"></i>Paid')
 
         response = self.client.get(reverse('order_detail', args=[order.id]))
         self.assertNotContains(response, '<strong>Balance:</strong>')
@@ -206,10 +207,14 @@ class CustomerDebtVisibilityTests(TestCase):
         response = self.client.get(reverse('dashboard'))
         self.assertNotContains(response, 'Outstanding Balance')
         self.assertNotContains(response, '<th>Balance</th>')
+        self.assertNotContains(
+            response, 'color:#10B981;font-weight:600;">Paid</span>'
+        )
 
         response = self.client.get(reverse('orders_list'))
         self.assertNotContains(response, 'Outstanding')
         self.assertNotContains(response, '>Balance</th>')
+        self.assertNotContains(response, 'bi-check-circle-fill me-1"></i>Paid')
 
         response = self.client.get(reverse('order_detail', args=[order.id]))
         self.assertNotContains(response, '<strong>Balance:</strong>')
@@ -220,13 +225,16 @@ class CustomerDebtVisibilityTests(TestCase):
         response = self.client.get(reverse('dashboard'))
         self.assertContains(response, 'Outstanding Balance')
         self.assertContains(response, '<th>Balance</th>')
+        self.assertContains(response, 'KSh 100.00')
 
         response = self.client.get(reverse('orders_list'))
         self.assertContains(response, 'Outstanding')
         self.assertContains(response, '>Balance</th>')
+        self.assertContains(response, 'KSh 100.00')
 
         response = self.client.get(reverse('order_detail', args=[order.id]))
         self.assertContains(response, '<strong>Balance:</strong>')
+        self.assertContains(response, 'KSh 100')
 
     def test_dashboard_outstanding_matches_debt_for_pending_payments(self):
         order = OrderFactory(customer=self.customer, store=self.product.store)
@@ -295,6 +303,36 @@ class CustomerDebtVisibilityTests(TestCase):
         self.assertRedirects(
             response, reverse('dashboard'), fetch_redirect_response=False
         )
+
+    def test_user_without_customer_profile_can_open_orders_list(self):
+        user = UserFactory()
+        user.customer.delete()
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('orders_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['orders']), [])
+        self.assertEqual(response.context['total_orders'], 0)
+        self.assertEqual(response.context['outstanding_total'], 0)
+
+    def test_orders_list_outstanding_does_not_double_count(self):
+        second_product = ProductFactory(
+            price=Decimal('50.00'), stock=10, store=self.product.store
+        )
+        order = OrderFactory(customer=self.customer, store=self.product.store)
+        OrderItemFactory(order=order, product=self.product, quantity=2)
+        OrderItemFactory(order=order, product=second_product, quantity=1)
+        PaymentFactory(order=order, amount=Decimal('50.00'), status='completed')
+        PaymentFactory(order=order, amount=Decimal('30.00'), status='pending')
+
+        self.assertEqual(order.get_total_amount(), Decimal('250.00'))
+        debt = Debt.objects.get(order=order)
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+
+        response = self.client.get(reverse('orders_list'))
+        self.assertEqual(response.context['outstanding_total'], Decimal('200.00'))
+        self.assertContains(response, 'KSh 200.00')
+        self.assertNotContains(response, 'KSh 400.00')
 
     def test_customer_with_unpaid_debt_sees_debts_page(self):
         order, _debt = create_debt_for_customer(self.customer, self.product)

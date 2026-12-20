@@ -618,9 +618,6 @@ def orders_list_view(request):
     is_admin = staff_flags['is_admin']
     is_manager = staff_flags['is_manager']
     
-    from django.db.models import Sum, F, DecimalField
-    from django.db.models.functions import Coalesce
-    
     if is_admin:
         orders = Order.objects.select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
@@ -633,27 +630,23 @@ def orders_list_view(request):
             customer = Customer.objects.get(user=user)
             orders = Order.objects.filter(customer=customer).order_by('-order_date')
         except Customer.DoesNotExist:
-            orders = []
+            orders = Order.objects.none()
         customers = None
     
     total_orders = orders.count()
     pending_orders = orders.filter(status='pending').count()
     delivered_orders = orders.filter(status='delivered').count()
     
-    # Calculate outstanding_total using database aggregate instead of Python loop
-    # outstanding = total_amount - total_paid (only completed payments)
-    outstanding_total = orders.aggregate(
-        total=Coalesce(
-            Sum(
-                F('items__price') * F('items__quantity'),
-                output_field=DecimalField(max_digits=18, decimal_places=2)
-            ) - Sum(
-                'payments__amount',
-                filter=Q(payments__status='completed'),
-                output_field=DecimalField(max_digits=18, decimal_places=2)
-            ),
-            0,
-            output_field=DecimalField(max_digits=18, decimal_places=2)
+    # Sum per-order debt balances so multi-item orders and multiple payments
+    # cannot multiply rows as a joined aggregate would.
+    outstanding_total = Debt.objects.filter(
+        order__in=orders,
+        is_paid=False,
+        outstanding_balance__gt=0,
+    ).aggregate(
+        total=Sum(
+            'outstanding_balance',
+            output_field=DecimalField(max_digits=18, decimal_places=2),
         )
     )['total'] or 0
 
