@@ -716,14 +716,18 @@ def debts_list_view(request):
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
     else:
-        if not Debt.objects.unpaid_for(user).exists():
-            return redirect('dashboard')
         debts = Debt.objects.filter(customer__user=user).select_related('order').annotate(
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
+        if not any(
+            not debt.is_paid and debt.outstanding_balance > 0 for debt in debts
+        ):
+            return redirect('dashboard')
 
-    total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)
-    paid_count = debts.filter(is_paid=True).count()
+    total_outstanding = sum(
+        debt.outstanding_balance for debt in debts if not debt.is_paid
+    )
+    paid_count = sum(1 for debt in debts if debt.is_paid)
 
     return render(request, 'ecommerce/debts_list.html', {
         'debts': debts,
