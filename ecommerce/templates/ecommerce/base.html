@@ -372,12 +372,10 @@
             <a href="{% url 'payment_list' %}" class="nav-link {{ payments_active }}">
               <i class="bi bi-credit-card me-1"></i> Payments
             </a>
-            {% if not user.is_staff %}
             {% is_active 'debts_list' as debts_active %}
             <a href="{% url 'debts_list' %}" class="nav-link {{ debts_active }}">
               <i class="bi bi-wallet2 me-1"></i> Debts
             </a>
-            {% endif %}
             {% is_active 'consignment_list' as consignments_active %}
             <a href="{% url 'consignment_list' %}" class="nav-link {{ consignments_active }}">
               <i class="bi bi-truck me-1"></i> Consignments
