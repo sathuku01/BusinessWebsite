@@ -55,6 +55,37 @@ class BrandLogoRenderingTests(TestCase):
                 self.assertBrandedLogo(response)
                 self.assertContains(response, expected_title)
 
+    def test_navbar_wordmark_keeps_original_brand_font_and_size(self):
+        response = self.client.get(reverse('product_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "font-family: 'Quicksand', sans-serif")
+        self.assertContains(response, 'font-size: 1.75rem')
+
+    def test_auth_wordmark_font_size(self):
+        pages = [
+            reverse('login'),
+            reverse('register'),
+            reverse('password_reset_request'),
+        ]
+
+        for url in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'font-size: 1.6rem')
+
+    def test_logo_and_wordmark_are_a_single_link(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertRegex(
+            html,
+            r'<a href="%s"[^>]*>\s*<img[^>]*independent-white\.svg[^>]*>\s*'
+            r'<span class="brand-logo__text">Revive Enterprises</span>\s*</a>'
+            % reverse('product_list'),
+        )
+
     def test_branding_emails_use_revive_enterprises(self):
         register_response = self.client.post(
             reverse('register'),
