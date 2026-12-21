@@ -134,6 +134,74 @@ class PaymentSignalTests(TestCase):
         self.assertEqual(total_completed, Decimal('200.00'))
 
 
+        # All payments should now be 'completed'
+        completed_payments = Payment.objects.filter(order=order, status='completed')
+        self.assertEqual(completed_payments.count(), 3)
+        total_completed = sum(p.amount for p in completed_payments)
+        self.assertEqual(total_completed, Decimal('200.00'))
+
+    def test_update_debt_after_completed_payment_deleted(self):
+        """Deleting a completed payment restores the debt via post_delete."""
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer)
+        product = ProductFactory(price=Decimal('100.00'))
+        OrderItemFactory(order=order, product=product, quantity=2, price=Decimal('100.00'))
+
+        debt = Debt.objects.get(order=order)
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+
+        payment = PaymentFactory(order=order, amount=Decimal('200.00'))
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('0.00'))
+        self.assertTrue(debt.is_paid)
+
+        payment.delete()
+
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+        self.assertFalse(debt.is_paid)
+        self.assertIsNone(debt.paid_at)
+
+    def test_update_debt_after_partial_completed_payment_deleted(self):
+        """Deleting one of several completed payments recalculates the balance."""
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer)
+        product = ProductFactory(price=Decimal('100.00'))
+        OrderItemFactory(order=order, product=product, quantity=2, price=Decimal('100.00'))
+
+        first = PaymentFactory(order=order, amount=Decimal('120.00'), status='completed')
+        second = PaymentFactory(order=order, amount=Decimal('80.00'), status='completed')
+
+        debt = Debt.objects.get(order=order)
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('0.00'))
+
+        first.delete()
+
+        debt.refresh_from_db()
+        # Only the second payment (80) remains completed: 200 - 80 = 120.
+        self.assertEqual(debt.outstanding_balance, Decimal('120.00'))
+        self.assertFalse(debt.is_paid)
+
+        second.delete()
+
+        debt.refresh_from_db()
+        self.assertEqual(debt.outstanding_balance, Decimal('200.00'))
+        self.assertFalse(debt.is_paid)
+
+    def test_order_deletion_cascades_without_debt_orphans(self):
+        """Deleting an order (cascading payments) leaves no recreated debts."""
+        customer = CustomerFactory()
+        order = OrderFactory(customer=customer)
+        product = ProductFactory(price=Decimal('100.00'))
+        OrderItemFactory(order=order, product=product, quantity=2, price=Decimal('100.00'))
+        PaymentFactory(order=order, amount=Decimal('200.00'))
+
+        order.delete()
+
+        self.assertEqual(Debt.objects.filter(order_id=order.id).count(), 0)
+
+
 class OrderSignalTests(TestCase):
     """Tests for Order post_save signal."""
     

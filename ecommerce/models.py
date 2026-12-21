@@ -600,6 +600,22 @@ class Order(models.Model):
         balance = self.get_total_amount() - self.get_total_paid()
         return max(balance, 0)
 
+    def get_debt_outstanding_balance(self):
+        """Return outstanding balance from the order's Debt record.
+
+        ``Debt`` only counts completed payments, so this keeps per-order
+        balance displays consistent with the dashboard and debts page.
+        """
+        debt = self.debt_set.first()
+        if debt is not None:
+            return debt.outstanding_balance
+
+        from django.db.models import Sum
+        total_paid = self.payments.filter(status='completed').aggregate(
+            total=Sum('amount')
+        )['total'] or 0
+        return max(self.get_total_amount() - total_paid, 0)
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, related_name='items', on_delete=models.CASCADE)
@@ -765,12 +781,28 @@ class Payment(models.Model):
         return f"{self.amount} via {self.payment_method} for Order {self.order.id}"
 
 
+class DebtQuerySet(models.QuerySet):
+    """Query helpers for customer debt visibility."""
+
+    def unpaid_for(self, user):
+        """Return unpaid debts with a positive balance for the given user."""
+        if not getattr(user, 'is_authenticated', False):
+            return self.none()
+        return self.filter(
+            customer__user=user,
+            is_paid=False,
+            outstanding_balance__gt=0,
+        )
+
+
 class Debt(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='debts')
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     outstanding_balance = models.DecimalField(max_digits=14, decimal_places=2)
     paid_at = models.DateField(null=True, blank=True)
     is_paid = models.BooleanField(default=False)
+
+    objects = DebtQuerySet.as_manager()
 
     class Meta:
         constraints = [

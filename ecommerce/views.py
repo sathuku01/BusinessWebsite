@@ -21,6 +21,7 @@ from django.conf import settings
 from decimal import Decimal
 
 from .models import Customer, Product, Order, OrderItem, Payment, Debt, ProductImage, StockAdjustment, Category, Brand, Supplier, Consignment, ConsignmentItem, Expense, Store, StaffProfile, CartItem
+from .access import get_staff_flags, get_scoped_store
 from .forms import OrderForm, PaymentForm, ProductForm, CustomUserCreationForm, CustomAuthenticationForm, ConsignmentForm, ConsignmentItemForm, ExpenseForm, SupplierForm
 from .cart import (
     UNAVAILABLE_PRODUCT_MESSAGE,
@@ -153,7 +154,8 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin'):
+        staff_flags = get_staff_flags(user)
+        if staff_flags['is_admin']:
             return Customer.objects.all()
         return Customer.objects.filter(user=user)
 
@@ -166,9 +168,9 @@ class ProductViewSet(viewsets.ModelViewSet):
         queryset = Product.objects.select_related(
             'store', 'category', 'brand', 'parent'
         )
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return queryset.filter(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return queryset.filter(store=store)
         return queryset
 
     def get_queryset(self):
@@ -197,16 +199,16 @@ class ProductViewSet(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
     def perform_create(self, serializer):
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            serializer.save(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            serializer.save(store=store)
         else:
             serializer.save()
 
     def perform_update(self, serializer):
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            serializer.save(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            serializer.save(store=store)
         else:
             serializer.save()
 
@@ -272,9 +274,9 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Order.objects.select_related('store', 'customer__user')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(store=store)
         return qs
 
 
@@ -284,9 +286,9 @@ class OrderItemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = OrderItem.objects.select_related('order', 'product__store', 'product__category', 'product__brand')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(order__store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(order__store=store)
         return qs
 
 
@@ -296,9 +298,9 @@ class PaymentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Payment.objects.select_related('order__store', 'order__customer__user', 'created_by')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(order__store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(order__store=store)
         return qs
 
 
@@ -308,9 +310,9 @@ class DebtViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = Debt.objects.select_related('order__store', 'customer__user')
-        user = self.request.user
-        if hasattr(user, 'staff_profile') and user.staff_profile.role == 'manager':
-            return qs.filter(order__store=user.staff_profile.store)
+        store = get_scoped_store(self.request.user)
+        if store is not None:
+            return qs.filter(order__store=store)
         return qs
 
 csp_logger = logging.getLogger("csp.violations")
@@ -585,11 +587,18 @@ def dashboard_view(request):
 
         total_orders = orders.count()
         total_spent = sum(o.get_total_amount() for o in orders)
-        outstanding = sum(o.get_outstanding_balance() for o in orders)
+        outstanding = Debt.objects.unpaid_for(request.user).aggregate(
+            total=Sum(
+                'outstanding_balance',
+                output_field=DecimalField(max_digits=18, decimal_places=2),
+            )
+        )['total'] or 0
         pending_orders = orders.filter(status='pending').count()
         recent_orders = orders[:5]
 
     except Customer.DoesNotExist:
+        # Authenticated users without a customer profile (e.g. staff) get a
+        # zeroed-out dashboard instead of a crash; customer debt UI stays hidden.
         total_orders = 0
         total_spent = 0
         outstanding = 0
@@ -608,17 +617,15 @@ def dashboard_view(request):
 @login_required
 def orders_list_view(request):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
-    
-    from django.db.models import Sum, F, DecimalField
-    from django.db.models.functions import Coalesce
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+    is_manager = staff_flags['is_manager']
     
     if is_admin:
         orders = Order.objects.select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
     elif is_manager:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         orders = Order.objects.filter(store=store).select_related('customer__user').order_by('-order_date')
         customers = Customer.objects.select_related('user').all()
     else:
@@ -626,27 +633,23 @@ def orders_list_view(request):
             customer = Customer.objects.get(user=user)
             orders = Order.objects.filter(customer=customer).order_by('-order_date')
         except Customer.DoesNotExist:
-            orders = []
+            orders = Order.objects.none()
         customers = None
     
     total_orders = orders.count()
     pending_orders = orders.filter(status='pending').count()
     delivered_orders = orders.filter(status='delivered').count()
     
-    # Calculate outstanding_total using database aggregate instead of Python loop
-    # outstanding = total_amount - total_paid (only completed payments)
-    outstanding_total = orders.aggregate(
-        total=Coalesce(
-            Sum(
-                F('items__price') * F('items__quantity'),
-                output_field=DecimalField(max_digits=18, decimal_places=2)
-            ) - Sum(
-                'payments__amount',
-                filter=Q(payments__status='completed'),
-                output_field=DecimalField(max_digits=18, decimal_places=2)
-            ),
-            0,
-            output_field=DecimalField(max_digits=18, decimal_places=2)
+    # Sum per-order debt balances so multi-item orders and multiple payments
+    # cannot multiply rows as a joined aggregate would.
+    outstanding_total = Debt.objects.filter(
+        order__in=orders,
+        is_paid=False,
+        outstanding_balance__gt=0,
+    ).aggregate(
+        total=Sum(
+            'outstanding_balance',
+            output_field=DecimalField(max_digits=18, decimal_places=2),
         )
     )['total'] or 0
 
@@ -668,13 +671,14 @@ def orders_list_view(request):
 @login_required
 def order_detail_view(request, pk):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+    is_manager = staff_flags['is_manager']
     
     if is_admin:
         order = get_object_or_404(Order, pk=pk)
     elif is_manager:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         order = get_object_or_404(Order, pk=pk, store=store)
     else:
         try:
@@ -689,33 +693,37 @@ def order_detail_view(request, pk):
 
 @login_required
 def debts_list_view(request):
-    user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    is_manager = hasattr(user, 'staff_profile') and user.staff_profile.role in ['manager', 'admin']
-    
-    # Annotate amount_paid to avoid N+1 queries
     from django.db.models import Sum
-    
+
+    user = request.user
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+    is_manager = staff_flags['is_manager']
+
+    # Annotate amount_paid to avoid N+1 queries
+
     if is_admin:
         debts = Debt.objects.select_related('customer__user', 'order').annotate(
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
     elif is_manager:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         debts = Debt.objects.filter(order__store=store).select_related('customer__user', 'order').annotate(
             amount_paid=Sum('order__payments__amount')
         ).order_by('-outstanding_balance')
     else:
-        try:
-            customer = Customer.objects.get(user=user)
-            debts = Debt.objects.filter(customer=customer).select_related('order').annotate(
-                amount_paid=Sum('order__payments__amount')
-            )
-        except Customer.DoesNotExist:
-            debts = []
+        debts = Debt.objects.filter(customer__user=user).select_related('order').annotate(
+            amount_paid=Sum('order__payments__amount')
+        ).order_by('-outstanding_balance')
+        if not any(
+            not debt.is_paid and debt.outstanding_balance > 0 for debt in debts
+        ):
+            return redirect('dashboard')
 
-    total_outstanding = sum(d.outstanding_balance for d in debts if not d.is_paid)
-    paid_count = debts.filter(is_paid=True).count()
+    total_outstanding = sum(
+        debt.outstanding_balance for debt in debts if not debt.is_paid
+    )
+    paid_count = sum(1 for debt in debts if debt.is_paid)
 
     return render(request, 'ecommerce/debts_list.html', {
         'debts': debts,
@@ -945,8 +953,9 @@ class ProfileView(APIView):
 @manager_required
 def admin_dashboard(request):
     user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    
+    staff_flags = get_staff_flags(user)
+    is_admin = staff_flags['is_admin']
+
     low_stock_threshold = getattr(settings, 'LOW_STOCK_THRESHOLD', 5)
 
     from django.db.models import DecimalField
@@ -967,7 +976,7 @@ def admin_dashboard(request):
         top_debtors = Debt.objects.filter(is_paid=False).select_related('customer__user').order_by('-outstanding_balance')[:5]
         order_status_breakdown = list(Order.objects.values('status').annotate(count=Count('status')))
     else:
-        store = user.staff_profile.store
+        store = staff_flags['user_store']
         total_revenue = Payment.objects.filter(order__store=store).aggregate(
             total=Sum('amount', output_field=DecimalField(max_digits=18, decimal_places=2))
         )['total'] or 0
@@ -990,7 +999,7 @@ def admin_dashboard(request):
     if is_admin:
         payments_qs = Payment.objects.all()
     else:
-        store = request.user.staff_profile.store
+        store = staff_flags['user_store']
         payments_qs = Payment.objects.filter(order__store=store)
     
     # Get 6 months of data in one query
@@ -1050,10 +1059,10 @@ def reports_view(request):
     from datetime import datetime
     today = date.today()
     first_of_month = today.replace(day=1)
-    
-    user = request.user
-    is_admin = user.is_superuser or (hasattr(user, 'staff_profile') and user.staff_profile.role == 'admin')
-    store = None if is_admin else user.staff_profile.store
+
+    staff_flags = get_staff_flags(request.user)
+    is_admin = staff_flags['is_admin']
+    store = None if is_admin else staff_flags['user_store']
     
     date_from_str = request.GET.get('date_from')
     date_to_str = request.GET.get('date_to')
@@ -1841,7 +1850,7 @@ def product_status_history(request, pk):
     return render(request, 'ecommerce/product_status_history.html', {
         'product': product,
         'history': history,
-        'is_admin': request.user.is_superuser or request.user.staff_profile.is_admin,
+        'is_admin': get_staff_flags(request.user)['is_admin'],
     })
 
 

@@ -1,4 +1,6 @@
+from .access import get_staff_flags
 from .cart import get_cart_summary
+from .models import Debt
 
 
 def cart_summary(request):
@@ -6,18 +8,15 @@ def cart_summary(request):
 
 
 def staff_context(request):
-    """Add staff role flags to all templates."""
-    context = {
-        'is_manager': False,
-        'is_admin': False,
-        'user_store': None,
-    }
+    """Add staff role flags and customer debt-visibility flag to templates."""
+    context = get_staff_flags(request.user)
+    context['has_unpaid_debt'] = False
 
-    if request.user.is_authenticated and hasattr(request.user, 'staff_profile'):
-        profile = request.user.staff_profile
-        if profile.is_active:
-            context['is_manager'] = profile.role in ['manager', 'admin']
-            context['is_admin'] = profile.role == 'admin'
-            context['user_store'] = profile.store
+    if request.user.is_authenticated and not context['is_manager']:
+        context['has_unpaid_debt'] = Debt.objects.unpaid_for(request.user).exists()
+
+    context['show_balance_ui'] = (
+        context['is_admin'] or context['is_manager'] or context['has_unpaid_debt']
+    )
 
     return context

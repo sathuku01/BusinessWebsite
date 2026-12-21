@@ -26,7 +26,7 @@ A full-featured Django-based e-commerce platform for managing products, orders, 
 |------|--------|
 | **Admin** | Full system access: all stores' data, staff management, system settings, delete payments |
 | **Store Manager** | Store-scoped access: products (CRUD), orders (view/update/delete), payments, debts, consignments, expenses, financial reports (read-only), stock adjustments |
-| **Customer** | Own orders, debts, cart, checkout, profile |
+| **Customer** | Own orders, debts (shown only when an unpaid balance exists), cart, checkout, profile |
 
 ### Inventory & Financial Management
 - **Consignments**: Supplier management, multi-item consignments with box/unit costing
@@ -184,7 +184,7 @@ User (AbstractUser)
 ### Key Files
 - `ecommerce/decorators.py` — `@manager_required`, `@admin_required`
 - `ecommerce/permissions.py` — `IsManagerOrAdmin`, `IsAdmin`
-- `ecommerce/context_processors.py` — `staff_context` (adds `is_manager`, `is_admin`, `user_store` to templates)
+- `ecommerce/context_processors.py` — `staff_context` (adds `is_manager`, `is_admin`, `user_store`, `has_unpaid_debt` to templates)
 
 ---
 

@@ -64,6 +64,27 @@ def update_debt_after_orderitem(sender, instance, **kwargs):
     debt.calculate_outstanding_balance()
 
 
+@receiver(post_delete, sender=Payment)
+def update_debt_after_payment_deleted(sender, instance, **kwargs):
+    """Recalculate debt when a payment is deleted.
+
+    Keeps the debt in sync with the order's remaining completed payments
+    (e.g. after the delete_payment view). Skips silently when the debt or
+    its order is already gone (cascade delete of an order).
+    """
+    if instance.order_id is None:
+        return
+    try:
+        order = Order.objects.get(pk=instance.order_id)
+    except Order.DoesNotExist:
+        return
+    try:
+        debt = Debt.objects.get(order=order)
+    except Debt.DoesNotExist:
+        return
+    debt.calculate_outstanding_balance()
+
+
 @receiver(post_delete, sender=OrderItem)
 def update_debt_after_orderitem_deleted(sender, instance, **kwargs):
     """Recalculate debt when an OrderItem is deleted.

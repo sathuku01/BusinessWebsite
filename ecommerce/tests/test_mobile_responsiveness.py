@@ -356,9 +356,10 @@ class TestOrderDetailMobileResponsiveness:
 class TestDebtsListMobileResponsiveness:
     """Test debts list page mobile responsiveness."""
     
-    def test_debt_table_headers_match_visible_data_on_mobile(self, customer_client, store, product):
+    def test_debt_table_headers_match_visible_data_on_mobile(self, client, store, product):
         """Debt table headers should match visible data on mobile."""
         customer = CustomerFactory()
+        client.force_login(customer.user)
         order = OrderFactory(customer=customer, store=store)
         OrderItemFactory(order=order, product=product, quantity=2, price=product.price)
         # Debt is auto-created by signal when Order is created
@@ -369,7 +370,7 @@ class TestDebtsListMobileResponsiveness:
         debt.save()
         
         url = reverse('debts_list')
-        response = customer_client.get(url)
+        response = client.get(url)
         assert response.status_code == 200
         
         soup = BeautifulSoup(response.content, 'html.parser')
