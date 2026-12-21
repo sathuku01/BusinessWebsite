@@ -79,8 +79,16 @@ def env_flag(name, default):
 
 # Allow 'testserver' for Django test client
 # Always include testserver to support test client
+def parse_env_list(name):
+    """Parse a comma-separated env var, stripping whitespace and empty items."""
+    raw = os.getenv(name)
+    if not raw:
+        return []
+    return [item.strip() for item in raw.split(',') if item.strip()]
+
+
 _default_allowed = ['testserver', 'localhost', '127.0.0.1']
-_env_hosts = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
+_env_hosts = parse_env_list('ALLOWED_HOSTS')
 # Always include env hosts (for Vercel preview/production URLs)
 # In DEBUG mode (local dev), env hosts will be empty so only defaults apply
 # Allow all hosts in production (Vercel generates dynamic URLs)
@@ -89,7 +97,7 @@ if not DEBUG:
 else:
     ALLOWED_HOSTS = list(dict.fromkeys(_default_allowed + _env_hosts))
 
-CSRF_TRUSTED_ORIGINS = os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if os.getenv('CSRF_TRUSTED_ORIGINS') else []
+CSRF_TRUSTED_ORIGINS = parse_env_list('CSRF_TRUSTED_ORIGINS')
 
 # Security settings for production. Each flag is env-overridable so a deployment can be
 # tuned without editing settings; they all still default to on when DEBUG is off.
@@ -152,7 +160,7 @@ MIDDLEWARE = [
     'csp.middleware.CSPMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
+    'ecommerce.middleware.DynamicCsrfViewMiddleware',  # Dynamic Vercel origins + wildcard support
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

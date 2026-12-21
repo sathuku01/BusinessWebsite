@@ -10,13 +10,18 @@ Tests for new features added in recent developments:
 """
 import re
 from unittest.mock import patch, MagicMock, PropertyMock
-from django.test import TestCase, RequestFactory, override_settings
+from django.test import TestCase, RequestFactory, Client, override_settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages.storage.fallback import FallbackStorage
+from django.http import HttpResponse
 from django.template import Context, Template
 
-from ecommerce.middleware import VercelHostMiddleware
+from ecommerce.middleware import (
+    DynamicCsrfViewMiddleware,
+    VercelHostMiddleware,
+    origin_matches_pattern,
+)
 from ecommerce_manager.settings import parse_debug
 from ecommerce.views import custom_login
 from ecommerce.context_processors import cart_summary, staff_context
@@ -61,6 +66,104 @@ class VercelHostMiddlewareTests(TestCase):
 
         for host in invalid_hosts:
             self.assertFalse(pattern.match(host), f"Should not match: {host}")
+
+    def test_vercel_host_added_to_allowed_hosts_and_csrf_origins(self):
+        """Dynamic Vercel host is allowed and trusted before CSRF validation."""
+        from django.conf import settings
+
+        host = 'business-website-j5xwyx0lm-portfolio-0c02.vercel.app'
+        request = self.factory.get('/', HTTP_HOST=host)
+        with override_settings(ALLOWED_HOSTS=['testserver'], CSRF_TRUSTED_ORIGINS=[]):
+            response = VercelHostMiddleware(lambda r: HttpResponse())(request)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(host, settings.ALLOWED_HOSTS)
+            self.assertIn(f'https://{host}', settings.CSRF_TRUSTED_ORIGINS)
+
+
+class OriginPatternTests(TestCase):
+    """Test CSRF trusted origin matching, including Vercel wildcards."""
+
+    def test_exact_origin(self):
+        self.assertTrue(origin_matches_pattern(
+            'https://business-website-portfolio-0c02.vercel.app',
+            'https://business-website-portfolio-0c02.vercel.app',
+        ))
+        self.assertFalse(origin_matches_pattern(
+            'https://evil.example.com',
+            'https://business-website-portfolio-0c02.vercel.app',
+        ))
+
+    def test_leading_subdomain_wildcard(self):
+        self.assertTrue(origin_matches_pattern('https://foo.vercel.app', 'https://*.vercel.app'))
+        # Django's is_same_domain() also accepts the bare domain for *.domain.
+        self.assertTrue(origin_matches_pattern('https://vercel.app', 'https://*.vercel.app'))
+        self.assertFalse(origin_matches_pattern('https://evil.example.com', 'https://*.vercel.app'))
+
+    def test_prefix_host_wildcard(self):
+        pattern = 'https://business-website-*.vercel.app'
+        self.assertTrue(origin_matches_pattern(
+            'https://business-website-j5xwyx0lm-portfolio-0c02.vercel.app', pattern
+        ))
+        self.assertFalse(origin_matches_pattern('https://bizdev-portfolio.vercel.app', pattern))
+        self.assertFalse(origin_matches_pattern('https://evilbusiness-website-x.vercel.app', pattern))
+        self.assertFalse(origin_matches_pattern('http://business-website-x.vercel.app', pattern))
+        self.assertFalse(origin_matches_pattern('https://business-website-a.b.vercel.app', pattern))
+
+
+class DynamicCsrfMiddlewareTests(TestCase):
+    """Test CSRF origins are evaluated per request instead of cached forever."""
+
+    def test_trusted_origins_reflect_runtime_changes(self):
+        from django.conf import settings
+
+        middleware = DynamicCsrfViewMiddleware(lambda r: HttpResponse())
+        with override_settings(CSRF_TRUSTED_ORIGINS=['https://first.vercel.app']):
+            self.assertIn('https://first.vercel.app', middleware.allowed_origins_exact)
+            self.assertIn('first.vercel.app', middleware.csrf_trusted_origins_hosts)
+
+            settings.CSRF_TRUSTED_ORIGINS.append('https://second.vercel.app')
+            self.assertIn('https://second.vercel.app', middleware.allowed_origins_exact)
+            self.assertIn('second.vercel.app', middleware.csrf_trusted_origins_hosts)
+
+    def test_csrf_post_allowed_on_consecutive_dynamic_vercel_hosts(self):
+        """A reused middleware instance must accept each host after the first."""
+        client = Client(enforce_csrf_checks=True)
+        hosts = [
+            'business-website-j5xwyx0lm-portfolio-0c02.vercel.app',
+            'business-website-ppik8t5a3-portfolio-0c02.vercel.app',
+        ]
+
+        with override_settings(
+            ALLOWED_HOSTS=['testserver'],
+            CSRF_TRUSTED_ORIGINS=['https://business-website-*.vercel.app'],
+        ):
+            for host in hosts:
+                login_url = '/auth/login-page/'
+                get_response = client.get(
+                    login_url, HTTP_HOST=host, secure=True,
+                )
+                self.assertEqual(get_response.status_code, 200, host)
+                token = re.search(
+                    r'csrfmiddlewaretoken" value="([^"]+)"',
+                    get_response.content.decode(),
+                )
+                self.assertIsNotNone(token, host)
+                self.assertIn('csrftoken', client.cookies)
+
+                post_response = client.post(
+                    login_url,
+                    {
+                        'username': 'nobody',
+                        'password': 'wrongpass',
+                        'csrfmiddlewaretoken': token.group(1),
+                    },
+                    HTTP_HOST=host,
+                    HTTP_ORIGIN=f'https://{host}',
+                    HTTP_REFERER=f'https://{host}{login_url}',
+                    secure=True,
+                )
+                self.assertNotEqual(post_response.status_code, 403, host)
+                self.assertEqual(post_response.status_code, 200, host)
 
 
 class DebugParsingTests(TestCase):
