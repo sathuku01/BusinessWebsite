@@ -40,7 +40,7 @@ class Command(BaseCommand):
                     'name': 'Main Store',
                     'address': 'Nairobi, Kenya',
                     'phone': '0700000000',
-                    'email': 'main@bizstore.com',
+                    'email': 'main@reviveenterprises.com',
                 }
             )
             if created:
@@ -50,7 +50,7 @@ class Command(BaseCommand):
             admin, created = User.objects.get_or_create(
                 username='admin',
                 defaults={
-                    'email': 'admin@bizstore.com',
+                    'email': 'admin@reviveenterprises.com',
                     'first_name': 'Admin',
                     'last_name': 'User',
                     'is_staff': True,
@@ -69,7 +69,7 @@ class Command(BaseCommand):
             manager, created = User.objects.get_or_create(
                 username='manager',
                 defaults={
-                    'email': 'manager@bizstore.com',
+                    'email': 'manager@reviveenterprises.com',
                     'first_name': 'Store',
                     'last_name': 'Manager',
                 }
