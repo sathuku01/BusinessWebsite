@@ -61,12 +61,24 @@
      .navbar .navbar-brand {
        display: flex;
        align-items: center;
+       flex-shrink: 0;
+       margin-right: 0 !important;
+       margin-left: 1rem;
        padding-top: 0;
        padding-bottom: 0;
        font-weight: 800;
        font-size: 1.2rem;
        color: var(--primary) !important;
        letter-spacing: -0.03em;
+     }
+     @media (min-width: 992px) {
+       .navbar .navbar-collapse {
+         order: 1;
+       }
+       .navbar .navbar-brand {
+         order: 2;
+         margin-left: 1.5rem;
+       }
      }
      .navbar .nav-link {
        color: var(--muted) !important;
@@ -351,11 +363,11 @@
 <body>
 
 <nav class="navbar navbar-expand-lg container mt-3 rounded-pill shadow-sm bg-white border-0 px-4">
-      {% include 'partials/_brand_logo.html' with link_class='navbar-brand me-4' height='52' %}
-      <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
        <i class="bi bi-list"></i>
      </button>
-<div class="collapse navbar-collapse" id="navbarMenu" style="background-color:inherit;">
+      {% include 'partials/_brand_logo.html' with link_class='navbar-brand' height='52' %}
+      <div class="collapse navbar-collapse" id="navbarMenu" style="background-color:inherit;">
        <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center gap-2 w-100">
 
         {% if is_manager or is_admin %}
