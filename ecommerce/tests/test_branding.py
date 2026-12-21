@@ -14,12 +14,12 @@ from ecommerce.tests.factories import UserFactory
 class BrandLogoRenderingTests(TestCase):
     def assertBrandedLogo(self, response):
         html = response.content.decode()
-        self.assertContains(response, 'aria-label="Independent"')
-        self.assertContains(response, 'alt="Independent"')
+        self.assertContains(response, 'aria-label="Revive Enterprises"')
+        self.assertContains(response, 'class="brand-logo__text">Revive Enterprises</span>')
         self.assertContains(response, '/static/img/independent-white.svg')
         self.assertRegex(
             html,
-            r'<a href="%s"[^>]*aria-label="Independent"' % reverse('product_list'),
+            r'<a href="%s"[^>]*aria-label="Revive Enterprises"' % reverse('product_list'),
         )
         self.assertNotIn('BizStore', html)
 
