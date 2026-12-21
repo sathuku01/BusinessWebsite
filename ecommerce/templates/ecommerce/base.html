@@ -345,9 +345,7 @@
 <body>
 
 <nav class="navbar navbar-expand-lg container mt-3 rounded-pill shadow-sm bg-white border-0 px-4">
-      <a class="navbar-brand me-4" href="{% url 'product_list' %}" style="font-family: 'Quicksand'; font-weight: 700; color: var(--primary); font-size: 1.5rem;">
-       <i class="bi bi-bag-fill me-1"></i> BizStore
-     </a>
+      {% include 'partials/_brand_logo.html' with link_class='navbar-brand me-4' height='40' %}
       <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
        <i class="bi bi-list"></i>
      </button>

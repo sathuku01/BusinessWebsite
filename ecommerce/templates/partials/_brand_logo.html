@@ -1,0 +1,10 @@
+{% load static %}
+{% url 'product_list' as default_brand_url %}
+<a href="{{ href|default:default_brand_url }}"
+   class="brand-logo{% if link_class %} {{ link_class }}{% endif %}"
+   aria-label="Revive Enterprises">
+  <img src="{% static 'img/revive-white.svg' %}"
+       alt="Revive Enterprises"
+       class="brand-logo__img"
+       style="height: {{ height|default:'36' }}px; width: auto; display: block;">
+</a>
