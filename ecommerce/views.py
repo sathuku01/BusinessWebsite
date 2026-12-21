@@ -406,7 +406,7 @@ def register_view(request):
                     )
                     try:
                         send_mail(
-                            'Verify your BizStore account',
+                            'Verify your Revive Enterprises account',
                             f'Click the link to verify your email: {verification_url}\n\nThis link expires in 24 hours.',
                             settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
                             [user.email],
@@ -524,7 +524,7 @@ def password_reset_request(request) -> HttpResponse:
                 )
                 try:
                     send_mail(
-                        'Reset your BizStore password',
+                        'Reset your Revive Enterprises password',
                         f'Click the link to reset your password: {reset_url}\n\nThis link expires in 1 hour.\n\nIf you did not request this, please ignore this email.',
                         settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else None,
                         [user.email],
