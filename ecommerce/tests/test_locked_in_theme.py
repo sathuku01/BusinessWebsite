@@ -1,0 +1,116 @@
+"""Regression tests for the locked-in black/white/red redesign."""
+from pathlib import Path
+
+from django.conf import settings
+from django.test import TestCase
+from django.urls import reverse
+
+from ecommerce.tests.factories import ProductFactory, StoreFactory
+
+
+def read_static(*parts):
+    return Path(settings.BASE_DIR, 'static', *parts).read_text()
+
+
+class ThemeFoundationTests(TestCase):
+    def test_product_list_links_theme_and_fonts(self):
+        response = self.client.get(reverse('product_list'))
+
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertIn('/static/css/theme.css', html)
+        self.assertIn('Inter+Tight', html)
+        self.assertIn('family=Inter', html)
+        self.assertNotIn('Quicksand', html)
+        self.assertNotIn('DM+Sans', html)
+
+    def test_theme_tokens_use_locked_palette(self):
+        css = read_static('css', 'theme.css')
+
+        self.assertIn('--red: #B81D38', css)
+        self.assertIn('--black: #000000', css)
+        self.assertIn('--white: #ffffff', css)
+        self.assertIn('--primary: #B81D38', css)
+        self.assertIn('--radius: 4px', css)
+        self.assertIn('font-size: 1.75rem', css)
+        self.assertIn('Inter Tight', css)
+
+
+class NavbarAndFooterTests(TestCase):
+    def test_navbar_is_floating_white_box(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('navbar navbar-expand-lg navbar-floating container', html)
+        self.assertNotIn('rounded-pill shadow-sm bg-white', html)
+
+    def test_storefront_has_site_footer_with_dynamic_brand_and_year(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('class="site-footer"', html)
+        self.assertRegex(html, r'&copy; \d{4} Revive Enterprises')
+        # Footer uses the stripped mark, not the wordmark.
+        footer = html.split('class="site-footer"', 1)[1]
+        self.assertIn('independent-white.svg', footer)
+        self.assertNotIn('brand-logo__text', footer.split('</footer>', 1)[0])
+
+    def test_desktop_custom_cursor_markup_and_script(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('class="cursor-dot"', html)
+        self.assertIn('class="cursor-ring"', html)
+        self.assertIn('/static/js/cursor.js', html)
+        js = read_static('js', 'cursor.js')
+        self.assertIn("matchMedia('(pointer: fine)')", js)
+        self.assertIn("matchMedia('(prefers-reduced-motion: reduce)')", js)
+
+
+class ProductListHeroTests(TestCase):
+    def test_product_list_has_full_height_hero_with_animation_slot(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('id="productHero"', html)
+        self.assertIn('class="hero-animation"', html)
+        self.assertIn('class="hero-animation__logo"', html)
+        self.assertIn('min-height: 100vh', html)
+        self.assertIn('prefers-reduced-motion: reduce', html)
+
+    def test_hero_only_renders_on_product_list(self):
+        store = StoreFactory()
+        product = ProductFactory(store=store, stock=5)
+        pages = [
+            reverse('product_detail', args=[product.id]),
+            reverse('cart_detail'),
+            reverse('login'),
+        ]
+        for url in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertNotContains(response, 'id="productHero"')
+
+    def test_hero_plays_once_when_visible_from_center(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('IntersectionObserver', html)
+        self.assertIn('threshold: 0.5', html)
+        self.assertIn('observer.disconnect()', html)
+        self.assertIn("hero.classList.add('is-playing')", html)
+
+    def test_product_list_header_keeps_count_and_filters(self):
+        store = StoreFactory()
+        product = ProductFactory(store=store, stock=5)
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('<h1>Products</h1>', html)
+        self.assertIn('<span id="productCount">1</span>', html)
+        self.assertIn('name="q"', html)
+        self.assertIn('name="category"', html)
+        self.assertIn('name="brand"', html)
+        self.assertIn('name="stock"', html)
+        self.assertIn('name="min_price"', html)
+        self.assertIn('name="max_price"', html)

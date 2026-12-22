@@ -1,0 +1,12 @@
+{% load static %}
+{% comment %}
+Hero animation slot. Swap this partial's contents when the final animation
+arrives (MP4/WebM/Lottie/animated SVG). The surrounding hero layout, white
+margins and play-once behaviour live in product_list.html.
+{% endcomment %}
+<div class="hero-animation" data-hero-animation>
+  <img src="{% static 'img/independent-white.svg' %}"
+       alt="{{ brand.name }}"
+       class="hero-animation__logo"
+       fetchpriority="high">
+</div>

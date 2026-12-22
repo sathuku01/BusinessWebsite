@@ -1,24 +1,34 @@
 {% extends "ecommerce/base.html" %}
 {% block title %}Products — {{ brand.name }}{% endblock %}
 
+{% block hero %}
+<section class="hero" id="productHero" aria-label="{{ brand.name }}">
+  <div class="hero__inner">
+    {% include 'partials/_hero_animation.html' %}
+  </div>
+</section>
+{% endblock %}
+
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center">
+<div class="page-header products-header d-flex justify-content-between align-items-end flex-wrap gap-2">
   <div>
     <h1>Products</h1>
     <p>Browse and order available items</p>
   </div>
+  <span class="products-count">
+    <span id="productCount">{{ page_obj.paginator.count }}</span> <span class="products-count__label">products</span>
+  </span>
 </div>
 
 <!-- SEARCH & FILTER BAR -->
-<form method="get" class="card mb-4 p-3">
+<form method="get" class="card product-filters mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:320px; flex: 1 1 280px; min-width: 0;">
-      <span class="input-group-text bg-white border-end-0" style="border:1px solid var(--border);border-radius:8px 0 0 8px;">
-        <i class="bi bi-search" style="color:var(--muted);"></i>
+    <div class="input-group product-filters__search" style="max-width:320px; flex: 1 1 280px; min-width: 0;">
+      <span class="input-group-text border-end-0">
+        <i class="bi bi-search"></i>
       </span>
       <input type="text" id="productSearch" name="q" value="{{ search_query }}" class="form-control border-start-0"
-             placeholder="Search products..."
-             style="border:1px solid var(--border);border-left:none;border-radius:0 8px 8px 0;">
+             placeholder="Search products...">
     </div>
     <select id="categoryFilter" name="category" class="form-select" style="max-width:180px; flex: 1 1 140px; min-width: 0;">
       <option value="">All Categories</option>
@@ -41,9 +51,6 @@
     <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control" style="max-width:130px; flex: 1 1 110px; min-width: 0;" placeholder="Max price">
     <button type="submit" class="btn btn-primary" style="flex-shrink: 0;">Filter</button>
     <a href="{% url 'product_list' %}" class="btn btn-outline-secondary" style="flex-shrink: 0;">Clear</a>
-    <span class="ms-auto" style="font-size:0.8rem;color:var(--muted); flex-shrink: 0;">
-      <span id="productCount">{{ products|length }}</span> products
-    </span>
   </div>
 </form>
 
@@ -63,8 +70,8 @@
           <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
           {% endfor %}
           {% if not product.images.all %}
-          <div class="placeholder-image" style="aspect-ratio:1;background:#F3F4F6;display:flex;align-items:center;justify-content:center;">
-            <i class="bi bi-image fs-1" style="color:var(--muted);"></i>
+          <div class="placeholder-image" style="aspect-ratio:1;background:#FFFFFF;display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-image fs-1" style="color:var(--black);"></i>
           </div>
           {% endif %}
         </div>
@@ -87,7 +94,7 @@
           <a href="{% url 'product_detail' product.id %}" class="product-name text-decoration-none">{{ product.name }}</a>
           {% if product.is_variable %}
             {% if is_manager or is_admin %}
-            <span class="stock-badge" style="background:#EEF2FF;color:#4F46E5;">
+            <span class="stock-badge badge-category">
               Options available
             </span>
             {% endif %}
@@ -137,9 +144,7 @@
               </form>
             </div>
           {% else %}
-            <button class="btn btn-sm" disabled
-                    style="background:#F3F4F6;color:var(--muted);border-radius:8px;
-                           font-weight:600;font-size:0.8rem;padding:0.4rem 0.9rem;">
+            <button class="btn btn-outline-secondary btn-sm product-action-btn" disabled>
               Unavailable
             </button>
           {% endif %}
@@ -148,10 +153,10 @@
     </div>
   </div>
   {% empty %}
-  <div class="col-12 text-center py-5" style="color:var(--muted);">
+  <div class="col-12 text-center py-5 product-empty">
     <i class="bi bi-box-seam fs-1 d-block mb-3"></i>
-    <div style="font-weight:600;font-size:1rem;">No products available yet</div>
-    <div style="font-size:0.875rem;">Check back soon.</div>
+    <div class="product-empty__title">No products available yet</div>
+    <div class="product-empty__hint">Check back soon.</div>
   </div>
   {% endfor %}
 </div>
@@ -198,11 +203,74 @@
 {% endif %}
 
 <style>
+  /* HERO — product list only */
+  .hero {
+    background: #FFFFFF;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+  .hero__inner {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .hero-animation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-animation__logo {
+    display: block;
+    width: 100%;
+    height: auto;
+    opacity: 0;
+    transform: scale(0.82);
+    transform-origin: center;
+  }
+  .hero.is-playing .hero-animation__logo {
+    animation: heroLogoReveal 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes heroLogoReveal {
+    0% { opacity: 0; transform: scale(0.82); }
+    60% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @media (max-width: 767.98px) {
+    .hero { padding: 1.5rem 0; }
+    .hero__inner { width: 85vw; max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-animation__logo { opacity: 1; transform: none; animation: none !important; }
+  }
+
+  /* PRODUCTS HEADER + FILTERS */
+  .products-header { margin-bottom: 1rem; }
+  .products-count {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    color: #000000;
+  }
+  .products-count__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .product-filters { padding: 1rem !important; }
+  .product-filters__search .input-group-text { border-right: none; }
+  .product-filters__search .form-control { border-left: none; }
+
   /* Product Grid - CSS Grid Layout */
   .product-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 16px;
   }
   
   /* Tablet: 3 columns */
@@ -227,7 +295,6 @@
   }
 
   .product-item {
-    /* Reset any Bootstrap col styles if present */
     width: 100%;
     min-width: 0;
   }
@@ -237,15 +304,14 @@
     align-items: center;
     justify-content: center;
     padding: 0.5rem 0.75rem;
-    min-height: 44px; /* Minimum touch target */
-    min-width: 0; /* Allow shrinking for flex-wrap */
-    border-radius: 8px;
-    font-size: 0.8rem; /* 16px minimum to prevent iOS zoom */
-    font-weight: 600;
+    min-height: 44px;
+    min-width: 0;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
     line-height: 1.2;
     text-align: center;
-    /* Removed white-space: nowrap to allow wrapping */
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .product-action-btn .fw-bold {
     font-size: 0.7rem !important;
@@ -263,6 +329,7 @@
     position: relative;
     overflow: hidden;
     aspect-ratio: 1;
+    background: #FFFFFF;
   }
   .gallery-container {
     width: 100%;
@@ -289,42 +356,73 @@
     padding: 0 8px;
     opacity: 0;
     transition: opacity 0.2s;
-    /* Touch-friendly: visible on touch devices and focus */
   }
   .product-gallery:hover .gallery-controls,
-  .product-gallery:focus-within .gallery-controls,
+  .product-gallery:focus-within .gallery-controls {
+    opacity: 1;
+  }
   @media (hover: none) and (pointer: coarse) {
     .gallery-controls { opacity: 1; }
   }
   .gallery-nav {
-    background: rgba(255,255,255,0.9);
-    border: none;
-    border-radius: 50%;
-    width: 44px; /* Minimum touch target */
-    height: 44px; /* Minimum touch target */
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid #000000;
+    border-radius: 2px;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+  }
+  .gallery-nav:hover {
+    background: #000000;
+    color: #FFFFFF;
   }
   .gallery-dots {
     display: flex;
     gap: 6px;
   }
   .dot {
-    width: 12px; /* Larger for touch */
-    height: 12px; /* Larger for touch */
-    border-radius: 50%;
-    background: rgba(255,255,255,0.6);
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: #FFFFFF;
+    border: 1px solid #000000;
     cursor: pointer;
   }
   .dot.active {
-    background: #fff;
-    transform: scale(1.2);
+    background: #B81D38;
+    border-color: #B81D38;
+    transform: scale(1.1);
   }
+
+  .product-empty__title { font-weight: 600; font-size: 1rem; color: #000000; }
+  .product-empty__hint { font-size: 0.875rem; color: #000000; }
 </style>
 
 <script>
+  // Hero animation: play once per page load when the hero is visible from center.
+  (function () {
+    const hero = document.getElementById('productHero');
+    if (!hero) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      hero.classList.add('is-playing');
+      return;
+    }
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          hero.classList.add('is-playing');
+          observer.disconnect();
+        }
+      });
+    }, { threshold: 0.5 });
+    observer.observe(hero);
+  })();
+
   // Swipeable gallery functionality
   document.querySelectorAll('.product-gallery').forEach(gallery => {
     let currentIndex = 0;
