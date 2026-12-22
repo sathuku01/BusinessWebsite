@@ -85,7 +85,7 @@
           <span class="card-header__title"><i class="bi bi-diagram-3 me-2"></i><span data-scramble>Variation Configuration</span></span>
         </div>
         <div class="card-body p-4">
-          <p class="small text-muted">Leave the parent empty for a standalone or parent product. Select a parent to create a variation with its own price, stock, and publication status.</p>
+          <p class="small text-white">Leave the parent empty for a standalone or parent product. Select a parent to create a variation with its own price, stock, and publication status.</p>
           <div class="mb-3">
             <label for="{{ form.parent.id_for_label }}" class="form-label">Parent Product</label>
             {{ form.parent }}
@@ -122,7 +122,7 @@
                </div>
                {% endfor %}
              </div>
-            <div style="font-size:0.78rem;color:#000000;margin-top:8px;"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
+            <div style="font-size:0.78rem;color:#FFFFFF;margin-top:8px;"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
           </div>
           {% endif %}
 
@@ -263,22 +263,47 @@
   });
   syncPreview();
 
-  // Dirty state + keyboard shortcuts
+  // Dirty state, unsaved-changes guard and keyboard shortcuts
   const productForm = document.querySelector('.product-form-page form');
   const actionBar = document.querySelector('.product-form-actions');
   const cancelUrl = "{% url 'admin_products_list' %}";
 
   if (productForm && actionBar) {
-    const markDirty = () => actionBar.classList.add('is-dirty');
-    productForm.addEventListener('input', markDirty);
-    productForm.addEventListener('change', markDirty);
+    const serialize = () => JSON.stringify(
+      [...new FormData(productForm).entries()]
+        .filter(([key]) => key !== 'csrfmiddlewaretoken')
+        .map(([key, value]) => [key, typeof value === 'string' ? value : value.name])
+    );
+    const initial = serialize();
+    let dirty = false;
+    let submitting = false;
+
+    const syncDirty = () => {
+      dirty = serialize() !== initial;
+      actionBar.classList.toggle('is-dirty', dirty);
+    };
+
+    productForm.addEventListener('input', syncDirty);
+    productForm.addEventListener('change', syncDirty);
+    productForm.addEventListener('submit', () => { submitting = true; });
+
+    window.addEventListener('beforeunload', e => {
+      if (!dirty || submitting) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
 
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        if (!productForm.contains(document.activeElement) && !dirty) return;
         e.preventDefault();
         productForm.requestSubmit();
       }
-      if (e.key === 'Escape') window.location.href = cancelUrl;
+      if (e.key === 'Escape') {
+        if (dirty && !window.confirm('Discard unsaved changes?')) return;
+        submitting = true;
+        window.location.href = cancelUrl;
+      }
     });
   }
 
