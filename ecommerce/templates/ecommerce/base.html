@@ -10,15 +10,16 @@
 <!-- Inter Tight (headings/UI) & Inter (body) -->
    <link rel="preconnect" href="https://fonts.googleapis.com">
    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" data-async-css>
    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
    <!-- Bootstrap 5.3 (with local fallback) -->
-   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" media="print" data-async-css>
    <noscript><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"></noscript>
 
    <!-- Bootstrap Icons (with local fallback) -->
-   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" media="print" onload="this.media='all'">
+   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" media="print" data-async-css>
+   <script src="{% static 'js/async-css.js' %}" defer></script>
    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"></noscript>
 
    <!-- Custom Utilities -->
@@ -195,66 +196,9 @@
   {% include 'partials/_cursor.html' %}
   {% endif %}
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" media="print" onload="this.media='all'"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <noscript><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></noscript>
-  <script>
-    // Close navbar on nav link click (mobile)
-    document.querySelectorAll('#navbarMenu .nav-link').forEach(function(link) {
-      link.addEventListener('click', function() {
-        var navCollapse = document.getElementById('navbarMenu');
-        if (navCollapse && navCollapse.classList.contains('show')) {
-          var bsCollapse = bootstrap.Collapse.getInstance(navCollapse);
-          if (bsCollapse) bsCollapse.hide();
-        }
-      });
-    });
-
-    // Close navbar when clicking outside
-    document.addEventListener('click', function(e) {
-      var navbar = document.querySelector('.navbar');
-      var navCollapse = document.getElementById('navbarMenu');
-      if (navbar && navCollapse && navCollapse.classList.contains('show')) {
-        if (!navbar.contains(e.target)) {
-          var bsCollapse = bootstrap.Collapse.getInstance(navCollapse);
-          if (bsCollapse) bsCollapse.hide();
-        }
-      }
-    });
-
-    // Password toggle visibility (hand-written toggles; widget toggles self-handle)
-    function togglePassword(inputId, button) {
-      var input = document.getElementById(inputId);
-      if (!input || !button) return;
-
-      var icon = button.querySelector('i');
-      if (!icon) return;
-
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('bi-eye');
-        icon.classList.add('bi-eye-slash');
-        button.setAttribute('aria-label', 'Hide password');
-      } else {
-        input.type = 'password';
-        icon.classList.remove('bi-eye-slash');
-        icon.classList.add('bi-eye');
-        button.setAttribute('aria-label', 'Show password');
-      }
-    }
-
-    // Initialize password toggles on DOM ready
-    document.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('.password-toggle:not([data-toggle-inline])').forEach(function(button) {
-        var targetId = button.getAttribute('data-target');
-        if (targetId) {
-          button.addEventListener('click', function(e) {
-            e.preventDefault();
-            togglePassword(targetId, button);
-          });
-        }
-      });
-    });
-  </script>
+  <script src="{% static 'js/base.js' %}"></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
