@@ -5,6 +5,11 @@
 
 {% block dark-mode-vars %}{% endblock %}
 
+{% block extrahead %}
+  {{ block.super }}
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+{% endblock %}
+
 {% block extrastyle %}
   {{ block.super }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
