@@ -45,6 +45,14 @@ class ThemeFoundationTests(TestCase):
         self.assertIn('font-size: 1.75rem', css)
         self.assertIn('Inter Tight', css)
 
+    def test_csp_blocks_inline_scripts_and_style_elements(self):
+        directives = settings.CONTENT_SECURITY_POLICY['DIRECTIVES']
+
+        self.assertNotIn("'unsafe-inline'", directives['script-src'])
+        self.assertNotIn("'unsafe-inline'", directives['style-src'])
+        # Style attributes are the tracked migration exception.
+        self.assertIn("'unsafe-inline'", directives['style-src-attr'])
+
     def test_non_semantic_colours_and_badges_use_locked_palette(self):
         css = read_static('css', 'theme.css')
 

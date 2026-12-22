@@ -391,8 +391,9 @@ MIDDLEWARE = [
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": ["'self'"],
-        "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-        "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
+        "script-src": ["'self'", "https://cdn.jsdelivr.net"],
+        "style-src": ["'self'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
+        "style-src-attr": ["'unsafe-inline'"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
         "connect-src": ["'self'", "https://api.cloudinary.com"],
@@ -402,6 +403,17 @@ CONTENT_SECURITY_POLICY = {
     }
 }
 ```
+
+**CSP status**
+
+- `script-src`: no inline scripts or inline event handlers remain; all page
+  JavaScript lives in `static/js/`.
+- `style-src`: no inline `<style>` elements remain; all styles live in
+  `static/css/`.
+- `style-src-attr 'unsafe-inline'`: tracked exception for the remaining
+  `style="..."` attributes. Migrating them to utility classes is incremental
+  work; once the count reaches zero, remove this directive. Until then,
+  attribute-level style injection is the one accepted surface.
 
 ### Session Security
 ```python
