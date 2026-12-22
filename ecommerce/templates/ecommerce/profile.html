@@ -13,23 +13,11 @@
   .profile-page .profile-banner .text-muted {
     color: rgba(255, 255, 255, 0.8) !important;
   }
-  .profile-page .table {
-    --bs-table-bg: #B81D38;
-    --bs-table-color: #FFFFFF;
-    --bs-table-border-color: #FFFFFF;
+  .profile-page .profile-card-header {
+    background: #B81D38;
     color: #FFFFFF;
-    margin-bottom: 0;
   }
-  .profile-page .table td {
-    color: #FFFFFF;
-    border-bottom: 1px solid #FFFFFF;
-  }
-  .profile-page .table tr:last-child td { border-bottom: 0; }
-  .profile-page .table td.text-muted {
-    color: rgba(255, 255, 255, 0.75) !important;
-  }
-  .profile-page .table a { color: #FFFFFF; font-weight: 700; }
-  .profile-page .table a:hover { color: #000000; }
+  .profile-page .profile-card-header h5 { color: #FFFFFF; }
 </style>
 <div class="card mb-4 profile-banner">
   <div class="card-body p-4">
@@ -60,7 +48,7 @@
 </div>
 
 <div class="card mb-4">
-  <div class="card-header bg-white">
+  <div class="card-header profile-card-header">
     <h5 class="mb-0 fw-bold">Account Details</h5>
   </div>
   <div class="card-body p-0">
@@ -94,7 +82,7 @@
 </div>
 
 <div class="card">
-  <div class="card-header bg-white">
+  <div class="card-header profile-card-header">
     <h5 class="mb-0 fw-bold">Security</h5>
   </div>
   <div class="card-body p-0">
