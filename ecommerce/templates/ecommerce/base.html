@@ -30,7 +30,7 @@
 <body>
 
 <nav class="navbar navbar-expand-lg navbar-floating container" aria-label="Main navigation">
-      {% include 'partials/_brand_logo.html' with link_class='navbar-brand' height='70' %}
+      {% include 'partials/_brand_logo.html' with link_class='navbar-brand' height='70' hide_text=False %}
       <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
        <i class="bi bi-list"></i>
      </button>
@@ -98,7 +98,7 @@
             <a href="{% url 'cart_detail' %}" class="nav-link {{ cart_active }} position-relative cart-nav-link">
               <i class="bi bi-cart3 me-1"></i> Cart
               {% if cart_summary.item_count > 0 %}
-              <span class="badge rounded-pill text-bg-primary position-absolute translate-middle ms-1 cart-count-badge" id="cartCountBadge" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
+              <span class="badge text-bg-primary position-absolute translate-middle ms-1 cart-count-badge" id="cartCountBadge" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
               {% endif %}
             </a>
             {% is_active 'checkout' as checkout_active %}
@@ -140,7 +140,7 @@
             <a href="{% url 'cart_detail' %}" class="nav-link {{ cart_active }} position-relative cart-nav-link">
               <i class="bi bi-cart3 me-1"></i> Cart
               {% if cart_summary.item_count > 0 %}
-              <span class="badge rounded-pill text-bg-primary position-absolute translate-middle ms-1 cart-count-badge" id="cartCountBadge" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
+              <span class="badge text-bg-primary position-absolute translate-middle ms-1 cart-count-badge" id="cartCountBadge" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
               {% endif %}
             </a>
             <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">
