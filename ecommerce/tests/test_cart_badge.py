@@ -74,11 +74,17 @@ class CartBadgeTests(TestCase):
         self.assertContains(response, '>2</span>')
 
     def test_ajax_script_uses_rendered_cart_link_and_creates_missing_badge(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
         response = self.client.get(reverse('product_list'))
         content = response.content.decode()
 
         self.assertIn('cart-nav-link', content)
-        self.assertIn('cart-count-badge', content)
-        self.assertIn("document.querySelector('.cart-nav-link')", content)
-        self.assertIn("newBadge.id = 'cartCountBadge'", content)
-        self.assertNotIn('href*="cart_detail"', content)
+
+        script = Path(settings.BASE_DIR, 'static', 'js', 'product-list.js').read_text()
+        self.assertIn('cart-count-badge', script)
+        self.assertIn("document.querySelector('.cart-nav-link')", script)
+        self.assertIn("newBadge.id = 'cartCountBadge'", script)
+        self.assertNotIn('href*="cart_detail"', script)
