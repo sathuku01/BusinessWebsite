@@ -11,8 +11,8 @@
         <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
         {% endfor %}
         {% if not product.images.all %}
-        <div class="placeholder-image" style="aspect-ratio:1;background:#F3F4F6;display:flex;align-items:center;justify-content:center;">
-          <i class="bi bi-image fs-1" style="color:var(--muted);"></i>
+        <div class="placeholder-image" style="aspect-ratio:1;background:#FFFFFF;display:flex;align-items:center;justify-content:center;">
+          <i class="bi bi-image fs-1" style="color:var(--black);"></i>
         </div>
         {% endif %}
       </div>
@@ -38,19 +38,19 @@
       {% if product.category or product.brand %}
       <div class="d-flex gap-2 mb-3">
         {% if product.category %}
-          <span class="badge" style="background:#EEF2FF;color:#4F46E5;">{{ product.category.name }}</span>
+          <span class="badge badge-category">{{ product.category.name }}</span>
         {% endif %}
         {% if product.brand %}
-          <span class="badge" style="background:#FEF3C7;color:#92400E;">{{ product.brand.name }}</span>
+          <span class="badge badge-brand">{{ product.brand.name }}</span>
         {% endif %}
       </div>
       {% endif %}
       
-      <div class="product-price fs-3 fw-bold mb-3">KSh {{ product.price }}</div>
+      <div class="product-price product-detail-price fs-3 fw-bold mb-3">KSh {{ product.price }}</div>
       
       {% if has_variations %}
         {% if is_manager or is_admin %}
-        <span class="stock-badge mb-3 d-inline-block" style="background:#EEF2FF;color:#4F46E5;">
+        <span class="stock-badge badge-category mb-3 d-inline-block">
           Choose a variation
         </span>
         {% endif %}
@@ -130,8 +130,9 @@
     position: relative;
     overflow: hidden;
     aspect-ratio: 1;
-    border-radius: 12px;
-    background:#F9FAFB;
+    border-radius: 0;
+    border: 1px solid #000000;
+    background: #FFFFFF;
   }
   .gallery-container {
     width: 100%;
@@ -143,6 +144,10 @@
     height: 100%;
     object-fit: cover;
     flex-shrink: 0;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .product-gallery:hover .gallery-image {
+    transform: scale(1.04);
   }
   .hidden {
     display: none;
@@ -154,31 +159,45 @@
     padding: 0 8px;
   }
   .gallery-nav {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    width: 44px; /* Minimum touch target */
-    height: 44px; /* Minimum touch target */
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid #000000;
+    border-radius: 2px;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .gallery-nav:hover {
+    background: #000000;
+    color: #FFFFFF;
   }
   .gallery-dots {
     display: flex;
     gap: 8px;
   }
   .dot {
-    width: 12px; /* Larger for touch */
-    height: 12px; /* Larger for touch */
-    border-radius: 50%;
-    background: rgba(0,0,0,0.3);
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: #FFFFFF;
+    border: 1px solid #000000;
     cursor: pointer;
   }
   .dot.active {
-    background: #4F46E5;
-    transform: scale(1.2);
+    background: #B81D38;
+    border-color: #B81D38;
+    transform: scale(1.1);
+  }
+  .product-detail-price {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 800;
+    color: #000000;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .product-gallery:hover .gallery-image { transform: none; }
   }
 </style>
 
