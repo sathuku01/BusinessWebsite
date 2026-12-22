@@ -40,7 +40,7 @@
 <div class="row g-3 mb-4">
   <!-- Card 1: Total Revenue -->
   <div class="col-12 col-md-3">
-    <div class="card rounded-3 shadow-sm p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#revenueModal">
+    <div class="card p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#revenueModal">
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="text-muted mb-1">Total Revenue</div>
@@ -55,7 +55,7 @@
   </div>
   <!-- Card 2: Total Orders -->
   <div class="col-12 col-md-3">
-    <div class="card rounded-3 shadow-sm p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#ordersModal">
+    <div class="card p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#ordersModal">
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="text-muted mb-1">Total Orders</div>
@@ -70,7 +70,7 @@
   </div>
   <!-- Card 3: Outstanding -->
   <div class="col-12 col-md-3">
-    <div class="card rounded-3 shadow-sm p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#debtModal">
+    <div class="card p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#debtModal">
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="text-muted mb-1">Outstanding</div>
@@ -85,7 +85,7 @@
   </div>
   <!-- Card 4: Products -->
   <div class="col-12 col-md-3">
-    <div class="card rounded-3 shadow-sm p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#productsModal">
+    <div class="card p-4 cursor-pointer" data-bs-toggle="modal" data-bs-target="#productsModal">
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="text-muted mb-1">Products</div>
@@ -101,7 +101,7 @@
 </div>
 
 <!-- SECTION 2 — Revenue Trend Chart -->
-<div class="card shadow-sm rounded-3 mb-4">
+<div class="card mb-4">
   <div class="card-header">
     <h5 class="mb-0 fw-bold">Revenue Trend — Last 6 Months</h5>
   </div>
@@ -125,8 +125,8 @@
       datasets: [{
         label: 'Revenue',
         data: totals,
-        borderColor: '#E07A5F',
-        backgroundColor: 'rgba(224, 122, 95, 0.1)',
+        borderColor: '#B81D38',
+        backgroundColor: 'rgba(184, 29, 56, 0.08)',
         fill: true,
         tension: 0.4,
         pointRadius: 0,
@@ -163,7 +163,7 @@
 </script>
 
 <!-- SECTION 3 — Recent Payments Table -->
-<div class="card shadow-sm rounded-3">
+<div class="card">
    <div class="card-header d-flex justify-content-between align-items-center">
      <span class="fw-bold">Recent Payments</span>
      <a href="{% url 'payment_list' %}" class="btn btn-sm btn-outline-primary">View all</a>
