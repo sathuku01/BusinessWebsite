@@ -1,18 +1,11 @@
 """
-Legacy tests - kept for backward compatibility.
-New comprehensive test suite is in ecommerce/tests/ package.
+Legacy end-to-end tests, migrated from ecommerce/tests.py into the test package.
 
-Run new tests with:
-    python manage.py test ecommerce.tests
-
-Test modules:
-- ecommerce.tests.test_models        - Model validation, constraints, methods
-- ecommerce.tests.test_signals       - Signal handler tests
-- ecommerce.tests.test_decorators_permissions - Decorator & DRF permission tests
-- ecommerce.tests.test_cart_utils    - Cart utility function tests
-- ecommerce.tests.test_context_processors - Context processor tests
-- ecommerce.tests.test_integration   - End-to-end flow tests
-- ecommerce.tests.test_views_*       - View tests (to be added)
+They cover guest checkout, three-tier roles, CSRF form protection, the CSP
+report endpoint, Cloudinary URLs, debt/payment calculations and store scoping.
+Newer unit-level coverage lives in the sibling modules:
+- test_models, test_signals, test_decorators_permissions, test_cart_utils,
+  test_context_processors, test_integration, test_views_*
 
 Factories: ecommerce.tests.factories
 Pytest config: ecommerce.tests.conftest
@@ -28,7 +21,7 @@ from django.middleware.csrf import rotate_token
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from .models import Product, Cart, CartItem, Store, StaffProfile, Order, Customer, OrderItem
+from ecommerce.models import Product, Cart, CartItem, Store, StaffProfile, Order, Customer, OrderItem
 
 User = get_user_model()
 
