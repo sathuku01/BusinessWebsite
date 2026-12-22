@@ -111,6 +111,15 @@ class ProductListHeroTests(TestCase):
                 response = self.client.get(url)
                 self.assertNotContains(response, 'id="productHero"')
 
+    def test_hero_logo_has_noscript_fallback_and_dimensions(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+        hero = html.split('id="productHero"', 1)[1].split('</section>', 1)[0]
+
+        self.assertIn('<noscript>', hero)
+        self.assertIn('width="822"', hero)
+        self.assertIn('height="339"', hero)
+
     def test_hero_hides_on_filtered_or_paginated_views(self):
         store = StoreFactory()
         for _ in range(13):
