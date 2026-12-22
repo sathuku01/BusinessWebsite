@@ -353,12 +353,14 @@ strong, b {
 .card {
   border: 1px solid var(--black);
   border-radius: var(--radius);
-  box-shadow: none;
-  background: var(--white);
+  box-shadow: 3px 3px 0 var(--black);
+  background: var(--red);
+  color: var(--white);
 }
 
 .card-header {
   background: var(--white);
+  color: var(--black);
   border-bottom: 1px solid var(--black);
   font-family: var(--font-heading);
   font-weight: 700;
@@ -369,12 +371,59 @@ strong, b {
   border-radius: var(--radius) var(--radius) 0 0 !important;
 }
 
+.card-body {
+  background: var(--red);
+  color: var(--white);
+}
+
+/* Charts need a white canvas to stay legible on the red plate */
+.card-body:has(canvas) {
+  background: var(--white);
+  color: var(--black);
+}
+
+/* Form labels sitting straight on a red plate become black tags */
+.card-body .form-label {
+  background: var(--black);
+}
+
+/* Primary actions on a red plate read as white buttons */
+.card-body .btn-primary {
+  background: var(--white) !important;
+  border-color: var(--black) !important;
+  color: var(--red) !important;
+}
+
+.card-body .btn-primary:hover,
+.card-body .btn-primary:focus,
+.card-body .btn-primary:active {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+.card-footer {
+  background: var(--white);
+  color: var(--black);
+  border-top: 1px solid var(--black);
+}
+
+/* Light cards keep their own white surface */
+.card.bg-light .card-body,
+.card.bg-white .card-body,
+.card.bg-body .card-body,
+.card.bg-body-tertiary .card-body {
+  background: var(--white);
+  color: var(--black);
+}
+
 .stat-card {
   background: var(--white);
+  color: var(--black);
   border: 1px solid var(--black);
   border-radius: var(--radius);
   padding: 1.5rem;
-  box-shadow: none;
+  box-shadow: 3px 3px 0 var(--black);
 }
 
 .stat-card .stat-icon {
@@ -486,6 +535,38 @@ strong, b {
   color: var(--white) !important;
 }
 
+.btn-outline-danger {
+  color: var(--red);
+  border: 1px solid var(--red);
+  background: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-outline-danger:hover,
+.btn-outline-danger:focus,
+.btn-outline-danger:active {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+  color: var(--white) !important;
+}
+
+.btn-danger {
+  background: var(--red);
+  border: 1px solid var(--red);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-danger:hover,
+.btn-danger:focus,
+.btn-danger:active {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
 .btn-secondary {
   background: var(--black);
   border: 1px solid var(--black);
@@ -523,9 +604,20 @@ strong, b {
    Forms
    -------------------------------------------------------------------------- */
 .form-label {
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: var(--black);
+  display: inline-block;
+  background: var(--red);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 2px;
+  margin-bottom: 0.45rem;
+}
+
+.form-label span {
+  color: inherit !important;
 }
 
 .form-control,
@@ -759,7 +851,11 @@ strong, b {
    Page header
    -------------------------------------------------------------------------- */
 .page-header {
-  margin-bottom: 1.75rem;
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
 }
 
 .page-header h1 {
@@ -768,13 +864,25 @@ strong, b {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: -0.03em;
-  color: var(--black);
+  color: var(--white);
 }
 
 .page-header p {
-  color: var(--black);
+  color: var(--white);
   font-size: 0.875rem;
   margin: 0;
+}
+
+.page-header .btn-outline-primary {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--red);
+}
+
+.page-header .btn-outline-primary:hover {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
 }
 
 /* --------------------------------------------------------------------------
