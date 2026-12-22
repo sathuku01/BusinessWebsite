@@ -154,7 +154,7 @@ class ProductListHeroTests(TestCase):
         response = self.client.get(reverse('cart_detail'))
         html = response.content.decode()
 
-        self.assertIn('card text-center py-5 px-4', html)
+        self.assertIn('card card-body text-center py-5 px-4', html)
         self.assertIn(
             '<div><a href="%s" class="btn btn-primary">Browse Products</a></div>'
             % reverse('product_list'),
