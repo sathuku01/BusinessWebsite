@@ -80,6 +80,22 @@ strong, b {
   color: var(--black) !important;
 }
 
+/* Muted copy on a red plate turns white; white surfaces keep black */
+.card-body .text-muted,
+.card-body .form-text {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.card-body .table .text-muted,
+.card-body .input-group .text-muted,
+.card-body .modal .text-muted,
+.card-body .table .form-text,
+.card.bg-white .card-body .text-muted,
+.card.bg-light .card-body .text-muted {
+  color: var(--black) !important;
+  opacity: 0.7;
+}
+
 .text-primary {
   color: var(--red) !important;
 }
@@ -696,6 +712,11 @@ strong, b {
   color: var(--black);
 }
 
+/* Help text inside white field plates stays black */
+.product-form-page .field-box .form-text {
+  color: var(--black);
+}
+
 /* Password visibility toggle (storefront dashboard forms) */
 .password-toggle {
   color: var(--black);
@@ -973,7 +994,7 @@ a.link-sweep:hover {
 
 /* Quick-link cards on dashboards should stay flat with a border, not a link sweep */
 .main-content a.card {
-  color: var(--black);
+  color: var(--white);
   text-decoration: none;
 }
 
