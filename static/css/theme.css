@@ -80,6 +80,10 @@ strong, b {
   color: var(--black) !important;
 }
 
+.text-ink {
+  color: var(--black) !important;
+}
+
 /* Muted copy on a red plate turns white; white surfaces keep black */
 .card-body .text-muted,
 .card-body .form-text {

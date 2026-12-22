@@ -27,8 +27,8 @@
           <div class="stat-label mb-1">Total Payments</div>
           <div class="stat-value">{{ payments|length }}</div>
         </div>
-        <div class="stat-icon" style="background:#FFFFFF;">
-          <i class="bi bi-credit-card" style="color:#B81D38;"></i>
+        <div class="stat-icon bg-white">
+          <i class="bi bi-credit-card text-primary"></i>
         </div>
       </div>
     </div>
@@ -38,12 +38,12 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label mb-1">Total Collected</div>
-          <div class="stat-value" style="color:#10B981;">
+          <div class="stat-value text-success-500">
             KSh {{ total_collected }}
           </div>
         </div>
         <div class="stat-icon" style="background:#D1FAE5;">
-          <i class="bi bi-cash-stack" style="color:#10B981;"></i>
+          <i class="bi bi-cash-stack text-success-500"></i>
         </div>
       </div>
     </div>
@@ -53,12 +53,12 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label mb-1">M-Pesa</div>
-          <div class="stat-value" style="color:#B81D38;">
+          <div class="stat-value text-primary">
             {{ mpesa_count }}
           </div>
         </div>
-        <div class="stat-icon" style="background:#FFFFFF;">
-          <i class="bi bi-phone" style="color:#B81D38;"></i>
+        <div class="stat-icon bg-white">
+          <i class="bi bi-phone text-primary"></i>
         </div>
       </div>
     </div>
@@ -68,12 +68,12 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label mb-1">Cash</div>
-          <div class="stat-value" style="color:#F59E0B;">
+          <div class="stat-value text-warning-500">
             {{ cash_count }}
           </div>
         </div>
         <div class="stat-icon" style="background:#FEF3C7;">
-          <i class="bi bi-cash-coin" style="color:#F59E0B;"></i>
+          <i class="bi bi-cash-coin text-warning-500"></i>
         </div>
       </div>
     </div>
@@ -110,7 +110,7 @@
       <span class="input-group-text bg-white"
             style="border:1px solid #000000;border-right:none;
                    border-radius:4px 0 0 4px;">
-        <i class="bi bi-search" style="color:#000000;"></i>
+        <i class="bi bi-search text-ink"></i>
       </span>
       <input type="text" id="paymentSearch" class="form-control"
              placeholder="Search by order or customer..."
@@ -133,7 +133,7 @@
             class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-x-circle me-1"></i>Clear
     </button>
-    <span class="ms-auto" style="font-size:0.8rem;color:#FFFFFF;">
+    <span class="ms-auto text-white" style="font-size:0.8rem;">
       <span id="paymentCount">{{ payments|length }}</span> payments
     </span>
   </div>
@@ -164,16 +164,14 @@
               data-status="{{ payment.status|lower }}"
               data-date="{{ payment.payment_date|date:'Y-m-d' }}">
             <td>
-              <a href="{% url 'order_detail' payment.order.id %}"
-                 style="font-weight:700;color:#B81D38;
-                        text-decoration:none;">
+              <a class="fw-bold text-primary" href="{% url 'order_detail' payment.order.id %}" style="text-decoration:none;">
                 #{{ payment.order.id }}
               </a>
             </td>
-            <td style="font-weight:500;">
+            <td class="fw-medium">
               {{ payment.order.customer.user.username }}
             </td>
-            <td style="font-weight:700;">
+            <td class="fw-bold">
               KSh {{ payment.amount }}
             </td>
             <td>
@@ -188,7 +186,7 @@
                 {{ payment.payment_method|title }}
               </span>
             </td>
-            <td class="d-none d-md-table-cell" style="color:#000000;font-size:0.82rem;">
+            <td class="d-none d-md-table-cell text-ink" style="font-size:0.82rem;">
               {{ payment.payment_date|date:"M d, Y" }}
               <div style="font-size:0.72rem;">
                 {{ payment.payment_date|date:"g:i A" }}
@@ -215,11 +213,11 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7" class="text-center py-5"
-                style="color:#000000;">
-              <i class="bi bi-credit-card fs-1 d-block mb-3"
-                 style="color:#000000;"></i>
-              <div style="font-weight:600;">No payments recorded yet</div>
+            <td colspan="7" class="text-center py-5 text-ink"
+               >
+              <i class="bi bi-credit-card fs-1 d-block mb-3 text-ink"
+                ></i>
+              <div class="fw-semibold">No payments recorded yet</div>
             </td>
           </tr>
           {% endfor %}

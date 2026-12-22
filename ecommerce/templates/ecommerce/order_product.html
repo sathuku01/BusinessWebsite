@@ -19,7 +19,7 @@
             {% if preselected_product.images.first %}
               <img src="{{ preselected_product.images.first.image.url }}" alt="{{ preselected_product.name }}" style="height:60px;width:60px;object-fit:cover;border-radius:0;margin-right:12px;">
             {% else %}
-              <div style="height:60px;width:60px;background:#FFFFFF;border:1px solid #000000;border-radius:0;display:flex;align-items:center;justify-content:center;margin-right:12px;">
+              <div class="bg-white" style="height:60px; width:60px; border:1px solid #000000; border-radius:0; display:flex; align-items:center; justify-content:center; margin-right:12px;">
                 <i class="bi bi-image text-muted"></i>
               </div>
             {% endif %}

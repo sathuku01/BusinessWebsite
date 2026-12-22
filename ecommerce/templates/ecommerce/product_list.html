@@ -73,7 +73,7 @@
           <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
           {% endfor %}
           {% if not product.images.all %}
-          <div class="placeholder-image" style="aspect-ratio:1;background:#FFFFFF;display:flex;align-items:center;justify-content:center;">
+          <div class="placeholder-image bg-white" style="aspect-ratio:1; display:flex; align-items:center; justify-content:center;">
             <i class="bi bi-image fs-1" style="color:var(--black);"></i>
           </div>
           {% endif %}

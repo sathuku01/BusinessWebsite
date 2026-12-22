@@ -33,7 +33,7 @@
             <div class="alert alert-danger">{{ form.non_field_errors }}</div>
           {% endif %}
           <div class="mb-3">
-            <label class="form-label">Product Name <span style="color:#EF4444;">*</span></label>
+            <label class="form-label">Product Name <span class="text-danger-500">*</span></label>
             {{ form.name }}
             {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
           </div>
@@ -44,17 +44,17 @@
           </div>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Price (KSh) <span style="color:#EF4444;">*</span></label>
+              <label class="form-label">Price (KSh) <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text" style="border-right:none;border-radius:4px 0 0 4px;font-weight:600;">KSh</span>
+                <span class="input-group-text fw-semibold" style="border-right:none; border-radius:4px 0 0 4px;">KSh</span>
                 {{ form.price }}
               </div>
               {% if form.price.errors %}<div class="text-danger small">{{ form.price.errors }}</div>{% endif %}
             </div>
             <div class="col-12 col-md-6">
-              <label class="form-label">Stock Quantity <span style="color:#EF4444;">*</span></label>
+              <label class="form-label">Stock Quantity <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text" style="border-right:none;border-radius:4px 0 0 4px;font-weight:600;"><i class="bi bi-box-seam"></i></span>
+                <span class="input-group-text fw-semibold" style="border-right:none; border-radius:4px 0 0 4px;"><i class="bi bi-box-seam"></i></span>
                 {{ form.stock }}
               </div>
               {% if form.stock.errors %}<div class="text-danger small">{{ form.stock.errors }}</div>{% endif %}
@@ -123,7 +123,7 @@
                </div>
                {% endfor %}
              </div>
-            <div style="font-size:0.78rem;color:#FFFFFF;margin-top:8px;"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
+            <div class="text-white" style="font-size:0.78rem; margin-top:8px;"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
           </div>
           {% endif %}
 
@@ -133,7 +133,7 @@
             <div class="drop-zone__title">Click or drag to upload images</div>
             <div class="drop-zone__hint">PNG, JPG, WEBP up to 5MB each</div>
           </div>
-          <input type="file" name="images" id="imageInput" multiple accept="image/*" style="display:none;">
+          <input class="d-none" type="file" name="images" id="imageInput" multiple accept="image/*">
           <div id="imagePreviews" class="row g-2 mt-3"></div>
         </div>
       </div>

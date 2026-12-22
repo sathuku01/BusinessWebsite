@@ -12,7 +12,7 @@
         {% if user.customer.profile_picture.public_id %}
           <img src="{{ user.customer.profile_picture.url }}" style="width:100px;height:100px;object-fit:cover;">
         {% else %}
-          <i class="bi bi-person-circle" style="font-size: 5rem; color: #FFFFFF;"></i>
+          <i class="bi bi-person-circle text-white" style="font-size: 5rem;"></i>
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="mt-2">
           {% csrf_token %}

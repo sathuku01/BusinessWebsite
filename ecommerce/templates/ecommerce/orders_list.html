@@ -26,20 +26,20 @@
   <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Pending</div>
-      <div class="stat-value" style="color:#F59E0B;">{{ pending_orders }}</div>
+      <div class="stat-value text-warning-500">{{ pending_orders }}</div>
     </div>
   </div>
   <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Delivered</div>
-      <div class="stat-value" style="color:#10B981;">{{ delivered_orders }}</div>
+      <div class="stat-value text-success-500">{{ delivered_orders }}</div>
     </div>
   </div>
   {% if show_balance_ui %}
   <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Outstanding</div>
-      <div class="stat-value" style="color:#EF4444;">KSh {{ outstanding_total }}</div>
+      <div class="stat-value text-danger-500">KSh {{ outstanding_total }}</div>
     </div>
   </div>
   {% endif %}
@@ -51,7 +51,7 @@
     <div class="input-group" style="max-width:280px;">
       <span class="input-group-text bg-white"
             style="border:1px solid #000000;border-right:none;border-radius:4px 0 0 4px;">
-        <i class="bi bi-search" style="color:#000000;"></i>
+        <i class="bi bi-search text-ink"></i>
       </span>
       <input type="text" id="orderSearch" class="form-control"
              placeholder="Search by order ID..."
@@ -62,7 +62,7 @@
     <div class="input-group" style="max-width:200px;">
       <span class="input-group-text bg-white"
             style="border:1px solid #000000;border-right:none;border-radius:4px 0 0 4px;">
-        <i class="bi bi-person" style="color:#000000;"></i>
+        <i class="bi bi-person text-ink"></i>
       </span>
       <select id="customerFilter" class="form-select"
               style="border-left:none;border-radius:0 4px 4px 0;">
@@ -81,7 +81,7 @@
       <option value="Delivered">Delivered</option>
       <option value="Cancelled">Cancelled</option>
     </select>
-    <span class="ms-auto" style="font-size:0.8rem;color:#FFFFFF;">
+    <span class="ms-auto text-white" style="font-size:0.8rem;">
       <span id="orderCount">{{ orders|length }}</span> orders
     </span>
   </div>
@@ -115,31 +115,31 @@
                  {{ order.customer.user.get_full_name|default:order.customer.user.username }}
                </td>{% endif %}
             <td>
-              <span style="font-weight:700;color:#B81D38;">#{{ order.id }}</span>
+              <span class="fw-bold text-primary">#{{ order.id }}</span>
             </td>
-<td class="d-none d-md-table-cell" style="color:#000000;">
+<td class="d-none d-md-table-cell text-ink">
                {{ order.order_date|date:"M d, Y" }}
              </td>
              <td class="d-none d-md-table-cell">
-               <span style="font-weight:500;">
+               <span class="fw-medium">
                  {{ order.items.count }}
                  item{{ order.orderitem_set.count|pluralize }}
                </span>
              </td>
-            <td style="font-weight:700;">
+            <td class="fw-bold">
               KSh {{ order.get_total_amount }}
             </td>
-             <td class="d-none d-md-table-cell" style="color:#10B981;font-weight:600;">
+             <td class="d-none d-md-table-cell fw-semibold text-success-500">
                KSh {{ order.get_total_paid }}
              </td>
              {% if show_balance_ui %}
              <td class="d-none d-md-table-cell">
                {% if order.get_debt_outstanding_balance > 0 %}
-                 <span style="color:#EF4444;font-weight:700;">
+                 <span class="fw-bold text-danger-500">
                    KSh {{ order.get_debt_outstanding_balance }}
                  </span>
                {% else %}
-                 <span style="color:#10B981;font-weight:600;">
+                 <span class="fw-semibold text-success-500">
                    <i class="bi bi-check-circle-fill me-1"></i>Paid
                  </span>
                {% endif %}
@@ -163,9 +163,9 @@
           </tr>
           {% empty %}
            <tr>
-             <td colspan="{% if show_balance_ui %}9{% else %}8{% endif %}" class="text-center py-5" style="color:#000000;">
-               <i class="bi bi-inbox fs-1 d-block mb-3" style="color:#000000;"></i>
-               <div style="font-weight:600;font-size:1rem;margin-bottom:4px;">
+             <td colspan="{% if show_balance_ui %}9{% else %}8{% endif %}" class="text-center py-5 text-ink">
+               <i class="bi bi-inbox fs-1 d-block mb-3 text-ink"></i>
+               <div class="fw-semibold" style="font-size:1rem; margin-bottom:4px;">
                  No orders yet
                </div>
                <div style="font-size:0.875rem;margin-bottom:1rem;">

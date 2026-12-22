@@ -21,8 +21,8 @@
           <div class="stat-label mb-1">Total Orders</div>
           <div class="stat-value">{{ total_orders|default:"0" }}</div>
         </div>
-        <div class="stat-icon" style="background:#FFFFFF;">
-          <i class="bi bi-receipt" style="color:#B81D38;"></i>
+        <div class="stat-icon bg-white">
+          <i class="bi bi-receipt text-primary"></i>
         </div>
       </div>
     </div>
@@ -35,7 +35,7 @@
           <div class="stat-value">KSh {{ total_spent|default:"0" }}</div>
         </div>
         <div class="stat-icon" style="background:#D1FAE5;">
-          <i class="bi bi-cash-stack" style="color:#10B981;"></i>
+          <i class="bi bi-cash-stack text-success-500"></i>
         </div>
       </div>
     </div>
@@ -49,7 +49,7 @@
           <div class="stat-value">KSh {{ outstanding|default:"0" }}</div>
         </div>
         <div class="stat-icon" style="background:#FEF3C7;">
-          <i class="bi bi-exclamation-circle" style="color:#F59E0B;"></i>
+          <i class="bi bi-exclamation-circle text-warning-500"></i>
         </div>
       </div>
     </div>
@@ -63,7 +63,7 @@
           <div class="stat-value">{{ pending_orders|default:"0" }}</div>
         </div>
         <div class="stat-icon" style="background:#FEE2E2;">
-          <i class="bi bi-clock-history" style="color:#EF4444;"></i>
+          <i class="bi bi-clock-history text-danger-500"></i>
         </div>
       </div>
     </div>
@@ -102,11 +102,11 @@
             {% if show_balance_ui %}
             <td>
               {% if order.get_debt_outstanding_balance > 0 %}
-                <span style="color:#EF4444;font-weight:600;">
+                <span class="text-danger-500 fw-semibold">
                   KSh {{ order.get_debt_outstanding_balance }}
                 </span>
               {% else %}
-                <span style="color:#10B981;font-weight:600;">Paid</span>
+                <span class="text-success-500 fw-semibold">Paid</span>
               {% endif %}
             </td>
             {% endif %}
@@ -139,8 +139,8 @@
 <div class="row g-3 mt-2">
   <div class="col-12 col-md-4">
     <a href="{% url 'product_list' %}" class="card text-decoration-none p-3 d-flex flex-row align-items-center gap-3">
-      <div class="stat-icon" style="background:#FFFFFF;">
-        <i class="bi bi-grid" style="color:#B81D38;"></i>
+      <div class="stat-icon bg-white">
+        <i class="bi bi-grid text-primary"></i>
       </div>
       <div>
         <div class="fw-700" style="color:inherit;">Browse Products</div>
@@ -152,7 +152,7 @@
   <div class="col-12 col-md-4">
     <a href="{% url 'orders_list' %}" class="card text-decoration-none p-3 d-flex flex-row align-items-center gap-3">
       <div class="stat-icon" style="background:#D1FAE5;">
-        <i class="bi bi-list-check" style="color:#10B981;"></i>
+        <i class="bi bi-list-check text-success-500"></i>
       </div>
       <div>
         <div class="fw-700" style="color:inherit;">My Orders</div>
@@ -165,7 +165,7 @@
   <div class="col-12 col-md-4">
     <a href="{% url 'debts_list' %}" class="card text-decoration-none p-3 d-flex flex-row align-items-center gap-3">
       <div class="stat-icon" style="background:#FEF3C7;">
-        <i class="bi bi-wallet2" style="color:#F59E0B;"></i>
+        <i class="bi bi-wallet2 text-warning-500"></i>
       </div>
       <div>
         <div class="fw-700" style="color:inherit;">My Debts</div>
