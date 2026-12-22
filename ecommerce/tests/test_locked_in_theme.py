@@ -2,10 +2,10 @@
 from pathlib import Path
 
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from ecommerce.tests.factories import ProductFactory, StoreFactory
+from ecommerce.tests.factories import ProductFactory, StoreFactory, UserFactory
 
 
 def read_static(*parts):
@@ -162,3 +162,55 @@ class AuthPagesThemeTests(TestCase):
         self.assertIn('#FBBC05', html)
         self.assertIn('#EA4335', html)
         self.assertIn('Continue with Google', html)
+
+
+class DjangoAdminThemeTests(TestCase):
+    def test_admin_login_uses_locked_in_theme_assets_and_branding(self):
+        response = self.client.get(reverse('admin:login'))
+        html = response.content.decode()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('/static/css/admin.css', html)
+        self.assertIn('Inter+Tight', html)
+        self.assertIn('id="site-name"', html)
+        self.assertIn('class="brand-logo admin-brand-logo"', html)
+        self.assertIn('brand-logo__text', html)
+        self.assertIn('Admin', html)
+        self.assertIn('class="admin-footer"', html)
+        self.assertRegex(html, r'&copy; \d{4} Revive Enterprises')
+        self.assertIn('admin-login__form', html)
+        self.assertNotIn('admin/css/dark_mode.css', html)
+
+    def test_builtin_admin_index_keeps_structure_and_adds_theme(self):
+        admin_user = UserFactory(is_superuser=True, is_staff=True)
+        self.client.force_login(admin_user)
+        response = self.client.get(reverse('admin:index'))
+        html = response.content.decode()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('/static/css/admin.css', html)
+        self.assertIn('id="header"', html)
+        self.assertIn('id="branding"', html)
+        self.assertIn('id="site-name"', html)
+        self.assertIn('class="admin-footer"', html)
+        self.assertIn('class="module', html)
+
+    @override_settings(BRAND_NAME='Acme Store')
+    def test_admin_uses_configured_brand_name(self):
+        response = self.client.get(reverse('admin:login'))
+        html = response.content.decode()
+
+        self.assertIn('Acme Store Admin', html)
+        self.assertIn('aria-label="Acme Store"', html)
+
+    def test_admin_css_matches_locked_in_theme(self):
+        css = read_static('css', 'admin.css')
+
+        self.assertIn('--primary: #B81D38', css)
+        self.assertIn('--body-bg: #ffffff', css)
+        self.assertIn('--body-fg: #000000', css)
+        self.assertIn("'Inter Tight'", css)
+        self.assertIn('border: 1px solid #000000', css)
+        self.assertIn('border-radius: 4px', css)
+        self.assertIn('.login #container', css)
+        self.assertIn('#footer', css)

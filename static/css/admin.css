@@ -1,0 +1,972 @@
+/* ==========================================================================
+   Built-in Django admin — locked-in theme overrides
+   Black #000, white #FFF, red #B81D38, 1px borders, 4px radius.
+   ========================================================================== */
+
+html[data-theme="light"],
+:root {
+  --primary: #B81D38;
+  --secondary: #000000;
+  --accent: #B81D38;
+  --primary-fg: #ffffff;
+
+  --body-fg: #000000;
+  --body-bg: #ffffff;
+  --body-quiet-color: #000000;
+  --body-medium-color: #000000;
+  --body-loud-color: #000000;
+
+  --header-color: #000000;
+  --header-branding-color: #000000;
+  --header-bg: #ffffff;
+  --header-link-color: #000000;
+
+  --breadcrumbs-fg: #000000;
+  --breadcrumbs-link-fg: #000000;
+  --breadcrumbs-bg: #ffffff;
+
+  --link-fg: #B81D38;
+  --link-hover-color: #96172D;
+  --link-selected-fg: #B81D38;
+
+  --hairline-color: #000000;
+  --border-color: #000000;
+
+  --error-fg: #EF4444;
+
+  --darkened-bg: #ffffff;
+  --selected-bg: #ffffff;
+  --selected-row: #ffffff;
+
+  --button-fg: #ffffff;
+  --button-bg: #B81D38;
+  --button-hover-bg: #000000;
+  --default-button-bg: #B81D38;
+  --default-button-hover-bg: #000000;
+  --close-button-bg: #000000;
+  --close-button-hover-bg: #B81D38;
+  --delete-button-bg: #B81D38;
+  --delete-button-hover-bg: #000000;
+
+  --object-tools-fg: #ffffff;
+  --object-tools-bg: #000000;
+  --object-tools-hover-bg: #B81D38;
+
+  --font-family-primary: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-family-monospace: ui-monospace, Menlo, Monaco, "Cascadia Mono", Consolas, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+body {
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  background: #ffffff;
+  color: #000000;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5,
+.module h2, .module caption, .inline-group h2,
+#site-name, .object-tools a, .button, input[type=submit], input[type=button], a.button,
+#user-tools, .admin-brand-tag {
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+}
+
+h1 {
+  font-size: 1.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  color: #000000;
+  margin-bottom: 1.25rem;
+}
+
+h2, h3, h4, h5 {
+  color: #000000;
+  font-weight: 700;
+}
+
+a:link, a:visited {
+  color: #B81D38;
+}
+
+a:hover, a:focus {
+  color: #96172D;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #B81D38;
+  outline-offset: 2px;
+}
+
+/* Subtle red underline sweep for content links */
+#content a:not(.button):not(.addlink):not(.changelink):not(.deletelink):not(.viewlink):not(.viewsitelink):not(.section):not(.paginator a) {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.25s ease, color 0.15s ease;
+}
+
+#content a:not(.button):not(.addlink):not(.changelink):not(.deletelink):not(.viewlink):not(.viewsitelink):not(.section):not(.paginator a):hover {
+  color: #96172D;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  text-decoration: none;
+}
+
+/* Hide Django's light/dark toggle: the admin is locked to the light theme */
+.theme-toggle {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+#header {
+  background: #ffffff;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+  padding: 12px 28px;
+  gap: 16px;
+}
+
+#header a:link, #header a:visited, #logout-form button {
+  color: #000000;
+}
+
+#header a:hover, #header a:focus {
+  color: #B81D38;
+  text-decoration: none;
+}
+
+#branding {
+  align-items: center;
+}
+
+#site-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  color: #000000;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+#site-name a:link, #site-name a:visited {
+  color: inherit;
+}
+
+#site-name .brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#site-name .brand-logo__text {
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+  color: #B81D38;
+  white-space: nowrap;
+}
+
+.admin-brand-tag {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 2px;
+  padding: 0.15rem 0.4rem;
+  line-height: 1.2;
+}
+
+#user-tools {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+#user-tools a, #logout-form button {
+  color: #000000;
+  border-bottom: none;
+}
+
+#user-tools a:hover,
+#logout-form button:hover,
+#logout-form button:active {
+  color: #B81D38;
+  border-bottom: none;
+}
+
+/* --------------------------------------------------------------------------
+   Breadcrumbs
+   -------------------------------------------------------------------------- */
+div.breadcrumbs {
+  background: #ffffff;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+  padding: 10px 28px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+div.breadcrumbs a {
+  color: #000000;
+}
+
+div.breadcrumbs a:hover,
+div.breadcrumbs a:focus {
+  color: #B81D38;
+}
+
+/* --------------------------------------------------------------------------
+   Layout & sidebar
+   -------------------------------------------------------------------------- */
+#container {
+  background: #ffffff;
+}
+
+#content {
+  padding: 24px 28px 36px;
+}
+
+.main > .content {
+  background: #ffffff;
+}
+
+.toggle-nav-sidebar {
+  background-color: #ffffff;
+  border-right: 1px solid #000000;
+  color: #000000;
+}
+
+.toggle-nav-sidebar:hover,
+.toggle-nav-sidebar:focus {
+  background-color: #ffffff;
+  color: #B81D38;
+}
+
+#nav-sidebar {
+  background-color: #ffffff;
+  border-right: 1px solid #000000;
+  border-top-color: transparent;
+}
+
+#nav-sidebar a:link, #nav-sidebar a:visited {
+  color: #000000;
+}
+
+#nav-sidebar a:hover, #nav-sidebar a:focus {
+  color: #B81D38;
+}
+
+#nav-sidebar .current-app .section:link,
+#nav-sidebar .current-app .section:visited {
+  color: #B81D38;
+}
+
+#nav-sidebar .current-model {
+  background: #ffffff;
+  font-weight: 700;
+}
+
+#nav-sidebar .current-model a:link,
+#nav-sidebar .current-model a:visited {
+  color: #B81D38;
+}
+
+#nav-filter {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #000000;
+  padding: 6px 8px;
+}
+
+#nav-filter:focus {
+  border-color: #B81D38;
+  outline: 2px solid #B81D38;
+  outline-offset: -1px;
+}
+
+/* --------------------------------------------------------------------------
+   Modules & dashboard
+   -------------------------------------------------------------------------- */
+.module {
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  box-shadow: none;
+}
+
+.module h2, .module caption, .inline-group h2 {
+  background: #ffffff;
+  color: #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 10px 14px;
+  border-bottom: 1px solid #000000;
+}
+
+.module caption a.section:link,
+.module caption a.section:visited,
+.module h2 a:link,
+.module h2 a:visited {
+  color: #000000;
+}
+
+.module caption a.section:hover,
+.module h2 a:hover {
+  color: #B81D38;
+}
+
+.module table {
+  width: 100%;
+}
+
+.module table th,
+.module table td {
+  border-bottom: 1px solid #000000;
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+
+.module table tr:last-child th,
+.module table tr:last-child td {
+  border-bottom: none;
+}
+
+.module table th a:link,
+.module table th a:visited {
+  color: #000000;
+  font-weight: 600;
+}
+
+.module table th a:hover {
+  color: #B81D38;
+}
+
+.module table td {
+  color: #000000;
+}
+
+#content-related {
+  background: transparent;
+}
+
+#content-related .module h2 {
+  background: #ffffff;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+}
+
+#content-related h3 {
+  color: #000000;
+}
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+fieldset {
+  border-top: 1px solid #000000;
+}
+
+fieldset.module {
+  border: 1px solid #000000;
+}
+
+input, textarea, select, .form-row p, form .button {
+  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+
+input:not([type]), input[type=text], input[type=password], input[type=email],
+input[type=url], input[type=number], input[type=tel], textarea, select,
+.vTextField {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  padding: 7px 9px;
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: none;
+}
+
+input:not([type]):focus, input[type=text]:focus, input[type=password]:focus,
+input[type=email]:focus, input[type=url]:focus, input[type=number]:focus,
+input[type=tel]:focus, textarea:focus, select:focus, .vTextField:focus {
+  border-color: #B81D38;
+  outline: 2px solid #B81D38;
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+select {
+  height: 2rem;
+}
+
+.help, p.help, form p.help, div.help, form div.help, div.help li {
+  color: #000000;
+}
+
+.form-row {
+  padding: 10px 14px;
+  border-bottom: 1px solid #000000;
+}
+
+.form-row:last-child {
+  border-bottom: none;
+}
+
+.form-row label {
+  color: #000000;
+  font-weight: 600;
+}
+
+.aligned label {
+  font-weight: 600;
+  color: #000000;
+}
+
+.form-row.errors {
+  background: #ffffff;
+  border-left: 3px solid #EF4444;
+}
+
+.errorlist {
+  color: #EF4444;
+}
+
+.errornote {
+  background: #ffffff;
+  border: 1px solid #EF4444;
+  border-radius: 4px;
+  color: #EF4444;
+  padding: 10px 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons & object tools
+   -------------------------------------------------------------------------- */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #B81D38;
+  border: 1px solid #B81D38;
+  border-radius: 4px;
+  color: #ffffff;
+  padding: 9px 14px;
+  box-shadow: none;
+}
+
+.button:hover, .button:focus, .button:active,
+input[type=submit]:hover, input[type=submit]:focus, input[type=submit]:active,
+input[type=button]:hover, input[type=button]:focus, input[type=button]:active,
+.submit-row input:hover, .submit-row input:focus,
+a.button:hover, a.button:focus {
+  background: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+.button.default, input[type=submit].default, .submit-row input.default {
+  background: #B81D38;
+  border: 1px solid #B81D38;
+  font-weight: 700;
+}
+
+.button.default:hover, .button.default:focus,
+input[type=submit].default:hover, input[type=submit].default:focus,
+.submit-row input.default:hover, .submit-row input.default:focus {
+  background: #000000;
+  border-color: #000000;
+}
+
+.button[disabled], input[type=submit][disabled], input[type=button][disabled],
+.button[disabled].default, input[type=submit][disabled].default {
+  background: #ffffff !important;
+  border: 1px solid #000000 !important;
+  color: rgba(0, 0, 0, 0.45) !important;
+  opacity: 1;
+}
+
+.submit-row {
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.submit-row a.deletelink {
+  background: #ffffff;
+  border: 1px solid #EF4444;
+  border-radius: 4px;
+  color: #EF4444;
+  padding: 8px 12px;
+}
+
+.submit-row a.deletelink:hover {
+  background: #EF4444;
+  color: #ffffff;
+}
+
+.object-tools {
+  margin: 0 0 14px;
+}
+
+.object-tools a, .object-tools a:link, .object-tools a:visited {
+  background: #000000;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 8px 12px;
+}
+
+.object-tools a:hover, .object-tools a:focus {
+  background: #B81D38;
+  border-color: #B81D38;
+  color: #ffffff;
+}
+
+.object-tools a.addlink {
+  background: #B81D38;
+  border-color: #B81D38;
+}
+
+.object-tools a.addlink:hover {
+  background: #000000;
+  border-color: #000000;
+}
+
+/* --------------------------------------------------------------------------
+   Tables, changelists & filters
+   -------------------------------------------------------------------------- */
+table {
+  border-collapse: collapse;
+}
+
+table thead th {
+  background: #ffffff;
+  color: #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #000000;
+  padding: 10px 12px;
+}
+
+table thead th a:link, table thead th a:visited {
+  color: #000000;
+}
+
+table tbody th, table tbody td {
+  border-bottom: 1px solid #000000;
+  color: #000000;
+  padding: 10px 12px;
+}
+
+table tbody tr:hover,
+table tbody tr.selected {
+  background: #ffffff;
+}
+
+#changelist {
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 4px;
+}
+
+#changelist .changelist-form-container {
+  background: #ffffff;
+}
+
+#changelist table thead th {
+  background: #ffffff;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+}
+
+#changelist table tbody tr:hover {
+  background: #ffffff;
+}
+
+#changelist .actions {
+  background: #ffffff;
+  border-bottom: 1px solid #000000;
+  color: #000000;
+  padding: 10px 14px;
+}
+
+#changelist .actions select {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #000000;
+}
+
+#changelist .actions .button {
+  background: #B81D38;
+  border: 1px solid #B81D38;
+  color: #ffffff;
+}
+
+#changelist .actions .button:hover {
+  background: #000000;
+  border-color: #000000;
+}
+
+#changelist-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#changelist-search input[type=text] {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  min-width: 220px;
+}
+
+#changelist-filter {
+  border-left: 1px solid #000000;
+  background: #ffffff;
+}
+
+#changelist-filter h2 {
+  background: #ffffff;
+  border-bottom: 1px solid #000000;
+  color: #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#changelist-filter h3 {
+  color: #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+#changelist-filter li.selected a {
+  color: #B81D38;
+  font-weight: 700;
+}
+
+#changelist-filter a:link, #changelist-filter a:visited {
+  color: #000000;
+}
+
+#changelist-filter a:hover {
+  color: #B81D38;
+}
+
+.paginator {
+  background: #ffffff;
+  border-top: 1px solid #000000;
+  color: #000000;
+  padding: 10px 14px;
+}
+
+.paginator a, .paginator .this-page {
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  color: #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  padding: 4px 9px;
+}
+
+.paginator a:hover {
+  background: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+.paginator .this-page {
+  background: #B81D38;
+  border-color: #B81D38;
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   Messages, inline groups, selectors
+   -------------------------------------------------------------------------- */
+ul.messagelist li {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #000000;
+  box-shadow: none;
+}
+
+ul.messagelist li.success {
+  border-color: #10B981;
+}
+
+ul.messagelist li.warning {
+  border-color: #F59E0B;
+}
+
+ul.messagelist li.error {
+  border-color: #EF4444;
+}
+
+.inline-group {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.inline-related h3 {
+  background: #ffffff;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.75rem;
+}
+
+.selector h2 {
+  background: #ffffff;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+}
+
+.selector .selector-filter {
+  background: #ffffff;
+  border-bottom: 1px solid #000000;
+  color: #000000;
+}
+
+.selector-chosen h2 {
+  background: #000000;
+  color: #ffffff;
+  border-bottom: 1px solid #000000;
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+#footer {
+  background: #ffffff;
+  border-top: 1px solid #000000;
+  color: #000000;
+  padding: 14px 28px;
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.admin-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.admin-footer__copy {
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+/* --------------------------------------------------------------------------
+   Admin login
+   -------------------------------------------------------------------------- */
+.login {
+  background: #ffffff;
+}
+
+.login #container {
+  width: 28em;
+  min-width: 300px;
+  margin: 72px auto;
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.login #header {
+  height: auto;
+  padding: 18px 20px;
+  justify-content: center;
+  border-bottom: 1px solid #000000;
+}
+
+.login #header #branding {
+  justify-content: center;
+}
+
+.login #content {
+  padding: 22px 26px 26px;
+}
+
+.admin-login__subtitle {
+  text-align: center;
+  font-size: 0.85rem;
+  color: #000000;
+  margin: 0 0 1.25rem;
+}
+
+.admin-login__form .form-row {
+  padding: 0 0 14px;
+  border-bottom: none;
+}
+
+.admin-login__form .form-row label {
+  display: block;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.8;
+  color: #000000;
+}
+
+.login .form-row #id_username,
+.login .form-row #id_password {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  padding: 9px 10px;
+  background: #ffffff;
+  color: #000000;
+}
+
+.login .form-row #id_username:focus,
+.login .form-row #id_password:focus {
+  border-color: #B81D38;
+  outline: 2px solid #B81D38;
+  outline-offset: -1px;
+}
+
+.login .submit-row {
+  background: transparent;
+  border: none;
+  padding: 10px 0 0;
+  margin: 0;
+  text-align: center;
+  display: block;
+}
+
+.login .submit-row input[type=submit] {
+  width: 100%;
+  padding: 10px 14px;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #B81D38;
+  border: 1px solid #B81D38;
+  border-radius: 4px;
+  color: #ffffff;
+}
+
+.login .submit-row input[type=submit]:hover,
+.login .submit-row input[type=submit]:focus {
+  background: #000000;
+  border-color: #000000;
+}
+
+.login .password-reset-link {
+  text-align: center;
+  margin-top: 4px;
+  font-size: 0.8rem;
+}
+
+.login .password-reset-link a {
+  color: #B81D38;
+}
+
+.login .password-reset-link a:hover {
+  color: #96172D;
+  text-decoration: underline;
+}
+
+.login #footer {
+  border-top: 1px solid #000000;
+  padding: 12px 20px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  #header {
+    padding: 10px 16px;
+    flex-wrap: wrap;
+  }
+
+  div.breadcrumbs {
+    padding: 8px 16px;
+  }
+
+  #content {
+    padding: 18px 16px 28px;
+  }
+
+  #footer {
+    padding: 12px 16px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  #site-name .brand-logo__text {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
