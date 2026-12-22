@@ -13,13 +13,13 @@
     <p>Welcome back, {{ user.username }}. Here's your store overview.</p>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <a href="{% url 'consignment_list' %}" class="btn btn-outline-info" style="flex: 1 1 auto; min-width: 0;">
+    <a href="{% url 'consignment_list' %}" class="btn btn-outline-primary" style="flex: 1 1 auto; min-width: 0;">
       <i class="bi bi-truck me-1"></i> Consignments
     </a>
-    <a href="{% url 'expense_list' %}" class="btn btn-outline-warning" style="flex: 1 1 auto; min-width: 0;">
+    <a href="{% url 'expense_list' %}" class="btn btn-outline-primary" style="flex: 1 1 auto; min-width: 0;">
       <i class="bi bi-wallet2 me-1"></i> Expenses
     </a>
-    <a href="{% url 'financial_report' %}" class="btn btn-outline-success" style="flex: 1 1 auto; min-width: 0;">
+    <a href="{% url 'financial_report' %}" class="btn btn-outline-primary" style="flex: 1 1 auto; min-width: 0;">
       <i class="bi bi-graph-up me-1"></i> Financial Report
     </a>
     <a href="{% url 'admin_products_list' %}" class="btn btn-outline-primary" style="flex: 1 1 auto; min-width: 0;">
@@ -116,6 +116,7 @@
   const labels = raw.map(d => d.month);
   const totals = raw.map(d => d.total);
 
+  Chart.defaults.color = '#000000';
   const ctx = document.getElementById('revenueChart').getContext('2d');
 
   new Chart(ctx, {
@@ -144,7 +145,7 @@
             }
           },
           grid: {
-            color: 'rgba(0,0,0,0.05)'
+            color: 'rgba(0,0,0,0.12)'
           }
         },
         x: {

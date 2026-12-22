@@ -98,6 +98,7 @@
   const labels = rawData.map(d => d.month);
   const counts = rawData.map(d => d.count);
 
+  Chart.defaults.color = '#000000';
   new Chart(document.getElementById('ordersChart').getContext('2d'), {
     type: 'bar',
     data: {
@@ -118,7 +119,7 @@
             precision: 0
           },
           grid: {
-            color: 'rgba(0,0,0,0.05)'
+            color: 'rgba(0,0,0,0.12)'
           }
         },
         x: {

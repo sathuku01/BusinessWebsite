@@ -214,3 +214,34 @@ class DjangoAdminThemeTests(TestCase):
         self.assertIn('border-radius: 4px', css)
         self.assertIn('.login #container', css)
         self.assertIn('#footer', css)
+
+
+class LegacyUtilityCleanupTests(TestCase):
+    def test_utilities_css_uses_locked_in_palette_and_radii(self):
+        css = read_static('css', 'utilities.css')
+
+        for old_value in ['#4F46E5', '#EEF2FF', '#F3F4F6', '#E5E7EB', 'Quicksand', 'border-radius: 8px']:
+            self.assertNotIn(old_value, css)
+        self.assertIn('border-radius: 4px', css)
+        self.assertIn('.badge-category', css)
+        self.assertIn('border: 1px solid #B81D38', css)
+
+    def test_charts_use_red_series_with_black_axes(self):
+        for name in ('reports.html', 'admin_dashboard.html'):
+            with self.subTest(template=name):
+                html = Path(settings.BASE_DIR, 'ecommerce', 'templates', 'ecommerce', name).read_text()
+                self.assertIn("Chart.defaults.color = '#000000'", html)
+                self.assertIn("'#B81D38'", html)
+                self.assertNotIn('#0d6efd', html)
+                self.assertNotIn('#E07A5F', html)
+
+    def test_navbar_and_product_cards_drop_rounded_pill(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+        self.assertNotIn('rounded-pill', html)
+
+    def test_admin_dashboard_navigation_actions_use_theme_variants(self):
+        html = Path(settings.BASE_DIR, 'ecommerce', 'templates', 'ecommerce', 'admin_dashboard.html').read_text()
+        self.assertNotIn('btn-outline-info', html)
+        self.assertNotIn('btn-outline-warning', html)
+        self.assertNotIn('btn-outline-success', html)
