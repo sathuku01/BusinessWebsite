@@ -342,13 +342,13 @@ class LegacyUtilityCleanupTests(TestCase):
         self.assertIn('border: 1px solid #B81D38', css)
 
     def test_charts_use_red_series_with_black_axes(self):
-        for name in ('reports.html', 'admin_dashboard.html'):
-            with self.subTest(template=name):
-                html = Path(settings.BASE_DIR, 'ecommerce', 'templates', 'ecommerce', name).read_text()
-                self.assertIn("Chart.defaults.color = '#000000'", html)
-                self.assertIn("'#B81D38'", html)
-                self.assertNotIn('#0d6efd', html)
-                self.assertNotIn('#E07A5F', html)
+        for name in ('reports.js', 'admin-dashboard.js'):
+            with self.subTest(script=name):
+                js = read_static('js', name)
+                self.assertIn("Chart.defaults.color = '#000000'", js)
+                self.assertIn("'#B81D38'", js)
+                self.assertNotIn('#0d6efd', js)
+                self.assertNotIn('#E07A5F', js)
 
     def test_navbar_and_product_cards_drop_rounded_pill(self):
         response = self.client.get(reverse('product_list'))
