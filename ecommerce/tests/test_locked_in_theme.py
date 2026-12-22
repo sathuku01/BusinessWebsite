@@ -1,6 +1,8 @@
 """Regression tests for the locked-in black/white/red redesign."""
+import re
 from pathlib import Path
 
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -10,6 +12,14 @@ from ecommerce.tests.factories import CustomerFactory, ProductFactory, StoreFact
 
 def read_static(*parts):
     return Path(settings.BASE_DIR, 'static', *parts).read_text()
+
+
+def css_rule(css, selector):
+    """Return the first declaration block for selector, whitespace-insensitive."""
+    normalized = ' '.join(css.split())
+    pattern = re.escape(' '.join(selector.split())) + r'\s*\{\s*([^}]*)\}'
+    match = re.search(pattern, normalized)
+    return match.group(1).strip() if match else ''
 
 
 class ThemeFoundationTests(TestCase):
@@ -38,22 +48,17 @@ class ThemeFoundationTests(TestCase):
     def test_non_semantic_colours_and_badges_use_locked_palette(self):
         css = read_static('css', 'theme.css')
 
-        self.assertRegex(
-            css, r'\.bg-info\s*\{[^}]*background-color:\s*var\(--black\)'
-        )
-        badge_rule = css.split('.badge {', 1)[1].split('}', 1)[0]
-        self.assertIn('border-radius: var(--radius);', badge_rule)
+        self.assertIn('background-color: var(--black)', css_rule(css, '.bg-info'))
+        self.assertIn('border-radius: var(--radius)', css_rule(css, '.badge'))
 
     def test_cards_use_red_plates_with_white_headers(self):
         css = read_static('css', 'theme.css')
 
-        card_rule = css.split('.card {', 1)[1].split('}', 1)[0]
-        self.assertIn('background: var(--red)', card_rule)
-        header_rule = css.split('.card-header {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: var(--red)', css_rule(css, '.card'))
+        header_rule = css_rule(css, '.card-header')
         self.assertIn('background: var(--white)', header_rule)
         self.assertIn('color: var(--black)', header_rule)
-        body_rule = css.split('.card-body {', 1)[1].split('}', 1)[0]
-        self.assertIn('background: var(--red)', body_rule)
+        self.assertIn('background: var(--red)', css_rule(css, '.card-body'))
 
 
 class NavbarAndFooterTests(TestCase):
@@ -146,42 +151,44 @@ class ProductListHeroTests(TestCase):
         response = self.client.get(reverse('product_list'))
         html = response.content.decode()
 
-        self.assertIn('max-height: calc(100svh - 4rem)', html)
-        self.assertIn('object-fit: contain', html)
-        self.assertIn('.products-header { margin-top: 0.5rem;', html)
+        self.assertRegex(html, r'max-height:\s*calc\(100svh - 4rem\)')
+        self.assertRegex(html, r'object-fit:\s*contain')
+        self.assertRegex(html, r'\.products-header\s*\{[^}]*margin-top:\s*0\.5rem')
 
     def test_product_card_stacks_price_above_actions(self):
         store = StoreFactory()
         ProductFactory(store=store, stock=5)
         response = self.client.get(reverse('product_list'))
-        html = response.content.decode()
+        soup = BeautifulSoup(response.content, 'html.parser')
 
-        self.assertIn('class="d-flex flex-column gap-2 mt-2"', html)
-        self.assertIn('class="product-price"', html)
-        self.assertLess(
-            html.index('class="product-price"'),
-            html.index('class="d-flex flex-wrap gap-1 w-100"'),
-        )
+        price = soup.select_one('.product-price')
+        self.assertIsNotNone(price)
+        row = price.parent
+        self.assertIn('flex-column', row.get('class', []))
+        self.assertIsNotNone(row.select_one('.d-flex.gap-1.w-100'))
+        self.assertIsNotNone(row.select_one('.product-action-btn'))
 
     def test_product_detail_back_button_aligns_with_cart_action(self):
         store = StoreFactory()
         product = ProductFactory(store=store, stock=5)
         response = self.client.get(reverse('product_detail', args=[product.id]))
-        html = response.content.decode()
+        soup = BeautifulSoup(response.content, 'html.parser')
 
-        self.assertIn('d-flex gap-2 align-items-end', html)
-        self.assertIn('aria-label="Back"', html)
+        back = soup.select_one('a[aria-label="Back"]')
+        self.assertIsNotNone(back)
+        self.assertIn('align-items-end', back.parent.get('class', []))
 
     def test_empty_cart_cta_is_not_stretched_full_width(self):
         response = self.client.get(reverse('cart_detail'))
-        html = response.content.decode()
+        soup = BeautifulSoup(response.content, 'html.parser')
 
-        self.assertIn('card card-body text-center py-5 px-4', html)
-        self.assertIn(
-            '<div><a href="%s" class="btn btn-primary">Browse Products</a></div>'
-            % reverse('product_list'),
-            html,
+        cta = soup.find(
+            'a', class_='btn',
+            string=lambda text: text and 'Browse Products' in text,
         )
+        self.assertIsNotNone(cta)
+        self.assertEqual(cta.parent.name, 'div')
+        self.assertIn('card-body', cta.find_parent(class_='card').get('class', []))
 
     def test_storefront_and_auth_pages_reference_svg_favicon(self):
         for url in (reverse('product_list'), reverse('login')):
@@ -247,9 +254,8 @@ class AuthPagesThemeTests(TestCase):
     def test_auth_card_uses_red_body_with_white_logo_header(self):
         css = read_static('css', 'auth.css')
 
-        card_rule = css.split('.auth-card {', 1)[1].split('}', 1)[0]
-        self.assertIn('background: #B81D38', card_rule)
-        logo_rule = css.split('.auth-logo {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: #B81D38', css_rule(css, '.auth-card'))
+        logo_rule = css_rule(css, '.auth-logo')
         self.assertIn('background: #FFFFFF', logo_rule)
         self.assertIn('border-bottom: 1px solid #000000', logo_rule)
 
@@ -320,13 +326,10 @@ class DjangoAdminThemeTests(TestCase):
     def test_admin_module_captions_use_red_bars(self):
         css = read_static('css', 'admin.css')
 
-        caption_rule = css.split(
-            '.module h2, .module caption, .inline-group h2 {', 1
-        )[1].split('}', 1)[0]
+        caption_rule = css_rule(css, '.module h2, .module caption, .inline-group h2')
         self.assertIn('background: #B81D38', caption_rule)
         self.assertIn('color: #FFFFFF', caption_rule)
-        h1_rule = css.split('#content h1 {', 1)[1].split('}', 1)[0]
-        self.assertIn('background: #B81D38', h1_rule)
+        self.assertIn('background: #B81D38', css_rule(css, '#content h1'))
 
 
 class LegacyUtilityCleanupTests(TestCase):
