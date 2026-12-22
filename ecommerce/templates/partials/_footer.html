@@ -1,0 +1,9 @@
+<footer class="site-footer">
+  <div class="container d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+    <div class="site-footer__brand">
+      {% include 'partials/_brand_logo.html' with link_class='footer-brand' height='32' hide_text=True %}
+    </div>
+    <p class="site-footer__copy mb-0">&copy; {% now "Y" %} {{ brand.name }}</p>
+    {# Contacts and social links will be added here later. #}
+  </div>
+</footer>

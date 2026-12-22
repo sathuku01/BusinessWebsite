@@ -56,11 +56,18 @@ class BrandLogoRenderingTests(TestCase):
                 self.assertContains(response, expected_title)
 
     def test_navbar_wordmark_keeps_original_brand_font_and_size(self):
+        from pathlib import Path
+        from django.conf import settings
+
         response = self.client.get(reverse('product_list'))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "font-family: 'Quicksand', sans-serif")
-        self.assertContains(response, 'font-size: 1.75rem')
+        self.assertContains(response, 'class="brand-logo__text">Revive Enterprises</span>')
+        theme_css = Path(settings.BASE_DIR / 'static' / 'css' / 'theme.css').read_text()
+        self.assertIn("--font-heading: 'Inter Tight'", theme_css)
+        self.assertIn('.navbar-floating .brand-logo__text', theme_css)
+        self.assertIn('font-size: 1.75rem;', theme_css)
+        self.assertNotIn('Quicksand', response.content.decode())
 
     def test_auth_wordmark_font_size(self):
         pages = [

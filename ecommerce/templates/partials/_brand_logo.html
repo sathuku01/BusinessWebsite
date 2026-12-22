@@ -8,5 +8,5 @@
        alt=""
        class="brand-logo__img"
        style="height: {{ height|default:'36' }}px; width: auto; display: block;">
-  <span class="brand-logo__text">{{ brand.name }}</span>
+  {% if not hide_text %}<span class="brand-logo__text">{{ brand.name }}</span>{% endif %}
 </a>
