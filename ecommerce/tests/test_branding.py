@@ -103,6 +103,14 @@ class BrandLogoRenderingTests(TestCase):
             % reverse('product_list'),
         )
 
+    def test_footer_brand_link_defaults_to_product_list(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+        footer = html.split('class="site-footer"', 1)[1].split('</footer>', 1)[0]
+
+        self.assertIn('href="%s"' % reverse('product_list'), footer)
+        self.assertNotIn('brand-logo__text', footer)
+
     @override_settings(BRAND_NAME='Acme Store')
     def test_brand_name_comes_from_settings(self):
         response = self.client.get(reverse('product_list'))
