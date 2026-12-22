@@ -1,0 +1,187 @@
+/* Auth pages — shared locked-in styling */
+
+.auth-body {
+  background: #FFFFFF;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-shell {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.auth-card {
+  background: #FFFFFF;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 2.5rem;
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-card--wide {
+  max-width: 460px;
+}
+
+.auth-logo {
+  margin-bottom: 0.25rem;
+}
+
+.auth-logo .brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth-logo .brand-logo__text {
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #B81D38;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* Mobile lockup keeps the mark and hides the wordmark so it never overflows */
+@media (max-width: 575.98px) {
+  .auth-logo .brand-logo__text {
+    font-size: 1.35rem;
+  }
+}
+
+.auth-subtitle {
+  font-size: 0.875rem;
+  color: #000000;
+  margin-bottom: 2rem;
+}
+
+.auth-divider {
+  text-align: center;
+  color: #000000;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 1.25rem 0;
+  position: relative;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 42%;
+  height: 1px;
+  background: #000000;
+}
+
+.auth-divider::before { left: 0; }
+.auth-divider::after { right: 0; }
+
+.auth-footer {
+  text-align: center;
+  font-size: 0.875rem;
+  color: #000000;
+  margin-top: 1.5rem;
+}
+
+.auth-footer a {
+  color: #B81D38;
+  font-weight: 600;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.25s ease, color 0.15s ease;
+}
+
+.auth-footer a:hover {
+  color: #96172D;
+  background-position: 0 100%;
+  background-size: 100% 1px;
+  text-decoration: none;
+}
+
+.auth-submit {
+  padding: 0.65rem;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.google-btn {
+  padding: 0.65rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  border-radius: 4px;
+}
+
+.errorlist {
+  color: #dc3545;
+  font-size: 0.8rem;
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0;
+}
+
+.input-icon-wrap {
+  position: relative;
+}
+
+.input-icon-wrap > .bi {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #000000;
+  font-size: 1rem;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.input-icon-wrap .form-control {
+  padding-left: 2.2rem;
+}
+
+.password-toggle {
+  color: #000000;
+  border: none;
+  background: transparent;
+  z-index: 2;
+  line-height: 1;
+}
+
+.password-toggle .bi {
+  position: static;
+  color: #000000;
+  font-size: 1rem;
+}
+
+.password-toggle:hover,
+.password-toggle:focus {
+  color: #B81D38;
+}
+
+.password-toggle:hover .bi,
+.password-toggle:focus .bi {
+  color: #B81D38;
+}
+
+.auth-body .site-footer {
+  margin-top: 0;
+}
+
+@media (max-width: 575.98px) {
+  .auth-card {
+    padding: 1.75rem 1.25rem;
+  }
+}

@@ -114,3 +114,51 @@ class ProductListHeroTests(TestCase):
         self.assertIn('name="stock"', html)
         self.assertIn('name="min_price"', html)
         self.assertIn('name="max_price"', html)
+
+
+class AuthPagesThemeTests(TestCase):
+    def test_all_auth_pages_use_shared_locked_in_shell(self):
+        pages = [
+            reverse('login'),
+            reverse('register'),
+            reverse('password_reset_request'),
+        ]
+        for url in pages:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                html = response.content.decode()
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('/static/css/theme.css', html)
+                self.assertIn('/static/css/auth.css', html)
+                self.assertIn('/static/js/cursor.js', html)
+                self.assertIn('class="auth-card', html)
+                self.assertIn('class="site-footer"', html)
+                self.assertIn('class="cursor-dot"', html)
+                self.assertNotIn('Quicksand', html)
+                self.assertNotIn('DM Sans', html)
+
+    def test_register_page_keeps_required_asterisk_style(self):
+        response = self.client.get(reverse('register'))
+        html = response.content.decode()
+
+        self.assertIn('.required-asterisk', html)
+        self.assertIn('color: #EF4444', html)
+        self.assertIn('class="required-asterisk"', html)
+
+    def test_auth_css_uses_locked_in_palette_and_styles_toggle(self):
+        css = read_static('css', 'auth.css')
+
+        self.assertIn('border: 1px solid #000000', css)
+        self.assertIn('border-radius: 4px', css)
+        self.assertIn('color: #B81D38', css)
+        self.assertIn('font-size: 1.6rem', css)
+
+    def test_google_button_keeps_brand_colours(self):
+        response = self.client.get(reverse('login'))
+        html = response.content.decode()
+
+        self.assertIn('#4285F4', html)
+        self.assertIn('#34A853', html)
+        self.assertIn('#FBBC05', html)
+        self.assertIn('#EA4335', html)
+        self.assertIn('Continue with Google', html)

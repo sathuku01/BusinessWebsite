@@ -70,6 +70,14 @@ class BrandLogoRenderingTests(TestCase):
         self.assertNotIn('Quicksand', response.content.decode())
 
     def test_auth_wordmark_font_size(self):
+        from pathlib import Path
+        from django.conf import settings
+
+        auth_css = Path(settings.BASE_DIR / 'static' / 'css' / 'auth.css').read_text()
+        self.assertIn('.auth-logo .brand-logo__text', auth_css)
+        self.assertIn('font-size: 1.6rem;', auth_css)
+        self.assertIn("'Inter Tight'", auth_css)
+
         pages = [
             reverse('login'),
             reverse('register'),
@@ -80,7 +88,9 @@ class BrandLogoRenderingTests(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
-                self.assertContains(response, 'font-size: 1.6rem')
+                self.assertContains(response, '/static/css/auth.css')
+                self.assertNotContains(response, 'Quicksand')
+                self.assertNotContains(response, 'DM Sans')
 
     def test_logo_and_wordmark_are_a_single_link(self):
         response = self.client.get(reverse('product_list'))
