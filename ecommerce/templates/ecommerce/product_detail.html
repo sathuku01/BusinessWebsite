@@ -100,7 +100,7 @@
         </div>
       {% endif %}
 
-      <div class="d-flex gap-2">
+      <div class="d-flex gap-2 align-items-end">
         {% if not has_variations %}
           {% if product.stock > 0 %}
             <form method="post" action="{% url 'add_to_cart' product.id %}" class="flex-grow-1 d-inline">
