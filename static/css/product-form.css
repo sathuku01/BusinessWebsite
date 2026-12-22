@@ -260,7 +260,6 @@
 .product-form-page form .row.g-3 > [class*="col-"] {
   width: auto;
   max-width: none;
-  padding: 0;
 }
 
 @media (max-width: 767.98px) {
