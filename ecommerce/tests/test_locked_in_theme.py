@@ -5,7 +5,7 @@ from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from ecommerce.tests.factories import ProductFactory, StoreFactory, UserFactory
+from ecommerce.tests.factories import CustomerFactory, ProductFactory, StoreFactory, UserFactory
 
 
 def read_static(*parts):
@@ -361,12 +361,12 @@ class LegacyUtilityCleanupTests(TestCase):
 
 
 class CustomCursorScopeTests(TestCase):
-    def test_customer_dashboard_and_staff_pages_skip_custom_cursor(self):
-        customer = UserFactory()
-        self.client.force_login(customer)
+    def test_customer_pages_share_custom_cursor_and_staff_pages_skip_it(self):
+        customer = CustomerFactory()
+        self.client.force_login(customer.user)
         dashboard = self.client.get(reverse('dashboard'))
-        self.assertNotContains(dashboard, 'class="cursor-dot"')
-        self.assertNotContains(dashboard, 'js/cursor.js')
+        self.assertContains(dashboard, 'class="cursor-dot"')
+        self.assertContains(dashboard, 'js/cursor.js')
 
         admin = UserFactory(is_superuser=True, is_staff=True)
         self.client.force_login(admin)
@@ -380,3 +380,11 @@ class CustomCursorScopeTests(TestCase):
                 response = self.client.get(url)
                 self.assertContains(response, 'class="cursor-dot"')
                 self.assertContains(response, 'js/cursor.js')
+
+    def test_cursor_has_a_local_opt_out(self):
+        js = read_static('js', 'cursor.js')
+        self.assertIn("localStorage.getItem('reviveCursor')", js)
+        self.assertIn("localStorage.setItem('reviveCursor'", js)
+
+        response = self.client.get(reverse('product_list'))
+        self.assertContains(response, 'data-cursor-toggle')

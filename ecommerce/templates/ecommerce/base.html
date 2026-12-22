@@ -26,7 +26,7 @@
 
    <!-- Locked-in theme -->
    <link href="{% static 'css/theme.css' %}" rel="stylesheet">
-   {% if not is_admin and not is_manager and request.resolver_match.url_name != 'dashboard' %}
+   {% if not is_admin and not is_manager %}
    <script src="{% static 'js/cursor.js' %}" defer></script>
    {% endif %}
 </head>

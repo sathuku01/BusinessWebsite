@@ -1,6 +1,6 @@
 /* Custom desktop cursor: red dot + trailing ring that enlarges and inverts
-   over links, buttons and product cards. Disabled on touch devices and for
-   users who prefer reduced motion. */
+   over links, buttons and product cards. Disabled on touch devices, for
+   users who prefer reduced motion, and via the footer toggle. */
 (function () {
   var finePointer = window.matchMedia('(pointer: fine)').matches;
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10,10 +10,33 @@
   var ring = document.querySelector('.cursor-ring');
   if (!dot || !ring) return;
 
+  var toggle = document.querySelector('[data-cursor-toggle]');
+
+  function readPref() {
+    try { return window.localStorage.getItem('reviveCursor') !== 'off'; } catch (e) { return true; }
+  }
+
+  function applyPref(enabled) {
+    document.documentElement.classList.toggle('cursor-ready', enabled);
+    if (toggle) {
+      toggle.hidden = false;
+      toggle.textContent = enabled ? 'Cursor: on' : 'Cursor: off';
+      toggle.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+
+  applyPref(readPref());
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var enabled = !document.documentElement.classList.contains('cursor-ready');
+      try { window.localStorage.setItem('reviveCursor', enabled ? 'on' : 'off'); } catch (e) {}
+      applyPref(enabled);
+    });
+  }
+
   var interactiveSelector = 'a, button, .btn, .product-card, .gallery-nav, .dot, .nav-link, [role="button"], summary, label';
   var textSelector = 'input, textarea, select, [contenteditable="true"]';
-
-  document.documentElement.classList.add('cursor-ready');
 
   var mouseX = -100;
   var mouseY = -100;

@@ -1044,6 +1044,24 @@ a.link-sweep:hover {
   color: var(--black);
 }
 
+.site-footer__cursor-toggle {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-heading);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--black);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-footer__cursor-toggle:hover {
+  color: var(--red);
+}
+
 /* --------------------------------------------------------------------------
    Custom cursor — desktop only, disabled for reduced motion (JS adds .cursor-ready)
    -------------------------------------------------------------------------- */
