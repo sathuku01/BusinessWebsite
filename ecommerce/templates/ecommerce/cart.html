@@ -73,7 +73,7 @@
       <div class="d-flex gap-2 justify-content-center justify-content-md-end">
         <form method="post" action="{% url 'clear_cart' %}">
           {% csrf_token %}
-          <button type="submit" class="btn btn-outline-danger">Clear Cart</button>
+          <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Clear Cart</button>
         </form>
         {% if invalid_items %}
         <button type="button" class="btn btn-primary" disabled>Resolve cart issues to checkout</button>

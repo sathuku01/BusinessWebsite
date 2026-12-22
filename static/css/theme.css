@@ -578,6 +578,20 @@ strong, b {
   color: var(--white) !important;
 }
 
+/* Clear-cart action sits on a red plate: keep it red, edged in white */
+.cart-total-card .btn-outline-danger {
+  background: var(--red);
+  border-color: var(--white);
+  color: var(--white);
+}
+
+.cart-total-card .btn-outline-danger:hover,
+.cart-total-card .btn-outline-danger:focus {
+  background: var(--white) !important;
+  border-color: var(--white) !important;
+  color: var(--red) !important;
+}
+
 .btn-secondary {
   background: var(--black);
   border: 1px solid var(--black);
