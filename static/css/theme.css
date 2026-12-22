@@ -96,6 +96,11 @@ strong, b {
   color: var(--white) !important;
 }
 
+.bg-info {
+  background-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
 .text-bg-primary,
 .bg-primary {
   background-color: var(--red) !important;
@@ -640,13 +645,13 @@ strong, b {
    Badges — semantic status colours untouched, non-semantic tags outlined
    -------------------------------------------------------------------------- */
 .badge {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   font-weight: 600;
 }
 
 .badge-status {
   padding: 0.3em 0.75em;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -675,7 +680,7 @@ strong, b {
   font-size: 0.72rem;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
 }
 
 /* --------------------------------------------------------------------------

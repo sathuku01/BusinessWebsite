@@ -35,6 +35,15 @@ class ThemeFoundationTests(TestCase):
         self.assertIn('font-size: 1.75rem', css)
         self.assertIn('Inter Tight', css)
 
+    def test_non_semantic_colours_and_badges_use_locked_palette(self):
+        css = read_static('css', 'theme.css')
+
+        self.assertRegex(
+            css, r'\.bg-info\s*\{[^}]*background-color:\s*var\(--black\)'
+        )
+        badge_rule = css.split('.badge {', 1)[1].split('}', 1)[0]
+        self.assertIn('border-radius: var(--radius);', badge_rule)
+
 
 class NavbarAndFooterTests(TestCase):
     def test_navbar_is_floating_white_box(self):
