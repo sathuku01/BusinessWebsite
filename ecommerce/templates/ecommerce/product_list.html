@@ -26,32 +26,32 @@
 <!-- SEARCH & FILTER BAR -->
 <form method="get" class="card product-filters mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group product-filters__search" style="max-width:320px; flex: 1 1 280px; min-width: 0;">
+    <div class="input-group product-filters__search min-w-0" style="max-width:320px; flex: 1 1 280px;">
       <span class="input-group-text border-end-0">
         <i class="bi bi-search"></i>
       </span>
       <input type="text" id="productSearch" name="q" value="{{ search_query }}" class="form-control border-start-0"
              placeholder="Search products...">
     </div>
-    <select id="categoryFilter" name="category" class="form-select" style="max-width:180px; flex: 1 1 140px; min-width: 0;">
+    <select id="categoryFilter" name="category" class="form-select min-w-0" style="max-width:180px; flex: 1 1 140px;">
       <option value="">All Categories</option>
       {% for category in categories %}
         <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
       {% endfor %}
     </select>
-    <select id="brandFilter" name="brand" class="form-select" style="max-width:180px; flex: 1 1 140px; min-width: 0;">
+    <select id="brandFilter" name="brand" class="form-select min-w-0" style="max-width:180px; flex: 1 1 140px;">
       <option value="">All Brands</option>
       {% for brand in brands %}
         <option value="{{ brand.slug }}" {% if selected_brand == brand.slug %}selected{% endif %}>{{ brand.name }}</option>
       {% endfor %}
     </select>
-    <select id="stockFilter" name="stock" class="form-select" style="max-width:160px; flex: 1 1 130px; min-width: 0;">
+    <select id="stockFilter" name="stock" class="form-select min-w-0" style="max-width:160px; flex: 1 1 130px;">
       <option value="all" {% if selected_stock == 'all' %}selected{% endif %}>All Stock</option>
       <option value="instock" {% if selected_stock == 'instock' %}selected{% endif %}>In Stock</option>
       <option value="outofstock" {% if selected_stock == 'outofstock' %}selected{% endif %}>Out of Stock</option>
     </select>
-    <input type="number" name="min_price" value="{{ min_price }}" min="0" step="0.01" class="form-control" style="max-width:130px; flex: 1 1 110px; min-width: 0;" placeholder="Min price">
-    <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control" style="max-width:130px; flex: 1 1 110px; min-width: 0;" placeholder="Max price">
+    <input type="number" name="min_price" value="{{ min_price }}" min="0" step="0.01" class="form-control min-w-0" placeholder="Min price" style="max-width:130px; flex: 1 1 110px;">
+    <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control min-w-0" placeholder="Max price" style="max-width:130px; flex: 1 1 110px;">
     <button type="submit" class="btn btn-primary" style="flex-shrink: 0;">Filter</button>
     <a href="{% url 'product_list' %}" class="btn btn-outline-secondary" style="flex-shrink: 0;">Clear</a>
   </div>
@@ -73,7 +73,7 @@
           <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
           {% endfor %}
           {% if not product.images.all %}
-          <div class="placeholder-image bg-white" style="aspect-ratio:1; display:flex; align-items:center; justify-content:center;">
+          <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center" style="display:flex;">
             <i class="bi bi-image fs-1" style="color:var(--black);"></i>
           </div>
           {% endif %}
@@ -103,12 +103,12 @@
             {% endif %}
           {% elif product.stock > 0 %}
             {% if is_manager or is_admin %}
-            <span class="stock-badge" style="background:#D1FAE5;color:#065F46;">
+            <span class="stock-badge bg-success-100" style="color:#065F46;">
               {{ product.stock }} left
             </span>
             {% endif %}
           {% else %}
-            <span class="stock-badge" style="background:#FEE2E2;color:#991B1B;">
+            <span class="stock-badge bg-danger-100" style="color:#991B1B;">
               Out of Stock
             </span>
           {% endif %}
@@ -128,7 +128,7 @@
             </a>
           {% elif product.stock > 0 %}
             <div class="d-flex flex-wrap gap-1 w-100">
-              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1 1 140px; min-width: 0;">
+              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form min-w-0" data-product-id="{{ product.id }}" style="flex: 1 1 140px;">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-outline-primary btn-sm product-action-btn w-100" title="Add to cart">
@@ -138,7 +138,7 @@
                   </span>
                 </button>
               </form>
-              <form method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1 1 140px; min-width: 0;">
+              <form class="min-w-0" method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1 1 140px;">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-primary btn-sm product-action-btn w-100">

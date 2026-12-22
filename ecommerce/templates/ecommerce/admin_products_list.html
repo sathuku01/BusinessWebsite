@@ -77,7 +77,7 @@
     </select>
     <button type="submit" class="btn btn-primary">Filter</button>
     <a href="{% url 'admin_products_list' %}" class="btn btn-outline-secondary">Clear</a>
-    <span class="ms-auto text-white" style="font-size:0.8rem;">
+    <span class="ms-auto text-white fs-xs">
       <span id="productCount">{{ filtered_count }}</span> products
     </span>
   </div>
@@ -124,7 +124,7 @@
           <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
           {% endfor %}
           {% if not product.images.all %}
-          <div class="placeholder-image bg-white" style="aspect-ratio:1; display:flex; align-items:center; justify-content:center;">
+          <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center" style="display:flex;">
             <i class="bi bi-image fs-1 text-ink"></i>
           </div>
           {% endif %}
@@ -166,35 +166,35 @@
         <div class="product-price mb-3">KSh {{ product.price }}</div>
         <div class="d-flex flex-wrap gap-2">
           <a href="{% url 'update_product' product.pk %}"
-             class="btn btn-sm btn-outline-secondary" style="flex: 1 1 120px; min-width: 0;">
+             class="btn btn-sm btn-outline-secondary min-w-0" style="flex: 1 1 120px;">
             <i class="bi bi-pencil me-1"></i> Edit
           </a>
           <button type="button"
-                  class="btn btn-sm btn-outline-primary" style="flex: 1 1 120px; min-width: 0;"
+                  class="btn btn-sm btn-outline-primary min-w-0"
                   data-bs-toggle="modal"
                   data-bs-target="#stockModal"
                   data-product-id="{{ product.pk }}"
                   data-product-name="{{ product.name }}"
-                  data-current-stock="{{ product.stock }}">
+                  data-current-stock="{{ product.stock }}" style="flex: 1 1 120px;">
             <i class="bi bi-arrow-up-down"></i> Stock
           </button>
           <a href="{% url 'delete_product' product.pk %}"
-             class="btn btn-sm btn-outline-danger" style="flex: 1 1 120px; min-width: 0;">
+             class="btn btn-sm btn-outline-danger min-w-0" style="flex: 1 1 120px;">
             <i class="bi bi-trash me-1"></i> Delete
           </a>
         </div>
         <div class="d-flex flex-wrap gap-2 mt-2">
           <button type="button"
-                  class="btn btn-sm {% if product.status == 'active' %}btn-outline-warning{% else %}btn-outline-success{% endif %}" style="flex: 1 1 140px; min-width: 0;"
+                  class="btn btn-sm {% if product.status == 'active' %}btn-outline-warning{% else %}btn-outline-success{% endif %} min-w-0"
                   data-bs-toggle="modal"
                   data-bs-target="#statusModal"
                   data-product-name="{{ product.display_name }}"
                   data-target-status="{% if product.status == 'active' %}inactive{% else %}active{% endif %}"
-                  data-action-url="{% url 'update_product_status' product.pk %}">
+                  data-action-url="{% url 'update_product_status' product.pk %}" style="flex: 1 1 140px;">
             <i class="bi bi-{% if product.status == 'active' %}eye-slash{% else %}eye{% endif %} me-1"></i>
             {% if product.status == 'active' %}Deactivate{% else %}Activate{% endif %}
           </button>
-          <a href="{% url 'product_status_history' product.pk %}" class="btn btn-sm btn-outline-secondary" style="flex: 1 1 140px; min-width: 0;">
+          <a href="{% url 'product_status_history' product.pk %}" class="btn btn-sm btn-outline-secondary min-w-0" style="flex: 1 1 140px;">
             <i class="bi bi-clock-history me-1"></i> History
           </a>
         </div>

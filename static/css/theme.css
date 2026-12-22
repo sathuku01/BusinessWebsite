@@ -84,6 +84,42 @@ strong, b {
   color: var(--black) !important;
 }
 
+.text-inherit {
+  color: inherit !important;
+}
+
+.min-w-0 {
+  min-width: 0 !important;
+}
+
+.fs-sm {
+  font-size: 0.875rem !important;
+}
+
+.fs-xs {
+  font-size: 0.8rem !important;
+}
+
+.fs-72 {
+  font-size: 0.72rem !important;
+}
+
+.flex-140 {
+  flex: 1 1 140px !important;
+}
+
+.ratio-square {
+  aspect-ratio: 1;
+}
+
+.bg-success-100 {
+  background: #D1FAE5 !important;
+}
+
+.bg-danger-100 {
+  background: #FEE2E2 !important;
+}
+
 /* Muted copy on a red plate turns white; white surfaces keep black */
 .card-body .text-muted,
 .card-body .form-text {

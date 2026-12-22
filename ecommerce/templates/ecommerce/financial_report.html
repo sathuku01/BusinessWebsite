@@ -8,9 +8,9 @@
     <p>Inventory and sales performance</p>
   </div>
   <form method="get" class="d-flex flex-wrap gap-2">
-    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control" style="width:auto; flex: 1 1 140px;" aria-label="Start date">
-    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control" style="width:auto; flex: 1 1 140px;" aria-label="End date">
-    <select name="product_status" class="form-select" style="width:auto; flex: 1 1 180px;" aria-label="Current product status">
+    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control w-auto" aria-label="Start date" style="flex: 1 1 140px;">
+    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control w-auto" aria-label="End date" style="flex: 1 1 140px;">
+    <select name="product_status" class="form-select w-auto" aria-label="Current product status" style="flex: 1 1 180px;">
       <option value="all" {% if product_status == 'all' %}selected{% endif %}>All Current Statuses</option>
       <option value="active" {% if product_status == 'active' %}selected{% endif %}>Active Products</option>
       <option value="inactive" {% if product_status == 'inactive' %}selected{% endif %}>Inactive Products</option>

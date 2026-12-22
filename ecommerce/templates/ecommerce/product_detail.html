@@ -12,7 +12,7 @@
         <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
         {% endfor %}
         {% if not product.images.all %}
-        <div class="placeholder-image bg-white" style="aspect-ratio:1; display:flex; align-items:center; justify-content:center;">
+        <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center" style="display:flex;">
           <i class="bi bi-image fs-1" style="color:var(--black);"></i>
         </div>
         {% endif %}
@@ -57,12 +57,12 @@
         {% endif %}
       {% elif product.stock > 0 %}
         {% if is_manager or is_admin %}
-        <span class="stock-badge mb-3 d-inline-block" style="background:#D1FAE5;color:#065F46;">
+        <span class="stock-badge mb-3 d-inline-block bg-success-100" style="color:#065F46;">
           {{ product.stock }} in stock
         </span>
         {% endif %}
       {% else %}
-        <span class="stock-badge mb-3 d-inline-block" style="background:#FEE2E2;color:#991B1B;">
+        <span class="stock-badge mb-3 d-inline-block bg-danger-100" style="color:#991B1B;">
           Out of Stock
         </span>
       {% endif %}

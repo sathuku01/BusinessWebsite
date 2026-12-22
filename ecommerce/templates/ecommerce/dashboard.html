@@ -34,7 +34,7 @@
           <div class="stat-label mb-1">Total </div>
           <div class="stat-value">KSh {{ total_spent|default:"0" }}</div>
         </div>
-        <div class="stat-icon" style="background:#D1FAE5;">
+        <div class="stat-icon bg-success-100">
           <i class="bi bi-cash-stack text-success-500"></i>
         </div>
       </div>
@@ -62,7 +62,7 @@
           <div class="stat-label mb-1">Pending Orders</div>
           <div class="stat-value">{{ pending_orders|default:"0" }}</div>
         </div>
-        <div class="stat-icon" style="background:#FEE2E2;">
+        <div class="stat-icon bg-danger-100">
           <i class="bi bi-clock-history text-danger-500"></i>
         </div>
       </div>
@@ -123,7 +123,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="{% if show_balance_ui %}8{% else %}7{% endif %}" class="text-center py-4" style="color:inherit;">
+            <td colspan="{% if show_balance_ui %}8{% else %}7{% endif %}" class="text-center py-4 text-inherit">
               <i class="bi bi-inbox fs-4 d-block mb-2"></i>
               No orders yet. <a href="{% url 'product_list' %}">Place your first order</a>
             </td>
@@ -143,22 +143,22 @@
         <i class="bi bi-grid text-primary"></i>
       </div>
       <div>
-        <div class="fw-700" style="color:inherit;">Browse Products</div>
-        <div style="font-size:0.8rem;color:inherit;">View all available items</div>
+        <div class="fw-700 text-inherit">Browse Products</div>
+        <div class="fs-xs text-inherit">View all available items</div>
       </div>
-      <i class="bi bi-arrow-right ms-auto" style="color:inherit;"></i>
+      <i class="bi bi-arrow-right ms-auto text-inherit"></i>
     </a>
   </div>
   <div class="col-12 col-md-4">
     <a href="{% url 'orders_list' %}" class="card text-decoration-none p-3 d-flex flex-row align-items-center gap-3">
-      <div class="stat-icon" style="background:#D1FAE5;">
+      <div class="stat-icon bg-success-100">
         <i class="bi bi-list-check text-success-500"></i>
       </div>
       <div>
-        <div class="fw-700" style="color:inherit;">My Orders</div>
-        <div style="font-size:0.8rem;color:inherit;">Track order status</div>
+        <div class="fw-700 text-inherit">My Orders</div>
+        <div class="fs-xs text-inherit">Track order status</div>
       </div>
-      <i class="bi bi-arrow-right ms-auto" style="color:inherit;"></i>
+      <i class="bi bi-arrow-right ms-auto text-inherit"></i>
     </a>
   </div>
   {% if has_unpaid_debt %}
@@ -168,10 +168,10 @@
         <i class="bi bi-wallet2 text-warning-500"></i>
       </div>
       <div>
-        <div class="fw-700" style="color:inherit;">My Debts</div>
-        <div style="font-size:0.8rem;color:inherit;">View outstanding balances</div>
+        <div class="fw-700 text-inherit">My Debts</div>
+        <div class="fs-xs text-inherit">View outstanding balances</div>
       </div>
-      <i class="bi bi-arrow-right ms-auto" style="color:inherit;"></i>
+      <i class="bi bi-arrow-right ms-auto text-inherit"></i>
     </a>
   </div>
   {% endif %}

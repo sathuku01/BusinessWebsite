@@ -42,7 +42,7 @@
             KSh {{ total_collected }}
           </div>
         </div>
-        <div class="stat-icon" style="background:#D1FAE5;">
+        <div class="stat-icon bg-success-100">
           <i class="bi bi-cash-stack text-success-500"></i>
         </div>
       </div>
@@ -133,7 +133,7 @@
             class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-x-circle me-1"></i>Clear
     </button>
-    <span class="ms-auto text-white" style="font-size:0.8rem;">
+    <span class="ms-auto text-white fs-xs">
       <span id="paymentCount">{{ payments|length }}</span> payments
     </span>
   </div>
@@ -188,7 +188,7 @@
             </td>
             <td class="d-none d-md-table-cell text-ink" style="font-size:0.82rem;">
               {{ payment.payment_date|date:"M d, Y" }}
-              <div style="font-size:0.72rem;">
+              <div class="fs-72">
                 {{ payment.payment_date|date:"g:i A" }}
               </div>
             </td>
