@@ -245,3 +245,25 @@ class LegacyUtilityCleanupTests(TestCase):
         self.assertNotIn('btn-outline-info', html)
         self.assertNotIn('btn-outline-warning', html)
         self.assertNotIn('btn-outline-success', html)
+
+
+class CustomCursorScopeTests(TestCase):
+    def test_customer_dashboard_and_staff_pages_skip_custom_cursor(self):
+        customer = UserFactory()
+        self.client.force_login(customer)
+        dashboard = self.client.get(reverse('dashboard'))
+        self.assertNotContains(dashboard, 'class="cursor-dot"')
+        self.assertNotContains(dashboard, 'js/cursor.js')
+
+        admin = UserFactory(is_superuser=True, is_staff=True)
+        self.client.force_login(admin)
+        admin_dashboard = self.client.get(reverse('admin_dashboard'))
+        self.assertNotContains(admin_dashboard, 'class="cursor-dot"')
+        self.assertNotContains(admin_dashboard, 'js/cursor.js')
+
+    def test_storefront_and_auth_pages_keep_custom_cursor(self):
+        for url in (reverse('product_list'), reverse('login')):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, 'class="cursor-dot"')
+                self.assertContains(response, 'js/cursor.js')

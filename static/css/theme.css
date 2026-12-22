@@ -574,6 +574,31 @@ strong, b {
   color: var(--black);
 }
 
+/* Password visibility toggle (storefront dashboard forms) */
+.password-toggle {
+  color: var(--black);
+  background: transparent;
+  border: none;
+  line-height: 1;
+  z-index: 2;
+}
+
+.password-toggle .bi {
+  position: static;
+  color: var(--black);
+  font-size: 1rem;
+}
+
+.password-toggle:hover,
+.password-toggle:focus {
+  color: var(--red);
+}
+
+.password-toggle:hover .bi,
+.password-toggle:focus .bi {
+  color: var(--red);
+}
+
 /* --------------------------------------------------------------------------
    Tables
    -------------------------------------------------------------------------- */
