@@ -220,10 +220,9 @@
       }
     });
 
-    // Password toggle visibility
-    function togglePassword(inputId, buttonId) {
+    // Password toggle visibility (hand-written toggles; widget toggles self-handle)
+    function togglePassword(inputId, button) {
       var input = document.getElementById(inputId);
-      var button = document.getElementById(buttonId);
       if (!input || !button) return;
 
       var icon = button.querySelector('i');
@@ -244,12 +243,12 @@
 
     // Initialize password toggles on DOM ready
     document.addEventListener('DOMContentLoaded', function() {
-      document.querySelectorAll('.password-toggle').forEach(function(button) {
+      document.querySelectorAll('.password-toggle:not([data-toggle-inline])').forEach(function(button) {
         var targetId = button.getAttribute('data-target');
         if (targetId) {
           button.addEventListener('click', function(e) {
             e.preventDefault();
-            togglePassword(targetId, button.id);
+            togglePassword(targetId, button);
           });
         }
       });

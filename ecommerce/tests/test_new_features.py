@@ -584,6 +584,27 @@ class PasswordToggleTests(TestCase):
         self.assertIn('bi-eye-slash', rendered)
         self.assertIn('DOMContentLoaded', rendered)
 
+    def test_toggle_handlers_are_not_double_bound(self):
+        """Widget toggles self-handle; the global handler only binds hand-written ones."""
+        from ecommerce.forms import CustomPasswordChangeForm
+
+        widget_rendered = str(CustomPasswordChangeForm(user=self.user))
+        self.assertIn('data-toggle-inline="true"', widget_rendered)
+
+        base_rendered = self._render_with_context('ecommerce/base.html', {})
+        self.assertIn('.password-toggle:not([data-toggle-inline])', base_rendered)
+        self.assertIn('togglePassword(targetId, button)', base_rendered)
+
+        staff_rendered = self._render_with_context(
+            'ecommerce/staff_form.html', {'staff': None, 'stores': []}
+        )
+        self.assertIn('data-target="id_staff_password"', staff_rendered)
+        from bs4 import BeautifulSoup
+
+        staff_toggle = BeautifulSoup(staff_rendered, 'html.parser').select_one('.password-toggle')
+        self.assertIsNotNone(staff_toggle)
+        self.assertFalse(staff_toggle.has_attr('data-toggle-inline'))
+
 
 class RequiredFieldAsteriskTests(TestCase):
     """Test that mandatory fields are identified with red asterisks in register form"""
