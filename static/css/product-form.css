@@ -50,7 +50,7 @@
   z-index: 0 !important;
 }
 
-.product-form-page .page-header > * {
+.product-form-page .page-header > *:not(.page-header__ghost) {
   position: relative;
   z-index: 1;
 }
