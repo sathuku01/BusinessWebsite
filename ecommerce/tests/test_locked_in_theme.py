@@ -96,12 +96,13 @@ class ProductListHeroTests(TestCase):
     def test_product_list_has_full_height_hero_with_animation_slot(self):
         response = self.client.get(reverse('product_list'))
         html = response.content.decode()
+        css = read_static('css', 'theme.css')
 
         self.assertIn('id="productHero"', html)
         self.assertIn('class="hero-animation"', html)
         self.assertIn('class="hero-animation__logo"', html)
-        self.assertIn('min-height: 100vh', html)
-        self.assertIn('prefers-reduced-motion: reduce', html)
+        self.assertIn('min-height: 100vh', css)
+        self.assertIn('prefers-reduced-motion: reduce', css)
 
     def test_hero_only_renders_on_product_list(self):
         store = StoreFactory()
@@ -116,12 +117,13 @@ class ProductListHeroTests(TestCase):
                 response = self.client.get(url)
                 self.assertNotContains(response, 'id="productHero"')
 
-    def test_hero_logo_has_noscript_fallback_and_dimensions(self):
+    def test_hero_logo_has_scripting_fallback_and_dimensions(self):
         response = self.client.get(reverse('product_list'))
         html = response.content.decode()
         hero = html.split('id="productHero"', 1)[1].split('</section>', 1)[0]
+        css = read_static('css', 'theme.css')
 
-        self.assertIn('<noscript>', hero)
+        self.assertIn('@media (scripting: none)', css)
         self.assertIn('width="822"', hero)
         self.assertIn('height="339"', hero)
 
@@ -147,12 +149,11 @@ class ProductListHeroTests(TestCase):
         self.assertIn("hero.classList.add('is-playing')", js)
 
     def test_hero_logo_fits_viewport_and_products_start_2rem_below(self):
-        response = self.client.get(reverse('product_list'))
-        html = response.content.decode()
+        css = read_static('css', 'theme.css')
 
-        self.assertRegex(html, r'max-height:\s*calc\(100svh - 4rem\)')
-        self.assertRegex(html, r'object-fit:\s*contain')
-        self.assertRegex(html, r'\.products-header\s*\{[^}]*margin-top:\s*0\.5rem')
+        self.assertRegex(css, r'max-height:\s*calc\(100svh - 4rem\)')
+        self.assertRegex(css, r'object-fit:\s*contain')
+        self.assertRegex(css, r'\.products-header\s*\{[^}]*margin-top:\s*0\.5rem')
 
     def test_product_card_stacks_price_above_actions(self):
         store = StoreFactory()
@@ -237,9 +238,10 @@ class AuthPagesThemeTests(TestCase):
     def test_register_page_keeps_required_asterisk_style(self):
         response = self.client.get(reverse('register'))
         html = response.content.decode()
+        css = read_static('css', 'auth.css')
 
-        self.assertIn('.required-asterisk', html)
-        self.assertIn('color: #EF4444', html)
+        self.assertIn('.required-asterisk', css)
+        self.assertIn('color: #EF4444', css)
         self.assertIn('class="required-asterisk"', html)
 
     def test_auth_css_uses_locked_in_palette_and_styles_toggle(self):

@@ -238,78 +238,7 @@
 </nav>
 {% endif %}
 
-<style>
-  .product-gallery {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 1;
-    background: #FFFFFF;
-  }
-  .gallery-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-  }
-  .gallery-image, .placeholder-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-  .hidden { display: none; }
-  .gallery-controls {
-    position: absolute;
-    bottom: 8px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 8px;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .product-gallery:hover .gallery-controls,
-  .product-gallery:focus-within .gallery-controls {
-    opacity: 1;
-  }
-  @media (hover: none) and (pointer: coarse) {
-    .gallery-controls { opacity: 1; }
-  }
-  .gallery-nav {
-    background: #FFFFFF;
-    color: #000000;
-    border: 1px solid #000000;
-    border-radius: 2px;
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .gallery-nav:hover {
-    background: #000000;
-    color: #FFFFFF;
-  }
-  .gallery-dots {
-    display: flex;
-    gap: 6px;
-  }
-  .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
-    background: #FFFFFF;
-    border: 1px solid #000000;
-    cursor: pointer;
-  }
-  .dot.active {
-    background: #B81D38;
-    border-color: #B81D38;
-    transform: scale(1.1);
-  }
-</style>
+
 
 
 

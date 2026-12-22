@@ -659,10 +659,16 @@ class RequiredFieldAsteriskTests(TestCase):
 
     def test_asterisk_is_red_colored(self):
         """The required-asterisk CSS class should be defined with red color"""
-        rendered = self._render_register()
+        from pathlib import Path
 
-        self.assertIn('.required-asterisk', rendered)
-        self.assertIn('color: #EF4444', rendered)
+        from django.conf import settings
+
+        rendered = self._render_register()
+        self.assertIn('required-asterisk', rendered)
+
+        css = Path(settings.BASE_DIR, 'static', 'css', 'auth.css').read_text()
+        self.assertIn('.required-asterisk', css)
+        self.assertIn('color: #EF4444', css)
 
     def test_asterisk_has_aria_hidden(self):
         """The asterisk should be aria-hidden for accessibility"""
