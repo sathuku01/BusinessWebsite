@@ -100,6 +100,55 @@ class ProductListHeroTests(TestCase):
         self.assertIn('observer.disconnect()', html)
         self.assertIn("hero.classList.add('is-playing')", html)
 
+    def test_hero_logo_fits_viewport_and_products_start_2rem_below(self):
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('max-height: calc(100svh - 4rem)', html)
+        self.assertIn('object-fit: contain', html)
+        self.assertIn('.products-header { margin-top: 0.5rem;', html)
+
+    def test_product_card_stacks_price_above_actions(self):
+        store = StoreFactory()
+        ProductFactory(store=store, stock=5)
+        response = self.client.get(reverse('product_list'))
+        html = response.content.decode()
+
+        self.assertIn('class="d-flex flex-column gap-2 mt-2"', html)
+        self.assertIn('class="product-price"', html)
+        self.assertLess(
+            html.index('class="product-price"'),
+            html.index('class="d-flex flex-wrap gap-1 w-100"'),
+        )
+
+    def test_product_detail_back_button_aligns_with_cart_action(self):
+        store = StoreFactory()
+        product = ProductFactory(store=store, stock=5)
+        response = self.client.get(reverse('product_detail', args=[product.id]))
+        html = response.content.decode()
+
+        self.assertIn('d-flex gap-2 align-items-end', html)
+        self.assertIn('aria-label="Back"', html)
+
+    def test_empty_cart_cta_is_not_stretched_full_width(self):
+        response = self.client.get(reverse('cart_detail'))
+        html = response.content.decode()
+
+        self.assertIn('card text-center py-5 px-4', html)
+        self.assertIn(
+            '<div><a href="%s" class="btn btn-primary">Browse Products</a></div>'
+            % reverse('product_list'),
+            html,
+        )
+
+    def test_storefront_and_auth_pages_reference_svg_favicon(self):
+        for url in (reverse('product_list'), reverse('login')):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                html = response.content.decode()
+                self.assertIn('rel="icon"', html)
+                self.assertIn('/static/img/favicon.svg', html)
+
     def test_product_list_header_keeps_count_and_filters(self):
         store = StoreFactory()
         product = ProductFactory(store=store, stock=5)
@@ -180,6 +229,8 @@ class DjangoAdminThemeTests(TestCase):
         self.assertRegex(html, r'&copy; \d{4} Revive Enterprises')
         self.assertIn('admin-login__form', html)
         self.assertNotIn('admin/css/dark_mode.css', html)
+        self.assertIn('rel="icon"', html)
+        self.assertIn('/static/img/favicon.svg', html)
 
     def test_builtin_admin_index_keeps_structure_and_adds_theme(self):
         admin_user = UserFactory(is_superuser=True, is_staff=True)
