@@ -27,6 +27,10 @@ class ProductBulkManagementTests(TestCase):
         self.client.force_login(self.manager)
 
     def test_product_page_contains_accessible_bulk_controls_and_confirmations(self):
+        from pathlib import Path
+
+        from django.conf import settings
+
         response = self.client.get(reverse('admin_products_list'))
 
         self.assertContains(response, 'Select all on this page')
@@ -35,11 +39,10 @@ class ProductBulkManagementTests(TestCase):
         self.assertContains(response, 'selectedProductCount')
         self.assertContains(response, 'form="bulkStatusForm"')
         self.assertContains(response, reverse('bulk_update_product_status'))
-        self.assertContains(
-            response,
-            'Are you sure you want to deactivate ${count} selected products?',
-        )
-        self.assertContains(response, 'Confirm Deactivation')
+
+        script = Path(settings.BASE_DIR, 'static', 'js', 'admin-products-list.js').read_text()
+        self.assertIn('Are you sure you want to deactivate ${count} selected products?', script)
+        self.assertIn('Confirm Deactivation', script)
 
     def test_bulk_deactivate_updates_only_allowed_statuses_and_stock_is_unchanged(self):
         next_url = reverse('admin_products_list') + '?status=all&page=1'
