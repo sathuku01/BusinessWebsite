@@ -16,10 +16,11 @@
 }
 
 .auth-card {
-  background: #FFFFFF;
+  background: #B81D38;
+  color: #FFFFFF;
   border: 1px solid #000000;
   border-radius: 4px;
-  box-shadow: none;
+  box-shadow: 3px 3px 0 #000000;
   padding: 2.5rem;
   width: 100%;
   max-width: 420px;
@@ -30,7 +31,11 @@
 }
 
 .auth-logo {
-  margin-bottom: 0.25rem;
+  margin: -2.5rem -2.5rem 1.5rem;
+  padding: 1.5rem 2.5rem;
+  background: #FFFFFF;
+  border-bottom: 1px solid #000000;
+  border-radius: 4px 4px 0 0;
 }
 
 .auth-logo .brand-logo {
@@ -57,13 +62,13 @@
 
 .auth-subtitle {
   font-size: 0.875rem;
-  color: #000000;
+  color: #FFFFFF;
   margin-bottom: 2rem;
 }
 
 .auth-divider {
   text-align: center;
-  color: #000000;
+  color: #FFFFFF;
   font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.72rem;
   font-weight: 600;
@@ -80,7 +85,7 @@
   top: 50%;
   width: 42%;
   height: 1px;
-  background: #000000;
+  background: #FFFFFF;
 }
 
 .auth-divider::before { left: 0; }
@@ -89,12 +94,12 @@
 .auth-footer {
   text-align: center;
   font-size: 0.875rem;
-  color: #000000;
+  color: #FFFFFF;
   margin-top: 1.5rem;
 }
 
 .auth-footer a {
-  color: #B81D38;
+  color: #FFFFFF;
   font-weight: 600;
   text-decoration: none;
   background-image: linear-gradient(currentColor, currentColor);
@@ -105,7 +110,7 @@
 }
 
 .auth-footer a:hover {
-  color: #96172D;
+  color: #FFFFFF;
   background-position: 0 100%;
   background-size: 100% 1px;
   text-decoration: none;
@@ -115,6 +120,28 @@
   padding: 0.65rem;
   font-size: 0.9rem;
   margin-top: 0.5rem;
+  background: #FFFFFF !important;
+  border-color: #000000 !important;
+  color: #B81D38 !important;
+}
+
+.auth-submit:hover,
+.auth-submit:focus {
+  background: #000000 !important;
+  border-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+.auth-card .form-label {
+  background: #FFFFFF;
+  color: #B81D38;
+}
+
+.auth-card .errorlist {
+  background: #FFFFFF;
+  color: #B81D38;
+  padding: 0.35rem 0.5rem;
+  border-radius: 2px;
 }
 
 .google-btn {
@@ -183,5 +210,10 @@
 @media (max-width: 575.98px) {
   .auth-card {
     padding: 1.75rem 1.25rem;
+  }
+
+  .auth-logo {
+    margin: -1.75rem -1.25rem 1.25rem;
+    padding: 1.25rem;
   }
 }
