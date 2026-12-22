@@ -52,6 +52,12 @@ class ThemeFoundationTests(TestCase):
         self.assertNotIn("'unsafe-inline'", directives['style-src'])
         self.assertNotIn('style-src-attr', directives)
 
+    def test_templates_contain_no_inline_styles(self):
+        for directory in ('ecommerce/templates', 'templates'):
+            for path in Path(settings.BASE_DIR, directory).rglob('*.html'):
+                with self.subTest(template=str(path)):
+                    self.assertNotIn('style="', path.read_text())
+
     def test_non_semantic_colours_and_badges_use_locked_palette(self):
         css = read_static('css', 'theme.css')
 
