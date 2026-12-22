@@ -382,9 +382,20 @@ strong, b {
   color: var(--black);
 }
 
-/* Form labels sitting straight on a red plate become black tags */
+/* Form labels sitting straight on a red plate become red tags with white text */
 .card-body .form-label {
-  background: var(--black);
+  background: var(--red);
+  color: var(--white);
+}
+
+/* Headings inherit the surface colour instead of forcing black */
+.card-body h1,
+.card-body h2,
+.card-body h3,
+.card-body h4,
+.card-body h5,
+.card-body h6 {
+  color: inherit;
 }
 
 /* Primary actions on a red plate read as white buttons */

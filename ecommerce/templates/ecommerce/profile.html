@@ -3,14 +3,42 @@
 {% block title %}Profile — {{ brand.name }}{% endblock %}
 
 {% block content %}
-<div class="card mb-4 bg-light">
+<div class="profile-page">
+<style>
+  .profile-page .profile-banner .card-body {
+    background: #B81D38;
+    color: #FFFFFF;
+  }
+  .profile-page .profile-banner h2 { color: #FFFFFF; }
+  .profile-page .profile-banner .text-muted {
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+  .profile-page .table {
+    --bs-table-bg: #B81D38;
+    --bs-table-color: #FFFFFF;
+    --bs-table-border-color: #FFFFFF;
+    color: #FFFFFF;
+    margin-bottom: 0;
+  }
+  .profile-page .table td {
+    color: #FFFFFF;
+    border-bottom: 1px solid #FFFFFF;
+  }
+  .profile-page .table tr:last-child td { border-bottom: 0; }
+  .profile-page .table td.text-muted {
+    color: rgba(255, 255, 255, 0.75) !important;
+  }
+  .profile-page .table a { color: #FFFFFF; font-weight: 700; }
+  .profile-page .table a:hover { color: #000000; }
+</style>
+<div class="card mb-4 profile-banner">
   <div class="card-body p-4">
     <div class="row align-items-center">
       <div class="col-auto">
         {% if user.customer.profile_picture.public_id %}
           <img src="{{ user.customer.profile_picture.url }}" style="width:100px;height:100px;object-fit:cover;">
         {% else %}
-          <i class="bi bi-person-circle" style="font-size: 5rem; color: #000000;"></i>
+          <i class="bi bi-person-circle" style="font-size: 5rem; color: #FFFFFF;"></i>
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="mt-2">
           {% csrf_token %}
@@ -88,5 +116,6 @@
       </tbody>
     </table>
   </div>
+</div>
 </div>
 {% endblock %}
