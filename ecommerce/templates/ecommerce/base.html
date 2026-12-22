@@ -191,7 +191,7 @@
   </div>
 
   {% include 'partials/_footer.html' %}
-  {% if not is_admin and not is_manager and request.resolver_match.url_name != 'dashboard' %}
+  {% if not is_admin and not is_manager %}
   {% include 'partials/_cursor.html' %}
   {% endif %}
 
