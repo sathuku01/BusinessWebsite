@@ -1,6 +1,8 @@
 {% extends "ecommerce/base.html" %}
+{% load static %}
 {% load querystring_tags %}
-{% block title %}Products — Admin {{ brand.name }}{% endblock %}
+{% block title %}Products — Admin {{ brand.name }}
+{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center">
@@ -57,18 +59,18 @@
              placeholder="Search products..."
              style="border-left:none;border-radius:0 4px 4px 0;">
     </div>
-    <select id="statusFilter" name="status" class="form-select" style="max-width:170px;" onchange="this.form.submit()">
+    <select id="statusFilter" name="status" class="form-select" style="max-width:170px;" data-auto-submit>
       <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Products</option>
       <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active Products</option>
       <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive Products</option>
     </select>
-    <select id="categoryFilter" name="category" class="form-select" style="max-width:170px;" onchange="this.form.submit()">
+    <select id="categoryFilter" name="category" class="form-select" style="max-width:170px;" data-auto-submit>
       <option value="">All Categories</option>
       {% for category in categories %}
       <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
       {% endfor %}
     </select>
-    <select id="stockFilter" name="stock" class="form-select" style="max-width:160px;" onchange="this.form.submit()">
+    <select id="stockFilter" name="stock" class="form-select" style="max-width:160px;" data-auto-submit>
       <option value="all" {% if selected_stock == 'all' %}selected{% endif %}>All Stock</option>
       <option value="instock" {% if selected_stock == 'instock' %}selected{% endif %}>In Stock</option>
       <option value="outofstock" {% if selected_stock == 'outofstock' %}selected{% endif %}>Out of Stock</option>
@@ -129,13 +131,13 @@
         </div>
         {% if product.images.all|length > 1 %}
         <div class="gallery-controls">
-          <button class="gallery-nav prev-btn" onclick="prevImage(this)"><i class="bi bi-chevron-left"></i></button>
+          <button class="gallery-nav prev-btn" data-gallery-action="prev"><i class="bi bi-chevron-left"></i></button>
           <div class="gallery-dots">
             {% for image in product.images.all %}
-            <span class="dot {% if forloop.first %}active{% endif %}" onclick="goToImage(this, {{ forloop.counter0 }})"></span>
+            <span class="dot {% if forloop.first %}active{% endif %}" data-gallery-action="goto" data-index="{{ forloop.counter0 }}"></span>
             {% endfor %}
           </div>
-          <button class="gallery-nav next-btn" onclick="nextImage(this)"><i class="bi bi-chevron-right"></i></button>
+          <button class="gallery-nav next-btn" data-gallery-action="next"><i class="bi bi-chevron-right"></i></button>
         </div>
         {% endif %}
       </div>
@@ -309,52 +311,7 @@
   }
 </style>
 
-<script>
-  document.querySelectorAll('.product-gallery').forEach(gallery => {
-    let currentIndex = 0;
-    const images = gallery.querySelectorAll('.gallery-image');
-    const dots = gallery.querySelectorAll('.dot');
-    
-    function showImage(index) {
-      images.forEach((img, i) => img.classList.toggle('hidden', i !== index));
-      dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
-      currentIndex = index;
-    }
-    
-    window.nextImage = function(btn) {
-      const gallery = btn.closest('.product-gallery');
-      const imgs = gallery.querySelectorAll('.gallery-image');
-      let idx = parseInt(gallery.dataset.current || 0);
-      idx = (idx + 1) % imgs.length;
-      gallery.dataset.current = idx;
-      showImage.call(gallery, idx);
-    };
-    
-    window.prevImage = function(btn) {
-      const gallery = btn.closest('.product-gallery');
-      const imgs = gallery.querySelectorAll('.gallery-image');
-      let idx = parseInt(gallery.dataset.current || 0);
-      idx = (idx - 1 + imgs.length) % imgs.length;
-      gallery.dataset.current = idx;
-      showImage.call(gallery, idx);
-    };
-    
-    window.goToImage = function(dot, idx) {
-      const gallery = dot.closest('.product-gallery');
-      gallery.dataset.current = idx;
-      showImage.call(gallery, idx);
-    };
-    
-    let startX = 0;
-    let endX = 0;
-    gallery.addEventListener('touchstart', e => startX = e.touches[0].clientX);
-    gallery.addEventListener('touchend', e => {
-      endX = e.changedTouches[0].clientX;
-      const diff = startX - endX;
-      if (Math.abs(diff) > 50) diff > 0 ? nextImage(gallery.querySelector('.next-btn')) : prevImage(gallery.querySelector('.prev-btn'));
-    });
-  });
-</script>
+
 
 <div class="modal fade" id="stockModal" tabindex="-1">
   <div class="modal-dialog">
@@ -392,14 +349,7 @@
   </div>
 </div>
 
-<script>
-  document.getElementById('stockModal').addEventListener('show.bs.modal', function(event) {
-    const btn = event.relatedTarget;
-    document.getElementById('modalProductName').textContent = btn.dataset.productName;
-    document.getElementById('modalCurrentStock').textContent = btn.dataset.currentStock;
-    document.getElementById('stockForm').action = `/admin-dashboard/product/${btn.dataset.productId}/adjust-stock/`;
-  });
-</script>
+
 
 <div class="modal fade" id="statusModal" tabindex="-1" aria-labelledby="statusModalLabel" aria-hidden="true">
   <div class="modal-dialog">
@@ -424,30 +374,7 @@
   </div>
 </div>
 
-<script>
-  document.getElementById('statusModal').addEventListener('show.bs.modal', function(event) {
-    const trigger = event.relatedTarget;
-    const activating = trigger.dataset.targetStatus === 'active';
-    const productName = trigger.dataset.productName;
-    const action = activating ? 'activate' : 'deactivate';
-    const form = document.getElementById('statusForm');
-    const confirmButton = document.getElementById('statusConfirmButton');
 
-    form.action = trigger.dataset.actionUrl;
-    document.getElementById('statusAction').value = trigger.dataset.targetStatus;
-    document.getElementById('statusConfirmationText').textContent = activating
-      ? `Are you sure you want to activate "${productName}"? This product and any individually active variations will become visible to customers.`
-      : `Are you sure you want to deactivate "${productName}"? This product and all its variations will no longer be visible to customers.`;
-    confirmButton.textContent = activating ? 'Confirm Activation' : 'Confirm Deactivation';
-    confirmButton.className = `btn ${activating ? 'btn-success' : 'btn-warning'}`;
-    confirmButton.disabled = false;
-    form.dataset.action = action;
-  });
-
-  document.getElementById('statusForm').addEventListener('submit', function() {
-    document.getElementById('statusConfirmButton').disabled = true;
-  });
-</script>
 
 <div class="modal fade" id="bulkStatusModal" tabindex="-1" aria-labelledby="bulkStatusModalLabel" aria-hidden="true">
   <div class="modal-dialog">
@@ -465,50 +392,8 @@
   </div>
 </div>
 
-<script>
-  const productCheckboxes = Array.from(document.querySelectorAll('.product-select-checkbox'));
-  const selectAllProducts = document.getElementById('selectAllProducts');
-  const selectedProductCount = document.getElementById('selectedProductCount');
-  const bulkStatusButtons = document.querySelectorAll('.bulk-status-trigger');
 
-  function selectedCount() {
-    return productCheckboxes.filter(checkbox => checkbox.checked).length;
-  }
 
-  function updateBulkSelection() {
-    const count = selectedCount();
-    selectedProductCount.textContent = `${count} selected`;
-    bulkStatusButtons.forEach(button => { button.disabled = count === 0; });
-    selectAllProducts.checked = productCheckboxes.length > 0 && count === productCheckboxes.length;
-    selectAllProducts.indeterminate = count > 0 && count < productCheckboxes.length;
-  }
-
-  selectAllProducts.addEventListener('change', function() {
-    productCheckboxes.forEach(checkbox => { checkbox.checked = this.checked; });
-    updateBulkSelection();
-  });
-  productCheckboxes.forEach(checkbox => checkbox.addEventListener('change', updateBulkSelection));
-
-  document.getElementById('bulkStatusModal').addEventListener('show.bs.modal', function(event) {
-    const trigger = event.relatedTarget;
-    const activating = trigger.dataset.targetStatus === 'active';
-    const count = selectedCount();
-    const confirmButton = document.getElementById('bulkStatusConfirmButton');
-
-    document.getElementById('bulkStatusAction').value = trigger.dataset.targetStatus;
-    document.getElementById('bulkStatusConfirmationText').textContent = activating
-      ? `Are you sure you want to activate ${count} selected products? These products will become visible to customers.`
-      : `Are you sure you want to deactivate ${count} selected products? These products will no longer be visible to customers.`;
-    confirmButton.textContent = activating ? 'Confirm Activation' : 'Confirm Deactivation';
-    confirmButton.className = `btn ${activating ? 'btn-success' : 'btn-warning'}`;
-    confirmButton.disabled = false;
-  });
-
-  document.getElementById('bulkStatusForm').addEventListener('submit', function() {
-    document.getElementById('bulkStatusConfirmButton').disabled = true;
-    bulkStatusButtons.forEach(button => { button.disabled = true; });
-  });
-</script>
-
+<script src="{% static 'js/admin-products-list.js' %}"></script>
 {% endblock %}
 
