@@ -139,13 +139,12 @@ class ProductListHeroTests(TestCase):
         self.assertContains(response, 'id="productHero"')
 
     def test_hero_plays_once_when_visible_from_center(self):
-        response = self.client.get(reverse('product_list'))
-        html = response.content.decode()
+        js = read_static('js', 'product-list.js')
 
-        self.assertIn('IntersectionObserver', html)
-        self.assertIn('threshold: 0.5', html)
-        self.assertIn('observer.disconnect()', html)
-        self.assertIn("hero.classList.add('is-playing')", html)
+        self.assertIn('IntersectionObserver', js)
+        self.assertIn('threshold: 0.5', js)
+        self.assertIn('observer.disconnect()', js)
+        self.assertIn("hero.classList.add('is-playing')", js)
 
     def test_hero_logo_fits_viewport_and_products_start_2rem_below(self):
         response = self.client.get(reverse('product_list'))
