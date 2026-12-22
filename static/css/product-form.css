@@ -299,6 +299,12 @@
   background-size: 100% 2px;
 }
 
+.product-form-page .form-control:focus-visible,
+.product-form-page .form-select:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
 .product-form-page .form-select:focus {
   outline: none;
   border-color: #B81D38;
