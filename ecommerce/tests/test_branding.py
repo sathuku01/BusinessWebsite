@@ -86,6 +86,25 @@ class BrandLogoRenderingTests(TestCase):
             % reverse('product_list'),
         )
 
+    @override_settings(BRAND_NAME='Acme Store')
+    def test_brand_name_comes_from_settings(self):
+        response = self.client.get(reverse('product_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Products — Acme Store')
+        self.assertContains(response, 'aria-label="Acme Store"')
+        self.assertContains(response, 'class="brand-logo__text">Acme Store</span>')
+
+        login_response = self.client.get(reverse('login'))
+        self.assertContains(login_response, '<title>Sign In — Acme Store</title>')
+
+    @override_settings(BRAND_NAME='Acme Store', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_email_subjects_use_configured_brand_name(self):
+        user = UserFactory(email='dynamicbrand@example.com')
+        self.client.post(reverse('password_reset_request'), {'email': user.email})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].subject, 'Reset your Acme Store password')
+
     def test_branding_emails_use_revive_enterprises(self):
         register_response = self.client.post(
             reverse('register'),

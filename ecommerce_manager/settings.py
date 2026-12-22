@@ -198,6 +198,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'ecommerce.context_processors.cart_summary',
                 'ecommerce.context_processors.staff_context',
+                'ecommerce.context_processors.brand',
             ],
         },
     },
@@ -290,6 +291,9 @@ USE_TZ = True
 
 # Low stock threshold for alerts
 LOW_STOCK_THRESHOLD = int(os.getenv('LOW_STOCK_THRESHOLD', '5'))
+
+# Brand name shown in page titles, templates, emails and the footer.
+BRAND_NAME = os.getenv('BRAND_NAME', 'Revive Enterprises')
 
 
 # Static files (CSS, JavaScript, Images)

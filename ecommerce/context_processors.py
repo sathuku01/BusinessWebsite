@@ -1,6 +1,13 @@
+from django.conf import settings
+
 from .access import get_staff_flags
 from .cart import get_cart_summary
 from .models import Debt
+
+
+def brand(request):
+    """Expose the configured brand name to every template."""
+    return {'brand': {'name': getattr(settings, 'BRAND_NAME', 'Revive Enterprises')}}
 
 
 def cart_summary(request):

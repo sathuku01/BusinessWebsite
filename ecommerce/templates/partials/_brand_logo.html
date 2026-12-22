@@ -2,11 +2,11 @@
 {% url 'product_list' as default_brand_url %}
 <a href="{{ href|default:default_brand_url }}"
    class="brand-logo{% if link_class %} {{ link_class }}{% endif %}"
-   aria-label="Revive Enterprises"
+   aria-label="{{ brand.name }}"
    style="display: inline-flex; align-items: center; gap: 0.5rem;">
   <img src="{% static 'img/independent-white.svg' %}"
        alt=""
        class="brand-logo__img"
        style="height: {{ height|default:'36' }}px; width: auto; display: block;">
-  <span class="brand-logo__text">Revive Enterprises</span>
+  <span class="brand-logo__text">{{ brand.name }}</span>
 </a>
