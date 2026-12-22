@@ -284,7 +284,7 @@ class DjangoAdminThemeTests(TestCase):
         self.assertIn('Admin', html)
         self.assertIn('class="admin-footer"', html)
         self.assertRegex(html, r'&copy; \d{4} Revive Enterprises')
-        self.assertIn('admin-login__form', html)
+        self.assertIn('id="login-form"', html)
         self.assertNotIn('admin/css/dark_mode.css', html)
         self.assertIn('rel="icon"', html)
         self.assertIn('/static/img/favicon.svg', html)

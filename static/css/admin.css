@@ -854,19 +854,12 @@ ul.messagelist li.error {
   padding: 22px 26px 26px;
 }
 
-.admin-login__subtitle {
-  text-align: center;
-  font-size: 0.85rem;
-  color: #000000;
-  margin: 0 0 1.25rem;
-}
-
-.admin-login__form .form-row {
+#login-form .form-row {
   padding: 0 0 14px;
   border-bottom: none;
 }
 
-.admin-login__form .form-row label {
+#login-form .form-row label {
   display: block;
   font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
   font-size: 0.74rem;
