@@ -2,11 +2,13 @@
 {% block title %}Products — {{ brand.name }}{% endblock %}
 
 {% block hero %}
+{% if not search_query and not selected_category and not selected_brand and selected_stock == 'all' and not min_price and not max_price and page_obj.number == 1 %}
 <section class="hero" id="productHero" aria-label="{{ brand.name }}">
   <div class="hero__inner">
     {% include 'partials/_hero_animation.html' %}
   </div>
 </section>
+{% endif %}
 {% endblock %}
 
 {% block content %}

@@ -111,6 +111,19 @@ class ProductListHeroTests(TestCase):
                 response = self.client.get(url)
                 self.assertNotContains(response, 'id="productHero"')
 
+    def test_hero_hides_on_filtered_or_paginated_views(self):
+        store = StoreFactory()
+        for _ in range(13):
+            ProductFactory(store=store, stock=5)
+
+        for query in ('?q=soap', '?category=anything', '?page=2'):
+            with self.subTest(query=query):
+                response = self.client.get(reverse('product_list') + query)
+                self.assertNotContains(response, 'id="productHero"')
+
+        response = self.client.get(reverse('product_list'))
+        self.assertContains(response, 'id="productHero"')
+
     def test_hero_plays_once_when_visible_from_center(self):
         response = self.client.get(reverse('product_list'))
         html = response.content.decode()
