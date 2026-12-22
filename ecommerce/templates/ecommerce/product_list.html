@@ -538,6 +538,7 @@
    const maxPriceInput = document.querySelector('input[name="max_price"]');
    const items = document.querySelectorAll('.product-item');
    const countEl = document.getElementById('productCount');
+   const totalCount = parseInt(countEl.textContent, 10) || 0;
 
    function filterProducts() {
      const q = searchInput.value.toLowerCase();
@@ -560,7 +561,7 @@
        item.style.display = show ? '' : 'none';
        if (show) visible++;
      });
-     countEl.textContent = visible;
+     countEl.textContent = visible === items.length ? totalCount : visible + ' / ' + totalCount;
    }
    
    function applyUrlFilters() {
