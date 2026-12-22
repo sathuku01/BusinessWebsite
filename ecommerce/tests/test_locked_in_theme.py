@@ -44,6 +44,17 @@ class ThemeFoundationTests(TestCase):
         badge_rule = css.split('.badge {', 1)[1].split('}', 1)[0]
         self.assertIn('border-radius: var(--radius);', badge_rule)
 
+    def test_cards_use_red_plates_with_white_headers(self):
+        css = read_static('css', 'theme.css')
+
+        card_rule = css.split('.card {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: var(--red)', card_rule)
+        header_rule = css.split('.card-header {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: var(--white)', header_rule)
+        self.assertIn('color: var(--black)', header_rule)
+        body_rule = css.split('.card-body {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: var(--red)', body_rule)
+
 
 class NavbarAndFooterTests(TestCase):
     def test_navbar_is_floating_white_box(self):
@@ -211,6 +222,15 @@ class AuthPagesThemeTests(TestCase):
         self.assertIn('color: #B81D38', css)
         self.assertIn('font-size: 1.6rem', css)
 
+    def test_auth_card_uses_red_body_with_white_logo_header(self):
+        css = read_static('css', 'auth.css')
+
+        card_rule = css.split('.auth-card {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: #B81D38', card_rule)
+        logo_rule = css.split('.auth-logo {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: #FFFFFF', logo_rule)
+        self.assertIn('border-bottom: 1px solid #000000', logo_rule)
+
     def test_google_button_keeps_brand_colours(self):
         response = self.client.get(reverse('login'))
         html = response.content.decode()
@@ -274,6 +294,17 @@ class DjangoAdminThemeTests(TestCase):
         self.assertIn('border-radius: 4px', css)
         self.assertIn('.login #container', css)
         self.assertIn('#footer', css)
+
+    def test_admin_module_captions_use_red_bars(self):
+        css = read_static('css', 'admin.css')
+
+        caption_rule = css.split(
+            '.module h2, .module caption, .inline-group h2 {', 1
+        )[1].split('}', 1)[0]
+        self.assertIn('background: #B81D38', caption_rule)
+        self.assertIn('color: #FFFFFF', caption_rule)
+        h1_rule = css.split('#content h1 {', 1)[1].split('}', 1)[0]
+        self.assertIn('background: #B81D38', h1_rule)
 
 
 class LegacyUtilityCleanupTests(TestCase):
