@@ -27,7 +27,7 @@
     <div class="auth-card {% block card_class %}{% endblock %}">
       <div class="auth-logo">
         {% url 'product_list' as brand_home %}
-        {% include 'partials/_brand_logo.html' with href=brand_home link_class='text-decoration-none' height='64' hide_text=False %}
+        {% include 'partials/_brand_logo.html' with href=brand_home link_class='text-decoration-none' hide_text=False %}
       </div>
       <div class="auth-subtitle">{% block subtitle %}{% endblock %}</div>
 

@@ -10,9 +10,9 @@
     <div class="row align-items-center">
       <div class="col-auto">
         {% if user.customer.profile_picture.public_id %}
-          <img class="object-fit-cover" src="{{ user.customer.profile_picture.url }}" style="width:100px; height:100px;">
+          <img class="object-fit-cover square-100" src="{{ user.customer.profile_picture.url }}">
         {% else %}
-          <i class="bi bi-person-circle text-white" style="font-size: 5rem;"></i>
+          <i class="bi bi-person-circle text-white fs-5rem"></i>
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="mt-2">
           {% csrf_token %}
@@ -41,7 +41,7 @@
     <table class="table table-borderless mb-0">
       <tbody>
         <tr>
-          <td class="text-muted small text-uppercase fw-medium px-4" style="width: 30%;">Username</td>
+          <td class="text-muted small text-uppercase fw-medium px-4 w-30">Username</td>
           <td class="px-4">{{ user.username }}</td>
         </tr>
         <tr>
@@ -75,7 +75,7 @@
     <table class="table table-borderless mb-0">
       <tbody>
         <tr>
-          <td class="text-muted small text-uppercase fw-medium px-4" style="width: 30%;">Password</td>
+          <td class="text-muted small text-uppercase fw-medium px-4 w-30">Password</td>
           <td class="px-4">
             <span class="text-muted">••••••••</span>
             <a href="{% url 'change_password' %}" class="ms-2">Change Password</a>

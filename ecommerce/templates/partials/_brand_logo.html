@@ -1,11 +1,10 @@
 {% load static %}
 {% url 'product_list' as default_brand_url %}
 <a href="{% if href %}{{ href }}{% else %}{{ default_brand_url }}{% endif %}"
-   class="brand-logo{% if link_class %} {{ link_class }}{% endif %} align-items-center"
-   aria-label="{{ brand.name }}" style="display: inline-flex; gap: 0.5rem;">
+   class="brand-logo{% if link_class %} {{ link_class }}{% endif %} align-items-center d-inline-flex gap-2"
+   aria-label="{{ brand.name }}">
   <img src="{% static 'img/independent-white.svg' %}"
        alt=""
-       class="brand-logo__img"
-       style="height: {{ height|default:'36' }}px; width: auto; display: block;">
+       class="brand-logo__img">
   {% if not hide_text %}<span class="brand-logo__text">{{ brand.name }}</span>{% endif %}
 </a>

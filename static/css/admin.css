@@ -185,6 +185,12 @@ textarea:focus-visible {
   gap: 0.5rem;
 }
 
+#site-name .brand-logo__img {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
 #site-name .brand-logo__text {
   font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
   font-weight: 700;
@@ -977,3 +983,6 @@ ul.messagelist li.error {
     transition: none !important;
   }
 }
+
+.admin-thumb { height: 80px; width: auto; }
+.admin-thumb-lg { max-height: 200px; }

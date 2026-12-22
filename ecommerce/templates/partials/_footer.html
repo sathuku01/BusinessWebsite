@@ -2,7 +2,7 @@
   <div class="container d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
     <div class="site-footer__brand">
       {% url 'product_list' as brand_home %}
-      {% include 'partials/_brand_logo.html' with href=brand_home link_class='footer-brand' height='32' hide_text=True %}
+      {% include 'partials/_brand_logo.html' with href=brand_home link_class='footer-brand' hide_text=True %}
     </div>
     <div class="site-footer__meta d-flex flex-column flex-sm-row align-items-center gap-2">
       <p class="site-footer__copy mb-0">&copy; {% now "Y" %} {{ brand.name }}</p>

@@ -17,9 +17,9 @@
         <div class="mb-3 p-3 bg-light border">
           <div class="d-flex align-items-center">
             {% if preselected_product.images.first %}
-              <img class="object-fit-cover" src="{{ preselected_product.images.first.image.url }}" alt="{{ preselected_product.name }}" style="height:60px; width:60px; border-radius:0; margin-right:12px;">
+              <img class="product-thumb object-fit-cover rounded-0" src="{{ preselected_product.images.first.image.url }}" alt="{{ preselected_product.name }}">
             {% else %}
-              <div class="bg-white align-items-center justify-content-center" style="height:60px; width:60px; border:1px solid #000000; border-radius:0; display:flex; margin-right:12px;">
+              <div class="product-thumb bg-white align-items-center justify-content-center rounded-0 d-flex border">
                 <i class="bi bi-image text-muted"></i>
               </div>
             {% endif %}

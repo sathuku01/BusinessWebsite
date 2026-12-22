@@ -108,7 +108,7 @@ class ProductChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, obj):
         image = obj.images.first()
         if image and image.image:
-            return f'<img src="{image.image.url}" style="height:40px;width:auto;"> {obj.name}'
+            return f'<img src="{image.image.url}" class="product-choice-thumb"> {obj.name}'
         return obj.name
 
 

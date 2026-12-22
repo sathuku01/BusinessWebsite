@@ -26,34 +26,34 @@
 <!-- SEARCH & FILTER BAR -->
 <form method="get" class="card product-filters mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group product-filters__search min-w-0" style="max-width:320px; flex: 1 1 280px;">
+    <div class="input-group product-filters__search min-w-0 mw-320 flex-280">
       <span class="input-group-text border-end-0">
         <i class="bi bi-search"></i>
       </span>
       <input type="text" id="productSearch" name="q" value="{{ search_query }}" class="form-control border-start-0"
              placeholder="Search products...">
     </div>
-    <select id="categoryFilter" name="category" class="form-select min-w-0" style="max-width:180px; flex: 1 1 140px;">
+    <select id="categoryFilter" name="category" class="form-select min-w-0 mw-180 flex-140">
       <option value="">All Categories</option>
       {% for category in categories %}
         <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
       {% endfor %}
     </select>
-    <select id="brandFilter" name="brand" class="form-select min-w-0" style="max-width:180px; flex: 1 1 140px;">
+    <select id="brandFilter" name="brand" class="form-select min-w-0 mw-180 flex-140">
       <option value="">All Brands</option>
       {% for brand in brands %}
         <option value="{{ brand.slug }}" {% if selected_brand == brand.slug %}selected{% endif %}>{{ brand.name }}</option>
       {% endfor %}
     </select>
-    <select id="stockFilter" name="stock" class="form-select min-w-0" style="max-width:160px; flex: 1 1 130px;">
+    <select id="stockFilter" name="stock" class="form-select min-w-0 mw-160 flex-130">
       <option value="all" {% if selected_stock == 'all' %}selected{% endif %}>All Stock</option>
       <option value="instock" {% if selected_stock == 'instock' %}selected{% endif %}>In Stock</option>
       <option value="outofstock" {% if selected_stock == 'outofstock' %}selected{% endif %}>Out of Stock</option>
     </select>
-    <input type="number" name="min_price" value="{{ min_price }}" min="0" step="0.01" class="form-control min-w-0" placeholder="Min price" style="max-width:130px; flex: 1 1 110px;">
-    <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control min-w-0" placeholder="Max price" style="max-width:130px; flex: 1 1 110px;">
-    <button type="submit" class="btn btn-primary" style="flex-shrink: 0;">Filter</button>
-    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary" style="flex-shrink: 0;">Clear</a>
+    <input type="number" name="min_price" value="{{ min_price }}" min="0" step="0.01" class="form-control min-w-0 mw-130 flex-110" placeholder="Min price">
+    <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control min-w-0 mw-130 flex-110" placeholder="Max price">
+    <button type="submit" class="btn btn-primary flex-shrink-0">Filter</button>
+    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary flex-shrink-0">Clear</a>
   </div>
 </form>
 
@@ -73,8 +73,8 @@
           <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
           {% endfor %}
           {% if not product.images.all %}
-          <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center" style="display:flex;">
-            <i class="bi bi-image fs-1" style="color:var(--black);"></i>
+          <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center d-flex">
+            <i class="bi bi-image fs-1 text-ink"></i>
           </div>
           {% endif %}
         </div>
@@ -103,20 +103,18 @@
             {% endif %}
           {% elif product.stock > 0 %}
             {% if is_manager or is_admin %}
-            <span class="stock-badge bg-success-100" style="color:#065F46;">
+            <span class="stock-badge bg-success-100 text-success-800">
               {{ product.stock }} left
             </span>
             {% endif %}
           {% else %}
-            <span class="stock-badge bg-danger-100" style="color:#991B1B;">
+            <span class="stock-badge bg-danger-100 text-danger-800">
               Out of Stock
             </span>
           {% endif %}
         </div>
         {% if product.description %}
-          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;
-                      display:-webkit-box;-webkit-line-clamp:2;
-                      -webkit-box-orient:vertical;overflow:hidden;">
+          <p class="fs-78 text-ink mb-10 line-clamp-2">
             {{ product.description }}
           </p>
         {% endif %}
@@ -128,17 +126,17 @@
             </a>
           {% elif product.stock > 0 %}
             <div class="d-flex flex-wrap gap-1 w-100">
-              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form min-w-0" data-product-id="{{ product.id }}" style="flex: 1 1 140px;">
+              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form min-w-0 flex-140" data-product-id="{{ product.id }}">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-outline-primary btn-sm product-action-btn w-100" title="Add to cart">
                   <span class="d-flex flex-column align-items-center">
-                    <span class="fw-bold" style="font-size:0.7rem;line-height:1;">Add to</span>
-                    <span style="font-size:0.65rem;line-height:1;">Cart</span>
+                    <span class="fw-bold fs-70 lh-1">Add to</span>
+                    <span class="fs-65 lh-1">Cart</span>
                   </span>
                 </button>
               </form>
-              <form class="min-w-0" method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1 1 140px;">
+              <form class="min-w-0 flex-140" method="post" action="{% url 'add_to_cart' product.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-primary btn-sm product-action-btn w-100">

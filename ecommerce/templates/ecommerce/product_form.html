@@ -46,7 +46,7 @@
             <div class="col-md-6">
               <label class="form-label">Price (KSh) <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-semibold" style="border-right:none; border-radius:4px 0 0 4px;">KSh</span>
+                <span class="input-group-text fw-semibold border-end-0 radius-join-start">KSh</span>
                 {{ form.price }}
               </div>
               {% if form.price.errors %}<div class="text-danger small">{{ form.price.errors }}</div>{% endif %}
@@ -54,7 +54,7 @@
             <div class="col-12 col-md-6">
               <label class="form-label">Stock Quantity <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text fw-semibold" style="border-right:none; border-radius:4px 0 0 4px;"><i class="bi bi-box-seam"></i></span>
+                <span class="input-group-text fw-semibold border-end-0 radius-join-start"><i class="bi bi-box-seam"></i></span>
                 {{ form.stock }}
               </div>
               {% if form.stock.errors %}<div class="text-danger small">{{ form.stock.errors }}</div>{% endif %}
@@ -113,17 +113,17 @@
 <div class="row g-2">
                {% for image in product.images.all %}
                <div class="col-4 col-md-3 position-relative">
-                 <div style="border-radius:4px;overflow:hidden;border:1px solid #000000;">
-                   <img class="ratio-square object-fit-cover" src="{{ image.image.url }}" style="width:100%;">
+                 <div class="radius-4 overflow-hidden border">
+                   <img class="ratio-square object-fit-cover w-100" src="{{ image.image.url }}">
                  </div>
-                 <button type="button" data-delete-image="{{ image.id }}" class="btn btn-sm btn-danger position-absolute delete-btn" style="top:6px;right:6px;padding:4px 8px;border-radius:4px;font-size:0.7rem;cursor:pointer;" title="Mark for deletion" data-image-id="{{ image.id }}">
+                 <button type="button" data-delete-image="{{ image.id }}" class="btn btn-sm btn-danger position-absolute delete-btn" title="Mark for deletion" data-image-id="{{ image.id }}">
                    <i class="bi bi-trash"></i>
                  </button>
                  <input type="checkbox" name="delete_images" value="{{ image.id }}" class="d-none delete-checkbox" id="del_{{ image.id }}">
                </div>
                {% endfor %}
              </div>
-            <div class="text-white" style="font-size:0.78rem; margin-top:8px;"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
+            <div class="text-white fs-78 mt-2"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
           </div>
           {% endif %}
 

@@ -23,7 +23,7 @@
 {% block branding %}
 <div id="site-name">
   {% url 'admin:index' as admin_index %}
-  {% include 'partials/_brand_logo.html' with href=admin_index height='30' hide_text=False link_class='admin-brand-logo' %}
+  {% include 'partials/_brand_logo.html' with href=admin_index hide_text=False link_class='admin-brand-logo' %}
   <span class="admin-brand-tag">Admin</span>
 </div>
 {% if user.is_anonymous %}

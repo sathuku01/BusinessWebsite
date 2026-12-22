@@ -12,8 +12,8 @@
         <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
         {% endfor %}
         {% if not product.images.all %}
-        <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center" style="display:flex;">
-          <i class="bi bi-image fs-1" style="color:var(--black);"></i>
+        <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center d-flex">
+          <i class="bi bi-image fs-1 text-ink"></i>
         </div>
         {% endif %}
       </div>
@@ -57,12 +57,12 @@
         {% endif %}
       {% elif product.stock > 0 %}
         {% if is_manager or is_admin %}
-        <span class="stock-badge mb-3 d-inline-block bg-success-100" style="color:#065F46;">
+        <span class="stock-badge mb-3 d-inline-block bg-success-100 text-success-800">
           {{ product.stock }} in stock
         </span>
         {% endif %}
       {% else %}
-        <span class="stock-badge mb-3 d-inline-block bg-danger-100" style="color:#991B1B;">
+        <span class="stock-badge mb-3 d-inline-block bg-danger-100 text-danger-800">
           Out of Stock
         </span>
       {% endif %}
@@ -84,7 +84,7 @@
               {% csrf_token %}
               <div>
                 <label for="variation-quantity-{{ variation.id }}" class="form-label small mb-1">Quantity</label>
-                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ variation.stock }}"{% endif %} class="form-control" style="width: 90px;">
+                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ variation.stock }}"{% endif %} class="form-control w-90">
               </div>
               <button type="submit" class="btn btn-primary flex-grow-1">
                 <i class="bi bi-cart-plus me-1"></i> Add {{ variation.variation_label }} to Cart
@@ -108,7 +108,7 @@
               {% csrf_token %}
               <div class="input-group mb-2">
                 <span class="input-group-text">Qty</span>
-                <input type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ product.stock }}"{% endif %} class="form-control" style="width: 80px;">
+                <input type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ product.stock }}"{% endif %} class="form-control w-80">
               </div>
               <button type="submit" class="btn btn-primary w-100">
                 <i class="bi bi-cart-plus me-1"></i> Add to Cart

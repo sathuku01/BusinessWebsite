@@ -35,11 +35,11 @@
 
 <nav class="navbar navbar-expand-lg navbar-floating container" aria-label="Main navigation">
       {% url 'product_list' as brand_home %}
-      {% include 'partials/_brand_logo.html' with href=brand_home link_class='navbar-brand' height='70' hide_text=False %}
+      {% include 'partials/_brand_logo.html' with href=brand_home link_class='navbar-brand' hide_text=False %}
       <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu" aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
        <i class="bi bi-list"></i>
      </button>
-      <div class="collapse navbar-collapse" id="navbarMenu" style="background-color:inherit;">
+      <div class="collapse navbar-collapse bg-inherit" id="navbarMenu">
        <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center gap-2 w-100">
 
         {% if is_manager or is_admin %}
@@ -103,7 +103,7 @@
             <a href="{% url 'cart_detail' %}" class="nav-link {{ cart_active }} position-relative cart-nav-link">
               <i class="bi bi-cart3 me-1"></i> Cart
               {% if cart_summary.item_count > 0 %}
-              <span class="badge text-bg-primary position-absolute translate-middle ms-1 cart-count-badge" id="cartCountBadge" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
+              <span class="badge text-bg-primary position-absolute translate-middle ms-1 cart-count-badge top-045" id="cartCountBadge">{{ cart_summary.item_count }}</span>
               {% endif %}
             </a>
             {% is_active 'checkout' as checkout_active %}
@@ -145,7 +145,7 @@
             <a href="{% url 'cart_detail' %}" class="nav-link {{ cart_active }} position-relative cart-nav-link">
               <i class="bi bi-cart3 me-1"></i> Cart
               {% if cart_summary.item_count > 0 %}
-              <span class="badge text-bg-primary position-absolute translate-middle ms-1 cart-count-badge" id="cartCountBadge" style="top:0.45rem;">{{ cart_summary.item_count }}</span>
+              <span class="badge text-bg-primary position-absolute translate-middle ms-1 cart-count-badge top-045" id="cartCountBadge">{{ cart_summary.item_count }}</span>
               {% endif %}
             </a>
             <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">

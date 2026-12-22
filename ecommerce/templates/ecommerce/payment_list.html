@@ -72,7 +72,7 @@
             {{ cash_count }}
           </div>
         </div>
-        <div class="stat-icon" style="background:#FEF3C7;">
+        <div class="stat-icon bg-warning-100">
           <i class="bi bi-cash-coin text-warning-500"></i>
         </div>
       </div>
@@ -106,29 +106,26 @@
 <!-- FILTER BAR -->
 <div class="card mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:280px;">
-      <span class="input-group-text bg-white"
-            style="border:1px solid #000000;border-right:none;
-                   border-radius:4px 0 0 4px;">
+    <div class="input-group mw-280">
+      <span class="input-group-text bg-white border-end-0 border radius-join-start">
         <i class="bi bi-search text-ink"></i>
       </span>
-      <input type="text" id="paymentSearch" class="form-control"
-             placeholder="Search by order or customer..."
-             style="border-left:none;border-radius:0 4px 4px 0;">
+      <input type="text" id="paymentSearch" class="form-control border-start-0 radius-join-end"
+             placeholder="Search by order or customer...">
     </div>
-    <select id="methodFilter" class="form-select" style="max-width:150px;">
+    <select id="methodFilter" class="form-select mw-150">
       <option value="all">All Methods</option>
       <option value="cash">Cash</option>
       <option value="mpesa">M-Pesa</option>
       <option value="bank">Bank Transfer</option>
     </select>
-    <select id="statusFilter" class="form-select" style="max-width:150px;">
+    <select id="statusFilter" class="form-select mw-150">
       <option value="all">All Status</option>
       <option value="completed">Completed</option>
       <option value="pending">Pending</option>
     </select>
-    <input type="date" id="dateFilter" class="form-control"
-           style="max-width:180px;">
+    <input type="date" id="dateFilter" class="form-control mw-180"
+          >
     <button data-clear-filters
             class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-x-circle me-1"></i>Clear
@@ -164,7 +161,7 @@
               data-status="{{ payment.status|lower }}"
               data-date="{{ payment.payment_date|date:'Y-m-d' }}">
             <td>
-              <a class="fw-bold text-primary" href="{% url 'order_detail' payment.order.id %}" style="text-decoration:none;">
+              <a class="fw-bold text-primary text-decoration-none" href="{% url 'order_detail' payment.order.id %}">
                 #{{ payment.order.id }}
               </a>
             </td>
@@ -186,7 +183,7 @@
                 {{ payment.payment_method|title }}
               </span>
             </td>
-            <td class="d-none d-md-table-cell text-ink" style="font-size:0.82rem;">
+            <td class="d-none d-md-table-cell text-ink fs-82">
               {{ payment.payment_date|date:"M d, Y" }}
               <div class="fs-72">
                 {{ payment.payment_date|date:"g:i A" }}

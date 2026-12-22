@@ -48,24 +48,20 @@
 <!-- FILTER BAR -->
 <div class="card mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:280px;">
-      <span class="input-group-text bg-white"
-            style="border:1px solid #000000;border-right:none;border-radius:4px 0 0 4px;">
+    <div class="input-group mw-280">
+      <span class="input-group-text bg-white border-end-0 border radius-join-start">
         <i class="bi bi-search text-ink"></i>
       </span>
-      <input type="text" id="orderSearch" class="form-control"
-             placeholder="Search by order ID..."
-             style="border-left:none;border-radius:0 4px 4px 0;">
+      <input type="text" id="orderSearch" class="form-control border-start-0 radius-join-end"
+             placeholder="Search by order ID...">
     </div>
     
     {% if is_admin or is_manager %}
-    <div class="input-group" style="max-width:200px;">
-      <span class="input-group-text bg-white"
-            style="border:1px solid #000000;border-right:none;border-radius:4px 0 0 4px;">
+    <div class="input-group mw-200">
+      <span class="input-group-text bg-white border-end-0 border radius-join-start">
         <i class="bi bi-person text-ink"></i>
       </span>
-      <select id="customerFilter" class="form-select"
-              style="border-left:none;border-radius:0 4px 4px 0;">
+      <select id="customerFilter" class="form-select border-start-0 radius-join-end">
         <option value="all">All Customers</option>
         {% for c in customers %}
           <option value="{{ c.user.username }}">{{ c.user.get_full_name|default:c.user.username }}</option>
@@ -74,7 +70,7 @@
     </div>
     {% endif %}
     
-    <select id="statusFilter" class="form-select" style="max-width:160px;">
+    <select id="statusFilter" class="form-select mw-160">
       <option value="all">All Status</option>
       <option value="Pending">Pending</option>
       <option value="Shipped">Shipped</option>
@@ -165,10 +161,10 @@
            <tr>
              <td colspan="{% if show_balance_ui %}9{% else %}8{% endif %}" class="text-center py-5 text-ink">
                <i class="bi bi-inbox fs-1 d-block mb-3 text-ink"></i>
-               <div class="fw-semibold" style="font-size:1rem; margin-bottom:4px;">
+               <div class="fw-semibold fs-100 mb-1">
                  No orders yet
                </div>
-               <div class="fs-sm" style="margin-bottom:1rem;">
+               <div class="fs-sm mb-3">
                  Place your first order to get started
                </div>
                {% if not is_admin %}
