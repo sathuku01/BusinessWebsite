@@ -745,7 +745,7 @@ strong, b {
 /* --------------------------------------------------------------------------
    Link hover effects
    -------------------------------------------------------------------------- */
-.main-content a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):not(.dropdown-item):not(.gallery-nav),
+.main-content a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):not(.dropdown-item):not(.gallery-nav):not(.card):not(.product-name),
 a.link-sweep {
   color: var(--red);
   text-decoration: none;
@@ -756,7 +756,7 @@ a.link-sweep {
   transition: background-size 0.25s ease, color 0.15s ease;
 }
 
-.main-content a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):not(.dropdown-item):not(.gallery-nav):hover,
+.main-content a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):not(.dropdown-item):not(.gallery-nav):not(.card):not(.product-name):hover,
 a.link-sweep:hover {
   color: var(--red-hover);
   background-position: 0 100%;
@@ -782,12 +782,35 @@ a.link-sweep:hover {
   padding: 1rem 0.25rem 0.25rem;
 }
 
-.product-card .product-name {
+.product-card .product-name,
+.main-content a.product-name {
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--black);
   margin-bottom: 4px;
+  text-decoration: none;
+  background-image: linear-gradient(var(--red), var(--red));
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.25s ease, color 0.15s ease;
+}
+
+.main-content a.product-name:hover {
+  color: var(--red);
+  background-position: 0 100%;
+  background-size: 100% 1px;
+}
+
+/* Quick-link cards on dashboards should stay flat with a border, not a link sweep */
+.main-content a.card {
+  color: var(--black);
+  text-decoration: none;
+}
+
+.main-content a.card:hover {
+  border-color: var(--red);
 }
 
 .product-card .product-price {

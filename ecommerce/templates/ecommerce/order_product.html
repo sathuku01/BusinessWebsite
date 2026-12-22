@@ -1,24 +1,24 @@
 {% extends "ecommerce/base.html" %}
 
-{% block title %}Place Order{% endblock %}
+{% block title %}Place Order — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="row g-4">
 
   <!-- Left column — Order form -->
   <div class="col-12 col-lg-7">
-    <div class="card shadow-sm rounded-3 p-4">
+    <div class="card p-4">
       <h4 class="mb-4">Place New Order</h4>
       <form method="post" action="" id="order-form">
         {% csrf_token %}
         {% if preselected_product %}
         <input type="hidden" name="product" value="{{ preselected_product.id }}" id="productInput">
-        <div class="mb-3 p-3 bg-light rounded-3 border">
+        <div class="mb-3 p-3 bg-light border">
           <div class="d-flex align-items-center">
             {% if preselected_product.images.first %}
-              <img src="{{ preselected_product.images.first.image.url }}" alt="{{ preselected_product.name }}" style="height:60px;width:60px;object-fit:cover;border-radius:8px;margin-right:12px;">
+              <img src="{{ preselected_product.images.first.image.url }}" alt="{{ preselected_product.name }}" style="height:60px;width:60px;object-fit:cover;border-radius:0;margin-right:12px;">
             {% else %}
-              <div style="height:60px;width:60px;background:#E5E7EB;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-right:12px;">
+              <div style="height:60px;width:60px;background:#FFFFFF;border:1px solid #000000;border-radius:0;display:flex;align-items:center;justify-content:center;margin-right:12px;">
                 <i class="bi bi-image text-muted"></i>
               </div>
             {% endif %}
@@ -68,7 +68,7 @@
 
   <!-- Right column — Order summary -->
   <div class="col-12 col-lg-5">
-    <div class="card shadow-sm rounded-3 p-4 bg-light">
+    <div class="card p-4 bg-light">
       <h5 class="mb-3">Order Summary</h5>
       <table class="table table-borderless mb-0">
         <tbody>

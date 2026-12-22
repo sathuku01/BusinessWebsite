@@ -1,16 +1,16 @@
 {% extends "ecommerce/base.html" %}
 
-{% block title %}Profile{% endblock %}
+{% block title %}Profile — {{ brand.name }}{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm rounded-3 mb-4 bg-light">
+<div class="card mb-4 bg-light">
   <div class="card-body p-4">
     <div class="row align-items-center">
       <div class="col-auto">
         {% if user.customer.profile_picture.public_id %}
-          <img src="{{ user.customer.profile_picture.url }}" class="rounded-circle" style="width:100px;height:100px;object-fit:cover;">
+          <img src="{{ user.customer.profile_picture.url }}" style="width:100px;height:100px;object-fit:cover;">
         {% else %}
-          <i class="bi bi-person-circle" style="font-size: 5rem; color: #6c757d;"></i>
+          <i class="bi bi-person-circle" style="font-size: 5rem; color: #000000;"></i>
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="mt-2">
           {% csrf_token %}
@@ -31,7 +31,7 @@
   </div>
 </div>
 
-<div class="card shadow-sm rounded-3 mb-4">
+<div class="card mb-4">
   <div class="card-header bg-white">
     <h5 class="mb-0 fw-bold">Account Details</h5>
   </div>
@@ -65,7 +65,7 @@
   </div>
 </div>
 
-<div class="card shadow-sm rounded-3">
+<div class="card">
   <div class="card-header bg-white">
     <h5 class="mb-0 fw-bold">Security</h5>
   </div>
@@ -82,7 +82,7 @@
         <tr>
           <td class="text-muted small text-uppercase fw-medium px-4">Account Status</td>
           <td class="px-4">
-            <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill">Active</span>
+            <span class="badge bg-success-subtle text-success px-3 py-1 ">Active</span>
           </td>
         </tr>
       </tbody>
