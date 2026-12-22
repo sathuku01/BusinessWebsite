@@ -173,7 +173,6 @@ CONTENT_SECURITY_POLICY = {
         "default-src": ["'self'"],
         "script-src": ["'self'", "https://cdn.jsdelivr.net"],
         "style-src": ["'self'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
-        "style-src-attr": ["'unsafe-inline'"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com", "https://*.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
         "connect-src": ["'self'", "https://api.cloudinary.com", "https://accounts.google.com", "https://oauth2.googleapis.com", "https://www.googleapis.com"],
