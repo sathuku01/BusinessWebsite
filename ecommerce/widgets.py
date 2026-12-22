@@ -42,7 +42,6 @@ class PasswordToggleWidget(forms.PasswordInput):
             'type': 'button',
             'aria-label': 'Show password',
             'tabindex': '-1',
-            'data-toggle-inline': 'true',
         }
         if toggle_attrs:
             self.toggle_attrs.update(toggle_attrs)

@@ -582,36 +582,36 @@ class PasswordToggleTests(TestCase):
         from django.template.loader import render_to_string
 
         rendered = render_to_string('ecommerce/base.html', {})
-        self.assertIn('/static/js/base.js', rendered)
+        self.assertIn('/static/js/password-toggle.js', rendered)
 
-        base_js = Path(settings.BASE_DIR, 'static', 'js', 'base.js').read_text()
-        self.assertIn('togglePassword', base_js)
-        self.assertIn('password-toggle', base_js)
-        self.assertIn('bi-eye-slash', base_js)
+        toggle_js = Path(settings.BASE_DIR, 'static', 'js', 'password-toggle.js').read_text()
+        self.assertIn('togglePassword', toggle_js)
+        self.assertIn('password-toggle', toggle_js)
+        self.assertIn('bi-eye-slash', toggle_js)
 
-    def test_toggle_handlers_are_not_double_bound(self):
-        """Widget toggles self-handle; the global handler only binds hand-written ones."""
+    def test_password_toggle_handlers_live_in_one_script(self):
+        """Widgets render no inline script; one shared file binds every toggle."""
         from pathlib import Path
 
-        from bs4 import BeautifulSoup
         from django.conf import settings
 
-        from ecommerce.forms import CustomPasswordChangeForm
+        from ecommerce.forms import CustomAuthenticationForm, CustomPasswordChangeForm
 
         widget_rendered = str(CustomPasswordChangeForm(user=self.user))
-        self.assertIn('data-toggle-inline="true"', widget_rendered)
+        self.assertNotIn('<script>', widget_rendered)
 
-        base_js = Path(settings.BASE_DIR, 'static', 'js', 'base.js').read_text()
-        self.assertIn('.password-toggle:not([data-toggle-inline])', base_js)
-        self.assertIn('togglePassword(document.getElementById(targetId), button)', base_js)
+        auth_rendered = self._render_with_context(
+            'auth/login.html', {'form': CustomAuthenticationForm()}
+        )
+        self.assertIn('/static/js/password-toggle.js', auth_rendered)
+
+        toggle_js = Path(settings.BASE_DIR, 'static', 'js', 'password-toggle.js').read_text()
+        self.assertIn("document.querySelectorAll('.password-toggle')", toggle_js)
 
         staff_rendered = self._render_with_context(
             'ecommerce/staff_form.html', {'staff': None, 'stores': []}
         )
         self.assertIn('data-target="id_staff_password"', staff_rendered)
-        staff_toggle = BeautifulSoup(staff_rendered, 'html.parser').select_one('.password-toggle')
-        self.assertIsNotNone(staff_toggle)
-        self.assertFalse(staff_toggle.has_attr('data-toggle-inline'))
 
 
 class RequiredFieldAsteriskTests(TestCase):
