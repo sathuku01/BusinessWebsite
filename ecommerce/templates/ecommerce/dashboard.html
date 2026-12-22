@@ -123,7 +123,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="{% if show_balance_ui %}8{% else %}7{% endif %}" class="text-center py-4" style="color:var(--muted);">
+            <td colspan="{% if show_balance_ui %}8{% else %}7{% endif %}" class="text-center py-4" style="color:inherit;">
               <i class="bi bi-inbox fs-4 d-block mb-2"></i>
               No orders yet. <a href="{% url 'product_list' %}">Place your first order</a>
             </td>
@@ -143,10 +143,10 @@
         <i class="bi bi-grid" style="color:#B81D38;"></i>
       </div>
       <div>
-        <div class="fw-700" style="color:var(--text);">Browse Products</div>
-        <div style="font-size:0.8rem;color:var(--muted);">View all available items</div>
+        <div class="fw-700" style="color:inherit;">Browse Products</div>
+        <div style="font-size:0.8rem;color:inherit;">View all available items</div>
       </div>
-      <i class="bi bi-arrow-right ms-auto" style="color:var(--muted);"></i>
+      <i class="bi bi-arrow-right ms-auto" style="color:inherit;"></i>
     </a>
   </div>
   <div class="col-12 col-md-4">
@@ -155,10 +155,10 @@
         <i class="bi bi-list-check" style="color:#10B981;"></i>
       </div>
       <div>
-        <div class="fw-700" style="color:var(--text);">My Orders</div>
-        <div style="font-size:0.8rem;color:var(--muted);">Track order status</div>
+        <div class="fw-700" style="color:inherit;">My Orders</div>
+        <div style="font-size:0.8rem;color:inherit;">Track order status</div>
       </div>
-      <i class="bi bi-arrow-right ms-auto" style="color:var(--muted);"></i>
+      <i class="bi bi-arrow-right ms-auto" style="color:inherit;"></i>
     </a>
   </div>
   {% if has_unpaid_debt %}
@@ -168,10 +168,10 @@
         <i class="bi bi-wallet2" style="color:#F59E0B;"></i>
       </div>
       <div>
-        <div class="fw-700" style="color:var(--text);">My Debts</div>
-        <div style="font-size:0.8rem;color:var(--muted);">View outstanding balances</div>
+        <div class="fw-700" style="color:inherit;">My Debts</div>
+        <div style="font-size:0.8rem;color:inherit;">View outstanding balances</div>
       </div>
-      <i class="bi bi-arrow-right ms-auto" style="color:var(--muted);"></i>
+      <i class="bi bi-arrow-right ms-auto" style="color:inherit;"></i>
     </a>
   </div>
   {% endif %}

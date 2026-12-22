@@ -179,26 +179,26 @@
       <div class="card-body p-4">
         <div class="d-flex justify-content-between mb-2"
              style="font-size:0.875rem;">
-          <span style="color:#000000;">Order Total</span>
+          <span style="color:#FFFFFF;">Order Total</span>
           <span style="font-weight:700;">KSh {{ payment.order.get_total_amount }}</span>
         </div>
         <div class="d-flex justify-content-between mb-2"
              style="font-size:0.875rem;">
-          <span style="color:#000000;">Already Paid</span>
+          <span style="color:#FFFFFF;">Already Paid</span>
           <span style="font-weight:700; color:#10B981;">
             KSh {{ payment.order.get_total_paid }}
           </span>
         </div>
         <div class="d-flex justify-content-between mb-2"
              style="font-size:0.875rem;">
-          <span style="color:#000000;">This Payment</span>
+          <span style="color:#FFFFFF;">This Payment</span>
           <span style="font-weight:700;">
             KSh {{ payment.amount|default:0 }}
           </span>
         </div>
           <div class="d-flex justify-content-between"
              style="font-size:0.875rem;">
-          <span style="color:#000000;">New Balance</span>
+          <span style="color:#FFFFFF;">New Balance</span>
           <span style="font-weight:700; 
                   color:{% if payment.order.get_outstanding_balance <= 0 %}#10B981;{% else %}#EF4444;{% endif %}">
             KSh {{ payment.order.get_outstanding_balance }}

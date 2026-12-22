@@ -74,9 +74,9 @@
       <div class="card-body">
         <p class="mb-2"><strong>{% if product_status == 'all' %}Current{% else %}Filtered Current{% endif %} Stock Value:</strong> KSh {{ filtered_stock_value|floatformat:0 }}</p>
         {% if product_status != 'all' %}
-        <p class="small text-muted">All-product current stock value: KSh {{ current_stock_value|floatformat:0 }}</p>
+        <p class="small text-white">All-product current stock value: KSh {{ current_stock_value|floatformat:0 }}</p>
         {% endif %}
-        <p class="small text-muted">The current-status filter affects this inventory section only. Historical sales, purchases, and profit remain transaction-based.</p>
+        <p class="small text-white">The current-status filter affects this inventory section only. Historical sales, purchases, and profit remain transaction-based.</p>
         {% if low_stock_products %}
         <p class="mb-2 text-warning"><strong>Low Stock Alerts:</strong></p>
         <ul class="mb-0">
@@ -85,7 +85,7 @@
           {% endfor %}
         </ul>
         {% else %}
-        <p class="text-muted mb-0">No low stock alerts</p>
+        <p class="text-white mb-0">No low stock alerts</p>
         {% endif %}
       </div>
     </div>

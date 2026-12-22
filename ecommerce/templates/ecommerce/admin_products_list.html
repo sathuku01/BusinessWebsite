@@ -75,7 +75,7 @@
     </select>
     <button type="submit" class="btn btn-primary">Filter</button>
     <a href="{% url 'admin_products_list' %}" class="btn btn-outline-secondary">Clear</a>
-    <span class="ms-auto" style="font-size:0.8rem;color:#000000;">
+    <span class="ms-auto" style="font-size:0.8rem;color:#FFFFFF;">
       <span id="productCount">{{ filtered_count }}</span> products
     </span>
   </div>
@@ -87,7 +87,7 @@
       <input class="form-check-input" type="checkbox" id="selectAllProducts">
       <label class="form-check-label" for="selectAllProducts">Select all on this page</label>
     </div>
-    <span class="small text-muted" id="selectedProductCount" aria-live="polite">0 selected</span>
+    <span class="small text-white" id="selectedProductCount" aria-live="polite">0 selected</span>
     <div class="ms-auto d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-sm btn-outline-success bulk-status-trigger" data-bs-toggle="modal" data-bs-target="#bulkStatusModal" data-target-status="active" disabled>
         <i class="bi bi-eye me-1"></i> Bulk Activate
