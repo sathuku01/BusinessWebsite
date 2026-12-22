@@ -51,4 +51,18 @@
       togglePassword(document.getElementById(targetId), button);
     });
   });
+
+  // Confirm destructive actions without inline handlers
+  document.querySelectorAll('[data-confirm]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      if (!window.confirm(el.getAttribute('data-confirm'))) e.preventDefault();
+    });
+  });
+
+  // Inputs that submit their form on change
+  document.querySelectorAll('[data-auto-submit]').forEach(function (el) {
+    el.addEventListener('change', function () {
+      if (el.form) el.form.requestSubmit();
+    });
+  });
 })();

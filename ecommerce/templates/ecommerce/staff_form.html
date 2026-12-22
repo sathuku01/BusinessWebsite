@@ -1,4 +1,5 @@
 {% extends "ecommerce/base.html" %}
+{% load static %}
 {% block title %}{% if staff %}Edit Staff{% else %}Add Staff{% endif %} — {{ brand.name }}{% endblock %}
 
 {% block content %}
@@ -67,13 +68,5 @@
   </div>
 </div>
 
-<script>
-document.getElementById('id_role').addEventListener('change', function() {
-  document.getElementById('storeField').style.display = this.value === 'manager' ? 'block' : 'none';
-});
-// Initial check
-document.addEventListener('DOMContentLoaded', function() {
-  document.getElementById('id_role').dispatchEvent(new Event('change'));
-});
-</script>
+<script src="{% static 'js/staff-form.js' %}"></script>
 {% endblock %}

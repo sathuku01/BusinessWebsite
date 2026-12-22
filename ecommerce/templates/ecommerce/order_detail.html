@@ -31,7 +31,7 @@
         {% if is_admin or is_manager and order.status != 'delivered' and order.get_debt_outstanding_balance > 0 %}
           <form method="post" action="{% url 'mark_payment_paid' order.pk %}" class="mt-3">
             {% csrf_token %}
-            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Mark entire balance as paid?');">
+            <button type="submit" class="btn btn-success btn-sm" data-confirm="Mark entire balance as paid?">
               <i class="bi bi-check-circle me-1"></i> Mark as Paid
             </button>
           </form>

@@ -1,4 +1,5 @@
 {% extends "ecommerce/base.html" %}
+{% load static %}
 {% block title %}Payments — Admin {{ brand.name }}{% endblock %}
 
 {% block content %}
@@ -128,7 +129,7 @@
     </select>
     <input type="date" id="dateFilter" class="form-control"
            style="max-width:180px;">
-    <button onclick="clearFilters()"
+    <button data-clear-filters
             class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-x-circle me-1"></i>Clear
     </button>
@@ -206,7 +207,7 @@
                 <a href="{% url 'delete_payment' payment.id %}"
                    class="btn btn-sm btn-outline-danger"
                    title="Delete Payment"
-                   onclick="return confirm('Are you sure you want to delete this payment? This action cannot be undone.');">
+                   data-confirm="Are you sure you want to delete this payment? This action cannot be undone.">
                   <i class="bi bi-trash"></i>
                 </a>
               </div>
@@ -228,45 +229,5 @@
   </div>
 </div>
 
-<script>
-  const rows = document.querySelectorAll('.payment-row');
-  const countEl = document.getElementById('paymentCount');
-
-  function filterPayments() {
-    const q = document.getElementById('paymentSearch').value.toLowerCase();
-    const method = document.getElementById('methodFilter').value;
-    const status = document.getElementById('statusFilter').value;
-    const date = document.getElementById('dateFilter').value;
-    let visible = 0;
-
-    rows.forEach(row => {
-      const matchQ = row.dataset.order.includes(q) ||
-                     row.dataset.customer.includes(q);
-      const matchMethod = method === 'all' || row.dataset.method === method;
-      const matchStatus = status === 'all' || row.dataset.status === status;
-      const matchDate = !date || row.dataset.date === date;
-      const show = matchQ && matchMethod && matchStatus && matchDate;
-      row.style.display = show ? '' : 'none';
-      if (show) visible++;
-    });
-    countEl.textContent = visible;
-  }
-
-  document.getElementById('paymentSearch')
-    .addEventListener('input', filterPayments);
-  document.getElementById('methodFilter')
-    .addEventListener('change', filterPayments);
-  document.getElementById('statusFilter')
-    .addEventListener('change', filterPayments);
-  document.getElementById('dateFilter')
-    .addEventListener('change', filterPayments);
-
-  function clearFilters() {
-    document.getElementById('paymentSearch').value = '';
-    document.getElementById('methodFilter').value = 'all';
-    document.getElementById('statusFilter').value = 'all';
-    document.getElementById('dateFilter').value = '';
-    filterPayments();
-  }
-</script>
+<script src="{% static 'js/payment-list.js' %}"></script>
 {% endblock %}

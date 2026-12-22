@@ -32,7 +32,7 @@
           {% csrf_token %}
           <label class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-camera"></i> Change Photo
-            <input type="file" name="profile_picture" accept="image/*" class="d-none" onchange="this.form.submit()">
+            <input type="file" name="profile_picture" accept="image/*" class="d-none" data-auto-submit>
           </label>
         </form>
       </div>

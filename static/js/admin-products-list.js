@@ -108,8 +108,3 @@ document.querySelectorAll('.product-gallery').forEach(function (gallery) {
     document.getElementById('bulkStatusConfirmButton').disabled = true;
     bulkStatusButtons.forEach(button => { button.disabled = true; });
   });
-
-/* Filter selects submit their form on change. */
-document.querySelectorAll('[data-auto-submit]').forEach(function (select) {
-  select.addEventListener('change', function () { select.form.requestSubmit(); });
-});
