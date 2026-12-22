@@ -36,8 +36,7 @@
   overflow: hidden;
 }
 
-.product-form-page .page-header::after {
-  content: 'R';
+.product-form-page .page-header__ghost {
   position: absolute;
   right: 1.25rem;
   bottom: -4.25rem;
@@ -48,6 +47,7 @@
   color: transparent;
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.35);
   pointer-events: none;
+  z-index: 0 !important;
 }
 
 .product-form-page .page-header > * {
@@ -469,7 +469,7 @@
     font-size: 2.4rem;
   }
 
-  .product-form-page .page-header::after {
+  .product-form-page .page-header__ghost {
     font-size: 9rem;
     bottom: -2.5rem;
     right: 0.5rem;

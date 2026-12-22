@@ -7,6 +7,7 @@
 <link href="{% static 'css/product-form.css' %}" rel="stylesheet">
 
 <div class="page-header d-flex justify-content-between align-items-center">
+  <span class="page-header__ghost" aria-hidden="true">{{ brand.name|slice:":1" }}</span>
   <div>
     <div class="page-header__overline">Catalog / Products / Edit</div>
     <h1><span data-scramble-load>{% if product %}EDIT{% else %}ADD{% endif %}</span> <span class="page-header__outline" data-scramble-load>PRODUCT</span></h1>

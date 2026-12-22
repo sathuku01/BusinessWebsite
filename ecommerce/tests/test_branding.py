@@ -123,6 +123,13 @@ class BrandLogoRenderingTests(TestCase):
         login_response = self.client.get(reverse('login'))
         self.assertContains(login_response, '<title>Sign In — Acme Store</title>')
 
+    @override_settings(BRAND_HERO_LOGO='img/alternate-logo.jpeg')
+    def test_hero_logo_comes_from_settings(self):
+        response = self.client.get(reverse('product_list'))
+
+        self.assertContains(response, '/static/img/alternate-logo.jpeg')
+        self.assertNotContains(response, 'revive-logo.jpeg')
+
     @override_settings(BRAND_NAME='Acme Store', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_email_subjects_use_configured_brand_name(self):
         user = UserFactory(email='dynamicbrand@example.com')

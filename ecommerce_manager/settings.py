@@ -295,6 +295,9 @@ LOW_STOCK_THRESHOLD = int(os.getenv('LOW_STOCK_THRESHOLD', '5'))
 # Brand name shown in page titles, templates, emails and the footer.
 BRAND_NAME = os.getenv('BRAND_NAME', 'Revive Enterprises')
 
+# Wordmark used by the product-list hero (path under static/).
+BRAND_HERO_LOGO = os.getenv('BRAND_HERO_LOGO', 'img/revive-logo.jpeg')
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
