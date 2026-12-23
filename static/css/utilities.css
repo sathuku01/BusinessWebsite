@@ -30,37 +30,37 @@
 .fs-3rem { font-size: 3rem; }
 
 /* Color Utilities */
-.text-primary-500 { color: #4F46E5; }
+.text-primary-500 { color: #B81D38; }
 .text-success-500 { color: #10B981; }
 .text-warning-500 { color: #F59E0B; }
 .text-danger-500 { color: #EF4444; }
-.text-muted-500 { color: #6B7280; }
-.text-muted-600 { color: #9CA3AF; }
-.text-muted-400 { color: #D1D5DB; }
+.text-muted-500 { color: #000000; }
+.text-muted-600 { color: #000000; }
+.text-muted-400 { color: #000000; }
 
-.text-primary-600 { color: #4F46E5; }
+.text-primary-600 { color: #B81D38; }
 .text-success-600 { color: #10B981; }
 .text-warning-600 { color: #F59E0B; }
 .text-danger-600 { color: #EF4444; }
 
 /* Background Colors */
-.bg-primary-light { background: #EEF2FF; }
+.bg-primary-light { background: #FFFFFF; }
 .bg-success-light { background: #D1FAE5; }
 .bg-warning-light { background: #FEF3C7; }
 .bg-danger-light { background: #FEE2E2; }
-.bg-muted-light { background: #F3F4F6; }
+.bg-muted-light { background: #FFFFFF; }
 
 /* Border Utilities */
-.border-primary { border-color: #4F46E5; }
+.border-primary { border-color: #B81D38; }
 .border-success { border-color: #10B981; }
 .border-warning { border-color: #F59E0B; }
 .border-danger { border-color: #EF4444; }
-.border-muted { border-color: #E5E7EB; }
+.border-muted { border-color: #000000; }
 
 /* Border Radius */
-.rounded-8 { border-radius: 8px; }
-.rounded-l-8 { border-radius: 8px 0 0 8px; }
-.rounded-r-8 { border-radius: 0 8px 8px 0; }
+.rounded-8 { border-radius: 4px; }
+.rounded-l-8 { border-radius: 4px 0 0 4px; }
+.rounded-r-8 { border-radius: 0 4px 4px 0; }
 
 /* Input Group Text */
 .input-group-text-white {
@@ -81,35 +81,37 @@
 
 /* Category/Brand Badges */
 .badge-category {
-  background: #EEF2FF;
-  color: #4F46E5;
+  background: #FFFFFF;
+  color: #B81D38;
+  border: 1px solid #B81D38;
   font-size: 0.7rem;
 }
 
 .badge-brand {
-  background: #FEF3C7;
-  color: #92400E;
+  background: #FFFFFF;
+  color: #000000;
+  border: 1px solid #000000;
   font-size: 0.7rem;
 }
 
 /* Placeholder Image */
 .placeholder-image {
   aspect-ratio: 1;
-  background: #F3F4F6;
+  background: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .placeholder-image i {
-  color: #D1D5DB;
+  color: #000000;
   font-size: 1.5rem;
 }
 
 /* Description Truncation */
 .description-truncate {
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--muted, #000000);
   margin-bottom: 10px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -119,7 +121,7 @@
 
 /* Navbar Brand */
 .navbar-brand-custom {
-  font-family: 'Quicksand';
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
   font-weight: 700;
   color: var(--primary);
   font-size: 1.5rem;
@@ -145,19 +147,19 @@
 .stat-value-success { color: #10B981; }
 .stat-value-warning { color: #F59E0B; }
 .stat-value-danger { color: #EF4444; }
-.stat-value-primary { color: #4F46E5; }
-.stat-value-info { color: #4F46E5; }
+.stat-value-primary { color: #B81D38; }
+.stat-value-info { color: #B81D38; }
 
 /* Input Width */
 .input-width-86 { width: 86px; }
 
 /* Empty State */
 .empty-state {
-  color: var(--muted);
+  color: var(--muted, #000000);
 }
 
 .empty-state-icon {
-  color: #D1D5DB;
+  color: #000000;
 }
 
 .empty-state-title {
@@ -176,29 +178,29 @@
 }
 
 .search-input-border {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #000000);
   border-left: none;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 4px 4px 0;
 }
 
 .search-icon {
-  color: var(--muted);
+  color: var(--muted, #000000);
 }
 
 .search-input-border-left {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border, #000000);
   border-right: none;
-  border-radius: 8px 0 0 8px;
+  border-radius: 4px 0 0 4px;
 }
 
 /* Order Detail Styles */
 .order-id-badge {
   font-weight: 700;
-  color: #4F46E5;
+  color: #B81D38;
 }
 
 .order-date-muted {
-  color: #6B7280;
+  color: #000000;
 }
 
 .outstanding-badge-danger {
@@ -212,7 +214,7 @@
 }
 
 /* Stat Icons */
-.stat-icon-primary { background: #EEF2FF; color: #4F46E5; }
+.stat-icon-primary { background: #FFFFFF; color: #B81D38; }
 .stat-icon-success { background: #D1FAE5; color: #10B981; }
 .stat-icon-warning { background: #FEF3C7; color: #F59E0B; }
-.stat-icon-info { background: #EEF2FF; color: #4F46E5; }
+.stat-icon-info { background: #FFFFFF; color: #B81D38; }

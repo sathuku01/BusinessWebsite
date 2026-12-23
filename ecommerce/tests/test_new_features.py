@@ -575,14 +575,43 @@ class PasswordToggleTests(TestCase):
         self.assertIn('data-target="id_staff_password"', rendered)
 
     def test_base_template_has_toggle_javascript(self):
-        """Test base template includes password toggle JavaScript"""
+        """Test base template loads the shared password toggle script"""
+        from pathlib import Path
+
+        from django.conf import settings
         from django.template.loader import render_to_string
 
         rendered = render_to_string('ecommerce/base.html', {})
-        self.assertIn('togglePassword', rendered)
-        self.assertIn('password-toggle', rendered)
-        self.assertIn('bi-eye-slash', rendered)
-        self.assertIn('DOMContentLoaded', rendered)
+        self.assertIn('/static/js/password-toggle.js', rendered)
+
+        toggle_js = Path(settings.BASE_DIR, 'static', 'js', 'password-toggle.js').read_text()
+        self.assertIn('togglePassword', toggle_js)
+        self.assertIn('password-toggle', toggle_js)
+        self.assertIn('bi-eye-slash', toggle_js)
+
+    def test_password_toggle_handlers_live_in_one_script(self):
+        """Widgets render no inline script; one shared file binds every toggle."""
+        from pathlib import Path
+
+        from django.conf import settings
+
+        from ecommerce.forms import CustomAuthenticationForm, CustomPasswordChangeForm
+
+        widget_rendered = str(CustomPasswordChangeForm(user=self.user))
+        self.assertNotIn('<script>', widget_rendered)
+
+        auth_rendered = self._render_with_context(
+            'auth/login.html', {'form': CustomAuthenticationForm()}
+        )
+        self.assertIn('/static/js/password-toggle.js', auth_rendered)
+
+        toggle_js = Path(settings.BASE_DIR, 'static', 'js', 'password-toggle.js').read_text()
+        self.assertIn("document.querySelectorAll('.password-toggle')", toggle_js)
+
+        staff_rendered = self._render_with_context(
+            'ecommerce/staff_form.html', {'staff': None, 'stores': []}
+        )
+        self.assertIn('data-target="id_staff_password"', staff_rendered)
 
 
 class RequiredFieldAsteriskTests(TestCase):
@@ -630,10 +659,16 @@ class RequiredFieldAsteriskTests(TestCase):
 
     def test_asterisk_is_red_colored(self):
         """The required-asterisk CSS class should be defined with red color"""
-        rendered = self._render_register()
+        from pathlib import Path
 
-        self.assertIn('.required-asterisk', rendered)
-        self.assertIn('color: #EF4444', rendered)
+        from django.conf import settings
+
+        rendered = self._render_register()
+        self.assertIn('required-asterisk', rendered)
+
+        css = Path(settings.BASE_DIR, 'static', 'css', 'auth.css').read_text()
+        self.assertIn('.required-asterisk', css)
+        self.assertIn('color: #EF4444', css)
 
     def test_asterisk_has_aria_hidden(self):
         """The asterisk should be aria-hidden for accessibility"""

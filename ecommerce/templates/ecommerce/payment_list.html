@@ -1,5 +1,6 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}Payments — Admin Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}Payments — Admin {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center">
@@ -26,8 +27,8 @@
           <div class="stat-label mb-1">Total Payments</div>
           <div class="stat-value">{{ payments|length }}</div>
         </div>
-        <div class="stat-icon" style="background:#EEF2FF;">
-          <i class="bi bi-credit-card" style="color:#4F46E5;"></i>
+        <div class="stat-icon bg-white">
+          <i class="bi bi-credit-card text-primary"></i>
         </div>
       </div>
     </div>
@@ -37,12 +38,12 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label mb-1">Total Collected</div>
-          <div class="stat-value" style="color:#10B981;">
+          <div class="stat-value text-success-500">
             KSh {{ total_collected }}
           </div>
         </div>
-        <div class="stat-icon" style="background:#D1FAE5;">
-          <i class="bi bi-cash-stack" style="color:#10B981;"></i>
+        <div class="stat-icon bg-success-100">
+          <i class="bi bi-cash-stack text-success-500"></i>
         </div>
       </div>
     </div>
@@ -52,12 +53,12 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label mb-1">M-Pesa</div>
-          <div class="stat-value" style="color:#4F46E5;">
+          <div class="stat-value text-primary">
             {{ mpesa_count }}
           </div>
         </div>
-        <div class="stat-icon" style="background:#EEF2FF;">
-          <i class="bi bi-phone" style="color:#4F46E5;"></i>
+        <div class="stat-icon bg-white">
+          <i class="bi bi-phone text-primary"></i>
         </div>
       </div>
     </div>
@@ -67,12 +68,12 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label mb-1">Cash</div>
-          <div class="stat-value" style="color:#F59E0B;">
+          <div class="stat-value text-warning-500">
             {{ cash_count }}
           </div>
         </div>
-        <div class="stat-icon" style="background:#FEF3C7;">
-          <i class="bi bi-cash-coin" style="color:#F59E0B;"></i>
+        <div class="stat-icon bg-warning-100">
+          <i class="bi bi-cash-coin text-warning-500"></i>
         </div>
       </div>
     </div>
@@ -83,19 +84,19 @@
 <!-- SUMMARY STAT CARDS -->
 <div class="row g-3 mb-4">
   <div class="col-12 col-md-4">
-    <div class="card shadow-sm rounded-3 p-4">
+    <div class="card p-4">
       <div class="stat-label mb-1">Total Collected</div>
       <div class="stat-value">KSh {{ total_collected|floatformat:0 }}</div>
     </div>
   </div>
   <div class="col-12 col-md-4">
-    <div class="card shadow-sm rounded-3 p-4">
+    <div class="card p-4">
       <div class="stat-label mb-1">This Month</div>
       <div class="stat-value">KSh {{ payments_this_month|floatformat:0 }}</div>
     </div>
   </div>
   <div class="col-12 col-md-4">
-    <div class="card shadow-sm rounded-3 p-4">
+    <div class="card p-4">
       <div class="stat-label mb-1">Most Used Method</div>
       <div class="stat-value">{{ most_used_method|capfirst }}</div>
     </div>
@@ -105,34 +106,31 @@
 <!-- FILTER BAR -->
 <div class="card mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:280px;">
-      <span class="input-group-text bg-white"
-            style="border:1px solid #E5E7EB;border-right:none;
-                   border-radius:8px 0 0 8px;">
-        <i class="bi bi-search" style="color:#9CA3AF;"></i>
+    <div class="input-group mw-280">
+      <span class="input-group-text bg-white border-end-0 border radius-join-start">
+        <i class="bi bi-search text-ink"></i>
       </span>
-      <input type="text" id="paymentSearch" class="form-control"
-             placeholder="Search by order or customer..."
-             style="border-left:none;border-radius:0 8px 8px 0;">
+      <input type="text" id="paymentSearch" class="form-control border-start-0 radius-join-end"
+             placeholder="Search by order or customer...">
     </div>
-    <select id="methodFilter" class="form-select" style="max-width:150px;">
+    <select id="methodFilter" class="form-select mw-150">
       <option value="all">All Methods</option>
       <option value="cash">Cash</option>
       <option value="mpesa">M-Pesa</option>
       <option value="bank">Bank Transfer</option>
     </select>
-    <select id="statusFilter" class="form-select" style="max-width:150px;">
+    <select id="statusFilter" class="form-select mw-150">
       <option value="all">All Status</option>
       <option value="completed">Completed</option>
       <option value="pending">Pending</option>
     </select>
-    <input type="date" id="dateFilter" class="form-control"
-           style="max-width:180px;">
-    <button onclick="clearFilters()"
+    <input type="date" id="dateFilter" class="form-control mw-180"
+          >
+    <button data-clear-filters
             class="btn btn-outline-secondary btn-sm">
       <i class="bi bi-x-circle me-1"></i>Clear
     </button>
-    <span class="ms-auto" style="font-size:0.8rem;color:#6B7280;">
+    <span class="ms-auto text-white fs-xs">
       <span id="paymentCount">{{ payments|length }}</span> payments
     </span>
   </div>
@@ -163,16 +161,14 @@
               data-status="{{ payment.status|lower }}"
               data-date="{{ payment.payment_date|date:'Y-m-d' }}">
             <td>
-              <a href="{% url 'order_detail' payment.order.id %}"
-                 style="font-weight:700;color:#4F46E5;
-                        text-decoration:none;">
+              <a class="fw-bold text-primary text-decoration-none" href="{% url 'order_detail' payment.order.id %}">
                 #{{ payment.order.id }}
               </a>
             </td>
-            <td style="font-weight:500;">
+            <td class="fw-medium">
               {{ payment.order.customer.user.username }}
             </td>
-            <td style="font-weight:700;">
+            <td class="fw-bold">
               KSh {{ payment.amount }}
             </td>
             <td>
@@ -187,9 +183,9 @@
                 {{ payment.payment_method|title }}
               </span>
             </td>
-            <td class="d-none d-md-table-cell" style="color:#6B7280;font-size:0.82rem;">
+            <td class="d-none d-md-table-cell text-ink fs-82">
               {{ payment.payment_date|date:"M d, Y" }}
-              <div style="font-size:0.72rem;">
+              <div class="fs-72">
                 {{ payment.payment_date|date:"g:i A" }}
               </div>
             </td>
@@ -206,7 +202,7 @@
                 <a href="{% url 'delete_payment' payment.id %}"
                    class="btn btn-sm btn-outline-danger"
                    title="Delete Payment"
-                   onclick="return confirm('Are you sure you want to delete this payment? This action cannot be undone.');">
+                   data-confirm="Are you sure you want to delete this payment? This action cannot be undone.">
                   <i class="bi bi-trash"></i>
                 </a>
               </div>
@@ -214,11 +210,11 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7" class="text-center py-5"
-                style="color:#6B7280;">
-              <i class="bi bi-credit-card fs-1 d-block mb-3"
-                 style="color:#D1D5DB;"></i>
-              <div style="font-weight:600;">No payments recorded yet</div>
+            <td colspan="7" class="text-center py-5 text-ink"
+               >
+              <i class="bi bi-credit-card fs-1 d-block mb-3 text-ink"
+                ></i>
+              <div class="fw-semibold">No payments recorded yet</div>
             </td>
           </tr>
           {% endfor %}
@@ -228,45 +224,5 @@
   </div>
 </div>
 
-<script>
-  const rows = document.querySelectorAll('.payment-row');
-  const countEl = document.getElementById('paymentCount');
-
-  function filterPayments() {
-    const q = document.getElementById('paymentSearch').value.toLowerCase();
-    const method = document.getElementById('methodFilter').value;
-    const status = document.getElementById('statusFilter').value;
-    const date = document.getElementById('dateFilter').value;
-    let visible = 0;
-
-    rows.forEach(row => {
-      const matchQ = row.dataset.order.includes(q) ||
-                     row.dataset.customer.includes(q);
-      const matchMethod = method === 'all' || row.dataset.method === method;
-      const matchStatus = status === 'all' || row.dataset.status === status;
-      const matchDate = !date || row.dataset.date === date;
-      const show = matchQ && matchMethod && matchStatus && matchDate;
-      row.style.display = show ? '' : 'none';
-      if (show) visible++;
-    });
-    countEl.textContent = visible;
-  }
-
-  document.getElementById('paymentSearch')
-    .addEventListener('input', filterPayments);
-  document.getElementById('methodFilter')
-    .addEventListener('change', filterPayments);
-  document.getElementById('statusFilter')
-    .addEventListener('change', filterPayments);
-  document.getElementById('dateFilter')
-    .addEventListener('change', filterPayments);
-
-  function clearFilters() {
-    document.getElementById('paymentSearch').value = '';
-    document.getElementById('methodFilter').value = 'all';
-    document.getElementById('statusFilter').value = 'all';
-    document.getElementById('dateFilter').value = '';
-    filterPayments();
-  }
-</script>
+<script src="{% static 'js/payment-list.js' %}"></script>
 {% endblock %}

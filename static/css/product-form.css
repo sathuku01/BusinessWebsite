@@ -1,0 +1,647 @@
+/* ==========================================================================
+   Edit Product page — locked-in colour + interaction experiment
+   Palette: black #000, white #FFF, red #B81D38.
+   Scoped to .product-form-page; candidate rules for wider rollout later.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Film grain over the whole page (Swiss paper texture)
+   -------------------------------------------------------------------------- */
+.product-form-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+.product-form-page ::selection {
+  background: #B81D38;
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   Page header — editorial band
+   -------------------------------------------------------------------------- */
+.product-form-page .page-header {
+  background: #B81D38;
+  border: 1px solid #B81D38;
+  border-radius: 4px;
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.product-form-page .page-header__ghost {
+  position: absolute;
+  right: 1.25rem;
+  bottom: -4.25rem;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 15rem;
+  font-weight: 800;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  z-index: 0 !important;
+}
+
+.product-form-page .page-header > *:not(.page-header__ghost) {
+  position: relative;
+  z-index: 1;
+}
+
+.product-form-page .page-header__overline {
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  opacity: 0.75;
+  margin-bottom: 0.35rem;
+}
+
+.product-form-page .page-header h1 {
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  margin-bottom: 0.35rem;
+}
+
+.product-form-page .page-header__outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #FFFFFF;
+}
+
+.product-form-page .page-header p {
+  color: #FFFFFF;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.product-form-page .page-header .btn-outline-primary {
+  background: #FFFFFF;
+  border-color: #FFFFFF;
+  color: #B81D38;
+  box-shadow: 4px 4px 0 #000000;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.15s ease, color 0.15s ease;
+}
+
+.product-form-page .page-header .btn-outline-primary:hover {
+  background: #FFFFFF;
+  border-color: #FFFFFF;
+  color: #B81D38;
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 #000000;
+}
+
+.product-form-page .page-header .btn-outline-primary .bi {
+  transition: transform 0.18s ease;
+}
+
+.product-form-page .page-header .btn-outline-primary:hover .bi {
+  transform: translateX(-4px);
+}
+
+/* --------------------------------------------------------------------------
+   Cards — red plates, hard offset shadow, primary accent edge
+   -------------------------------------------------------------------------- */
+.product-form-page .card {
+  box-shadow: 3px 3px 0 #000000;
+}
+
+.product-form-page .card-body {
+  background: #B81D38;
+}
+
+.product-form-page .card-body .text-muted {
+  color: #FFFFFF !important;
+}
+
+.product-form-page .product-form-card--primary {
+  border-left: 4px solid #B81D38;
+}
+
+/* --------------------------------------------------------------------------
+   Card headers — white or black bars over the red plates
+   -------------------------------------------------------------------------- */
+.product-form-page .card-header {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #FFFFFF;
+  color: #000000;
+  border-bottom: 1px solid #000000;
+  cursor: default;
+  transition: color 0.2s ease;
+}
+
+.product-form-page .card-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+
+.product-form-page .card-header:hover::after {
+  transform: scaleX(1);
+}
+
+.product-form-page .card-header:hover {
+  color: #FFFFFF;
+}
+
+.product-form-page .card-header--red {
+  background: #B81D38;
+  color: #FFFFFF;
+}
+
+.product-form-page .card-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+.product-form-page .card-header .bi {
+  transition: transform 0.3s ease;
+}
+
+.product-form-page .card-header:hover .bi {
+  transform: rotate(-8deg) scale(1.15);
+}
+
+.product-form-page .card-header__index {
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.product-form-page .card-header__title {
+  display: flex;
+  align-items: center;
+}
+
+.product-form-page .live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #B81D38;
+  animation: livePulse 1.6s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.35; transform: scale(0.8); }
+}
+
+/* --------------------------------------------------------------------------
+   Labels — red chips, flipped black on field focus
+   -------------------------------------------------------------------------- */
+.product-form-page .form-label {
+  display: inline-block;
+  background: #B81D38;
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 2px;
+  margin-bottom: 0.4rem;
+}
+
+.product-form-page .form-label span {
+  color: inherit !important;
+}
+
+/* --------------------------------------------------------------------------
+   Field plates — bordered cells with the label inside
+   -------------------------------------------------------------------------- */
+.product-form-page form .card-body > .mb-3,
+.product-form-page form .row.g-3 > [class*="col-"],
+.product-form-page form .field-box {
+  border: 1px solid #000000;
+  border-radius: 4px;
+  padding: 0.85rem 0.9rem;
+  background: #FFFFFF;
+}
+
+.product-form-page .card-header {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* Two-column field rows: grid instead of Bootstrap gutters so plates line up */
+.product-form-page form .row.g-3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.product-form-page form .row.g-3 > [class*="col-"] {
+  width: auto;
+  max-width: none;
+}
+
+@media (max-width: 767.98px) {
+  .product-form-page form .row.g-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Inputs sit inside the plate as a single ruled line */
+.product-form-page form .form-control,
+.product-form-page form .form-select {
+  border: 0;
+  border-bottom: 1px solid #000000;
+  border-radius: 0;
+  padding-left: 0;
+  background-color: transparent;
+}
+
+.product-form-page form .form-select {
+  padding-right: 2rem;
+}
+
+.product-form-page .form-control {
+  font-variant-numeric: tabular-nums;
+  caret-color: #B81D38;
+  background-image: linear-gradient(#B81D38, #B81D38);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 2px;
+  transition: background-size 0.25s ease, border-color 0.15s ease;
+}
+
+.product-form-page .form-control:focus {
+  outline: none;
+  border-color: #B81D38;
+  box-shadow: none;
+  background-size: 100% 2px;
+}
+
+.product-form-page .form-control:focus-visible,
+.product-form-page .form-select:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
+.product-form-page .form-select:focus {
+  outline: none;
+  border-color: #B81D38;
+  box-shadow: none;
+}
+
+.product-form-page .input-group-text {
+  background: #B81D38;
+  border: 0;
+  border-bottom: 1px solid #000000;
+  border-radius: 0 !important;
+  padding-left: 0;
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   Action bar — tactile buttons, dirty state, key hints
+   -------------------------------------------------------------------------- */
+.product-form-page .product-form-actions {
+  background: #FFFFFF;
+  border-top: 1px solid #000000;
+  padding: 0.85rem 0;
+  align-items: center;
+}
+
+.product-form-page .product-form-actions .btn {
+  box-shadow: 4px 4px 0 #000000;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-form-page .product-form-actions .btn:hover {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 #000000;
+}
+
+.product-form-page .product-form-actions .btn-primary:hover {
+  background: #B81D38 !important;
+  border-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+.product-form-page .action-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.product-form-page .product-form-actions.is-dirty .action-dirty {
+  opacity: 1;
+  transform: none;
+}
+
+.product-form-page .action-dirty__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #B81D38;
+}
+
+.product-form-page .action-keys {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.product-form-page .action-keys kbd {
+  background: #FFFFFF;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 2px;
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 0.62rem;
+  padding: 0.12rem 0.35rem;
+}
+
+/* --------------------------------------------------------------------------
+   Live preview card
+   -------------------------------------------------------------------------- */
+.product-form-page .product-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: #FFFFFF;
+  color: #000000;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  padding: 0.9rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.product-form-page .product-preview:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 #000000;
+}
+
+.product-form-page .product-preview__media {
+  flex: 0 0 92px;
+  width: 92px;
+  aspect-ratio: 1;
+  background: #FFFFFF;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 0.2s ease;
+}
+
+.product-form-page .product-preview:hover .product-preview__media {
+  background: #000000;
+  transform: rotate(-3deg);
+}
+
+.product-form-page .product-preview__media .bi {
+  transition: color 0.2s ease;
+}
+
+.product-form-page .product-preview:hover .product-preview__media .bi {
+  color: #FFFFFF;
+}
+
+.product-form-page .product-preview__body {
+  min-width: 0;
+}
+
+.product-form-page .product-preview__name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.product-form-page .product-preview__price {
+  font-family: 'Inter Tight', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.product-form-page .product-preview__stock {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #B81D38;
+}
+
+.product-form-page .product-preview__stock.is-out {
+  color: #000000;
+}
+
+@media (max-width: 767.98px) {
+  .product-form-page .page-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 1rem;
+  }
+
+  .product-form-page .page-header h1 {
+    font-size: 2.4rem;
+  }
+
+  .product-form-page .page-header__ghost {
+    font-size: 9rem;
+    bottom: -2.5rem;
+    right: 0.5rem;
+    opacity: 0.6;
+  }
+
+  .product-form-page .product-form-actions {
+    flex-wrap: wrap;
+  }
+
+  .product-form-page .product-form-actions .btn {
+    white-space: nowrap;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Right rail sticks below the floating navbar
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+  .product-form-page .product-form-aside {
+    position: sticky;
+    top: 124px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Tips + stats
+   -------------------------------------------------------------------------- */
+.product-form-page .product-tips-card .card-body {
+  background: #FFFFFF;
+}
+
+.product-form-page .product-tips-list {
+  padding-left: 1.1rem;
+  margin: 0;
+  line-height: 2;
+  font-size: 0.875rem;
+  color: #000000;
+}
+
+.product-form-page .product-tips-list li::marker {
+  color: #000000;
+}
+
+.product-form-page .product-stats-card .card-body {
+  background: #FFFFFF;
+  color: #000000;
+}
+
+.product-form-page .product-stats-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-form-page .product-stats-row + .product-stats-row {
+  margin-top: 0.5rem;
+}
+
+.product-form-page .product-stats-row > span:first-child {
+  color: #000000;
+  opacity: 0.7;
+}
+
+.product-form-page .product-stats-row > span:last-child {
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Upload zone
+   -------------------------------------------------------------------------- */
+.product-form-page .drop-zone {
+  border: 2px dashed #B81D38;
+  border-radius: 4px;
+  padding: 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  background: #FFFFFF;
+  color: #000000;
+  transition: background-color 0.2s ease, color 0.2s ease,
+              border-color 0.2s ease, transform 0.2s ease;
+}
+
+.product-form-page .drop-zone .bi {
+  color: #B81D38;
+  display: block;
+  margin-bottom: 8px;
+  transition: color 0.2s ease;
+}
+
+.product-form-page .drop-zone__title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.product-form-page .drop-zone__hint {
+  font-size: 0.8rem;
+}
+
+.product-form-page .drop-zone.is-dragover {
+  background: #B81D38;
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  transform: scale(1.01);
+}
+
+.product-form-page .drop-zone.is-dragover .bi {
+  color: #FFFFFF;
+  animation: dropBob 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes dropBob {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-6px); }
+}
+
+.product-form-page .preview-item {
+  animation: previewPop 0.25s ease both;
+}
+
+@keyframes previewPop {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Entrance
+   -------------------------------------------------------------------------- */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.product-form-page .page-header {
+  animation: riseIn 0.5s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.product-form-page .card {
+  animation: riseIn 0.5s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.product-form-page .col-lg-8 .card:nth-of-type(1) { animation-delay: 0.05s; }
+.product-form-page .col-lg-8 .card:nth-of-type(2) { animation-delay: 0.12s; }
+.product-form-page .col-lg-8 .card:nth-of-type(3) { animation-delay: 0.19s; }
+.product-form-page .product-form-aside .card:nth-of-type(1) { animation-delay: 0.10s; }
+.product-form-page .product-form-aside .card:nth-of-type(2) { animation-delay: 0.17s; }
+.product-form-page .product-form-aside .card:nth-of-type(3) { animation-delay: 0.24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .product-form-page .page-header,
+  .product-form-page .card,
+  .product-form-page .preview-item {
+    animation: none !important;
+  }
+
+  .product-form-page .drop-zone.is-dragover .bi,
+  .product-form-page .live-dot {
+    animation: none !important;
+  }
+
+  .product-form-page .card-header::after,
+  .product-form-page .form-label,
+  .product-form-page .form-control,
+  .product-form-page .btn {
+    transition: none !important;
+  }
+}

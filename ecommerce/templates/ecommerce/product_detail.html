@@ -1,5 +1,6 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}{{ product.name }} — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}{{ product.name }} — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="row g-4">
@@ -11,8 +12,8 @@
         <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
         {% endfor %}
         {% if not product.images.all %}
-        <div class="placeholder-image" style="aspect-ratio:1;background:#F3F4F6;display:flex;align-items:center;justify-content:center;">
-          <i class="bi bi-image fs-1" style="color:var(--muted);"></i>
+        <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center d-flex">
+          <i class="bi bi-image fs-1 text-ink"></i>
         </div>
         {% endif %}
       </div>
@@ -38,30 +39,30 @@
       {% if product.category or product.brand %}
       <div class="d-flex gap-2 mb-3">
         {% if product.category %}
-          <span class="badge" style="background:#EEF2FF;color:#4F46E5;">{{ product.category.name }}</span>
+          <span class="badge badge-category">{{ product.category.name }}</span>
         {% endif %}
         {% if product.brand %}
-          <span class="badge" style="background:#FEF3C7;color:#92400E;">{{ product.brand.name }}</span>
+          <span class="badge badge-brand">{{ product.brand.name }}</span>
         {% endif %}
       </div>
       {% endif %}
       
-      <div class="product-price fs-3 fw-bold mb-3">KSh {{ product.price }}</div>
+      <div class="product-price product-detail-price fs-3 fw-bold mb-3">KSh {{ product.price }}</div>
       
       {% if has_variations %}
         {% if is_manager or is_admin %}
-        <span class="stock-badge mb-3 d-inline-block" style="background:#EEF2FF;color:#4F46E5;">
+        <span class="stock-badge badge-category mb-3 d-inline-block">
           Choose a variation
         </span>
         {% endif %}
       {% elif product.stock > 0 %}
         {% if is_manager or is_admin %}
-        <span class="stock-badge mb-3 d-inline-block" style="background:#D1FAE5;color:#065F46;">
+        <span class="stock-badge mb-3 d-inline-block bg-success-100 text-success-800">
           {{ product.stock }} in stock
         </span>
         {% endif %}
       {% else %}
-        <span class="stock-badge mb-3 d-inline-block" style="background:#FEE2E2;color:#991B1B;">
+        <span class="stock-badge mb-3 d-inline-block bg-danger-100 text-danger-800">
           Out of Stock
         </span>
       {% endif %}
@@ -83,7 +84,7 @@
               {% csrf_token %}
               <div>
                 <label for="variation-quantity-{{ variation.id }}" class="form-label small mb-1">Quantity</label>
-                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ variation.stock }}"{% endif %} class="form-control" style="width: 90px;">
+                <input id="variation-quantity-{{ variation.id }}" type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ variation.stock }}"{% endif %} class="form-control w-90">
               </div>
               <button type="submit" class="btn btn-primary flex-grow-1">
                 <i class="bi bi-cart-plus me-1"></i> Add {{ variation.variation_label }} to Cart
@@ -100,14 +101,14 @@
         </div>
       {% endif %}
 
-      <div class="d-flex gap-2">
+      <div class="d-flex gap-2 align-items-end">
         {% if not has_variations %}
           {% if product.stock > 0 %}
             <form method="post" action="{% url 'add_to_cart' product.id %}" class="flex-grow-1 d-inline">
               {% csrf_token %}
               <div class="input-group mb-2">
                 <span class="input-group-text">Qty</span>
-                <input type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ product.stock }}"{% endif %} class="form-control" style="width: 80px;">
+                <input type="number" name="quantity" value="1" min="1" {% if is_manager or is_admin %} max="{{ product.stock }}"{% endif %} class="form-control w-80">
               </div>
               <button type="submit" class="btn btn-primary w-100">
                 <i class="bi bi-cart-plus me-1"></i> Add to Cart
@@ -125,161 +126,7 @@
   </div>
 </div>
 
-<style>
-  .product-gallery {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 1;
-    border-radius: 12px;
-    background:#F9FAFB;
-  }
-  .gallery-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-  }
-  .gallery-image, .placeholder-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-  .hidden {
-    display: none;
-  }
-  .gallery-controls {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 8px;
-  }
-  .gallery-nav {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    width: 44px; /* Minimum touch target */
-    height: 44px; /* Minimum touch target */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  }
-  .gallery-dots {
-    display: flex;
-    gap: 8px;
-  }
-  .dot {
-    width: 12px; /* Larger for touch */
-    height: 12px; /* Larger for touch */
-    border-radius: 50%;
-    background: rgba(0,0,0,0.3);
-    cursor: pointer;
-  }
-  .dot.active {
-    background: #4F46E5;
-    transform: scale(1.2);
-  }
-</style>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const gallery = document.querySelector('.product-gallery');
-  if (!gallery) return;
-  
-  const images = gallery.querySelectorAll('.gallery-image');
-  const dots = gallery.querySelectorAll('.dot');
-  const controls = gallery.querySelector('.gallery-controls');
-  
-  function showImage(index) {
-    images.forEach((img, i) => img.classList.toggle('hidden', i !== index));
-    dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
-    gallery.dataset.current = index;
-  }
-  
-  function nextImage() {
-    let idx = parseInt(gallery.dataset.current || 0);
-    idx = (idx + 1) % images.length;
-    showImage(idx);
-  }
-  
-  function prevImage() {
-    let idx = parseInt(gallery.dataset.current || 0);
-    idx = (idx - 1 + images.length) % images.length;
-    showImage(idx);
-  }
-  
-  function goToImage(idx) {
-    showImage(idx);
-  }
-  
-  // Event delegation for gallery controls
-  if (controls) {
-    controls.addEventListener('click', (e) => {
-      const btn = e.target.closest('.gallery-nav');
-      const dot = e.target.closest('.dot');
-      
-      if (btn) {
-        const action = btn.dataset.action;
-        if (action === 'next') nextImage();
-        else if (action === 'prev') prevImage();
-      } else if (dot) {
-        const idx = parseInt(dot.dataset.index, 10);
-        if (!isNaN(idx)) goToImage(idx);
-      }
-    });
-    
-    // Keyboard navigation for gallery controls
-    controls.addEventListener('keydown', (e) => {
-      const btn = e.target.closest('.gallery-nav');
-      const dot = e.target.closest('.dot');
-      
-      if (btn || dot) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          if (btn) {
-            const action = btn.dataset.action;
-            if (action === 'next') nextImage();
-            else if (action === 'prev') prevImage();
-          } else if (dot) {
-            const idx = parseInt(dot.dataset.index, 10);
-            if (!isNaN(idx)) goToImage(idx);
-          }
-        }
-      }
-      
-      // Arrow key navigation
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        nextImage();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        prevImage();
-      }
-    });
-  }
-  
-  // Make gallery controls focusable for keyboard access
-  if (controls) {
-    controls.querySelectorAll('.gallery-nav, .dot').forEach(el => {
-      el.setAttribute('tabindex', '0');
-      el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', el.classList.contains('prev-btn') ? 'Previous image' : 
-                                  el.classList.contains('next-btn') ? 'Next image' : 
-                                  `Go to image ${parseInt(el.dataset.index, 10) + 1}`);
-    });
-  }
-  
-  // Touch swipe support
-  let startX = 0;
-  gallery.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
-  gallery.addEventListener('touchend', e => {
-    const endX = e.changedTouches[0].clientX;
-    const diff = startX - endX;
-    if (Math.abs(diff) > 50) {
-      diff > 0 ? nextImage() : prevImage();
-    }
-  });
-});
-</script>
+
+<script src="{% static 'js/product-detail.js' %}"></script>
 {% endblock %}

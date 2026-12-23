@@ -1,5 +1,6 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}Add Expense — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}Add Expense — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center">
@@ -37,10 +38,5 @@
   </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const today = new Date().toISOString().split('T')[0];
-  document.querySelector('input[name="date"]').value = today;
-});
-</script>
+<script src="{% static 'js/expense-form.js' %}"></script>
 {% endblock %}

@@ -1,49 +1,59 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}Products — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}Products — {{ brand.name }}{% endblock %}
+
+{% block hero %}
+{% if not search_query and not selected_category and not selected_brand and selected_stock == 'all' and not min_price and not max_price and page_obj.number == 1 %}
+<section class="hero" id="productHero" aria-label="{{ brand.name }}">
+  <div class="hero__inner">
+    {% include 'partials/_hero_animation.html' %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
 
 {% block content %}
-<div class="page-header d-flex justify-content-between align-items-center">
+<div class="page-header products-header d-flex justify-content-between align-items-end flex-wrap gap-2">
   <div>
     <h1>Products</h1>
     <p>Browse and order available items</p>
   </div>
+  <span class="products-count">
+    <span id="productCount">{{ page_obj.paginator.count }}</span> <span class="products-count__label">products</span>
+  </span>
 </div>
 
 <!-- SEARCH & FILTER BAR -->
-<form method="get" class="card mb-4 p-3">
+<form method="get" class="card product-filters mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:320px; flex: 1 1 280px; min-width: 0;">
-      <span class="input-group-text bg-white border-end-0" style="border:1px solid var(--border);border-radius:8px 0 0 8px;">
-        <i class="bi bi-search" style="color:var(--muted);"></i>
+    <div class="input-group product-filters__search min-w-0 mw-320 flex-280">
+      <span class="input-group-text border-end-0">
+        <i class="bi bi-search"></i>
       </span>
       <input type="text" id="productSearch" name="q" value="{{ search_query }}" class="form-control border-start-0"
-             placeholder="Search products..."
-             style="border:1px solid var(--border);border-left:none;border-radius:0 8px 8px 0;">
+             placeholder="Search products...">
     </div>
-    <select id="categoryFilter" name="category" class="form-select" style="max-width:180px; flex: 1 1 140px; min-width: 0;">
+    <select id="categoryFilter" name="category" class="form-select min-w-0 mw-180 flex-140">
       <option value="">All Categories</option>
       {% for category in categories %}
         <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
       {% endfor %}
     </select>
-    <select id="brandFilter" name="brand" class="form-select" style="max-width:180px; flex: 1 1 140px; min-width: 0;">
+    <select id="brandFilter" name="brand" class="form-select min-w-0 mw-180 flex-140">
       <option value="">All Brands</option>
       {% for brand in brands %}
         <option value="{{ brand.slug }}" {% if selected_brand == brand.slug %}selected{% endif %}>{{ brand.name }}</option>
       {% endfor %}
     </select>
-    <select id="stockFilter" name="stock" class="form-select" style="max-width:160px; flex: 1 1 130px; min-width: 0;">
+    <select id="stockFilter" name="stock" class="form-select min-w-0 mw-160 flex-130">
       <option value="all" {% if selected_stock == 'all' %}selected{% endif %}>All Stock</option>
       <option value="instock" {% if selected_stock == 'instock' %}selected{% endif %}>In Stock</option>
       <option value="outofstock" {% if selected_stock == 'outofstock' %}selected{% endif %}>Out of Stock</option>
     </select>
-    <input type="number" name="min_price" value="{{ min_price }}" min="0" step="0.01" class="form-control" style="max-width:130px; flex: 1 1 110px; min-width: 0;" placeholder="Min price">
-    <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control" style="max-width:130px; flex: 1 1 110px; min-width: 0;" placeholder="Max price">
-    <button type="submit" class="btn btn-primary" style="flex-shrink: 0;">Filter</button>
-    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary" style="flex-shrink: 0;">Clear</a>
-    <span class="ms-auto" style="font-size:0.8rem;color:var(--muted); flex-shrink: 0;">
-      <span id="productCount">{{ products|length }}</span> products
-    </span>
+    <input type="number" name="min_price" value="{{ min_price }}" min="0" step="0.01" class="form-control min-w-0 mw-130 flex-110" placeholder="Min price">
+    <input type="number" name="max_price" value="{{ max_price }}" min="0" step="0.01" class="form-control min-w-0 mw-130 flex-110" placeholder="Max price">
+    <button type="submit" class="btn btn-primary flex-shrink-0">Filter</button>
+    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary flex-shrink-0">Clear</a>
   </div>
 </form>
 
@@ -63,8 +73,8 @@
           <img src="{{ image.image.url }}" alt="{{ product.name }}" class="gallery-image {% if not forloop.first %}hidden{% endif %}">
           {% endfor %}
           {% if not product.images.all %}
-          <div class="placeholder-image" style="aspect-ratio:1;background:#F3F4F6;display:flex;align-items:center;justify-content:center;">
-            <i class="bi bi-image fs-1" style="color:var(--muted);"></i>
+          <div class="placeholder-image bg-white ratio-square align-items-center justify-content-center d-flex">
+            <i class="bi bi-image fs-1 text-ink"></i>
           </div>
           {% endif %}
         </div>
@@ -87,30 +97,28 @@
           <a href="{% url 'product_detail' product.id %}" class="product-name text-decoration-none">{{ product.name }}</a>
           {% if product.is_variable %}
             {% if is_manager or is_admin %}
-            <span class="stock-badge" style="background:#EEF2FF;color:#4F46E5;">
+            <span class="stock-badge badge-category">
               Options available
             </span>
             {% endif %}
           {% elif product.stock > 0 %}
             {% if is_manager or is_admin %}
-            <span class="stock-badge" style="background:#D1FAE5;color:#065F46;">
+            <span class="stock-badge bg-success-100 text-success-800">
               {{ product.stock }} left
             </span>
             {% endif %}
           {% else %}
-            <span class="stock-badge" style="background:#FEE2E2;color:#991B1B;">
+            <span class="stock-badge bg-danger-100 text-danger-800">
               Out of Stock
             </span>
           {% endif %}
         </div>
         {% if product.description %}
-          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;
-                      display:-webkit-box;-webkit-line-clamp:2;
-                      -webkit-box-orient:vertical;overflow:hidden;">
+          <p class="fs-78 text-ink mb-10 line-clamp-2">
             {{ product.description }}
           </p>
         {% endif %}
-        <div class="d-flex justify-content-between align-items-center mt-2">
+        <div class="d-flex flex-column gap-2 mt-2">
           <div class="product-price">KSh {{ product.price }}</div>
           {% if product.is_variable %}
             <a href="{% url 'product_detail' product.id %}" class="btn btn-primary btn-sm product-action-btn w-100">
@@ -118,17 +126,17 @@
             </a>
           {% elif product.stock > 0 %}
             <div class="d-flex flex-wrap gap-1 w-100">
-              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form" data-product-id="{{ product.id }}" style="flex: 1 1 140px; min-width: 0;">
+              <form method="post" action="{% url 'add_to_cart' product.id %}" class="add-to-cart-form min-w-0 flex-140" data-product-id="{{ product.id }}">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-outline-primary btn-sm product-action-btn w-100" title="Add to cart">
                   <span class="d-flex flex-column align-items-center">
-                    <span class="fw-bold" style="font-size:0.7rem;line-height:1;">Add to</span>
-                    <span style="font-size:0.65rem;line-height:1;">Cart</span>
+                    <span class="fw-bold fs-70 lh-1">Add to</span>
+                    <span class="fs-65 lh-1">Cart</span>
                   </span>
                 </button>
               </form>
-              <form method="post" action="{% url 'add_to_cart' product.id %}" style="flex: 1 1 140px; min-width: 0;">
+              <form class="min-w-0 flex-140" method="post" action="{% url 'add_to_cart' product.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-primary btn-sm product-action-btn w-100">
@@ -137,9 +145,7 @@
               </form>
             </div>
           {% else %}
-            <button class="btn btn-sm" disabled
-                    style="background:#F3F4F6;color:var(--muted);border-radius:8px;
-                           font-weight:600;font-size:0.8rem;padding:0.4rem 0.9rem;">
+            <button class="btn btn-outline-secondary btn-sm product-action-btn" disabled>
               Unavailable
             </button>
           {% endif %}
@@ -148,10 +154,10 @@
     </div>
   </div>
   {% empty %}
-  <div class="col-12 text-center py-5" style="color:var(--muted);">
+  <div class="col-12 text-center py-5 product-empty">
     <i class="bi bi-box-seam fs-1 d-block mb-3"></i>
-    <div style="font-weight:600;font-size:1rem;">No products available yet</div>
-    <div style="font-size:0.875rem;">Check back soon.</div>
+    <div class="product-empty__title">No products available yet</div>
+    <div class="product-empty__hint">Check back soon.</div>
   </div>
   {% endfor %}
 </div>
@@ -197,357 +203,7 @@
 </nav>
 {% endif %}
 
-<style>
-  /* Product Grid - CSS Grid Layout */
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  
-  /* Tablet: 3 columns */
-  @media (min-width: 768px) {
-    .product-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  
-  /* Desktop: 4 columns */
-  @media (min-width: 992px) {
-    .product-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  
-  /* XL: 4 columns (same as desktop) */
-  @media (min-width: 1200px) {
-    .product-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
 
-  .product-item {
-    /* Reset any Bootstrap col styles if present */
-    width: 100%;
-    min-width: 0;
-  }
 
-  .product-action-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.5rem 0.75rem;
-    min-height: 44px; /* Minimum touch target */
-    min-width: 0; /* Allow shrinking for flex-wrap */
-    border-radius: 8px;
-    font-size: 0.8rem; /* 16px minimum to prevent iOS zoom */
-    font-weight: 600;
-    line-height: 1.2;
-    text-align: center;
-    /* Removed white-space: nowrap to allow wrapping */
-    transition: all 0.15s ease;
-  }
-  .product-action-btn .fw-bold {
-    font-size: 0.7rem !important;
-    line-height: 1 !important;
-  }
-  .product-action-btn span:last-child {
-    font-size: 0.65rem !important;
-    line-height: 1 !important;
-  }
-  .product-action-btn i {
-    font-size: 0.85rem;
-  }
-
-  .product-gallery {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 1;
-  }
-  .gallery-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-  }
-  .gallery-image, .placeholder-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-  .hidden {
-    display: none;
-  }
-  .gallery-controls {
-    position: absolute;
-    bottom: 8px;
-    left: 0;
-    right: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 8px;
-    opacity: 0;
-    transition: opacity 0.2s;
-    /* Touch-friendly: visible on touch devices and focus */
-  }
-  .product-gallery:hover .gallery-controls,
-  .product-gallery:focus-within .gallery-controls,
-  @media (hover: none) and (pointer: coarse) {
-    .gallery-controls { opacity: 1; }
-  }
-  .gallery-nav {
-    background: rgba(255,255,255,0.9);
-    border: none;
-    border-radius: 50%;
-    width: 44px; /* Minimum touch target */
-    height: 44px; /* Minimum touch target */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .gallery-dots {
-    display: flex;
-    gap: 6px;
-  }
-  .dot {
-    width: 12px; /* Larger for touch */
-    height: 12px; /* Larger for touch */
-    border-radius: 50%;
-    background: rgba(255,255,255,0.6);
-    cursor: pointer;
-  }
-  .dot.active {
-    background: #fff;
-    transform: scale(1.2);
-  }
-</style>
-
-<script>
-  // Swipeable gallery functionality
-  document.querySelectorAll('.product-gallery').forEach(gallery => {
-    let currentIndex = 0;
-    const images = gallery.querySelectorAll('.gallery-image');
-    const dots = gallery.querySelectorAll('.dot');
-    const controls = gallery.querySelector('.gallery-controls');
-    
-    function showImage(index) {
-      images.forEach((img, i) => img.classList.toggle('hidden', i !== index));
-      dots.forEach((dot, i) => dot.classList.toggle('active', i === index));
-      currentIndex = index;
-      gallery.dataset.current = index;
-    }
-    
-    function nextImage() {
-      const imgs = gallery.querySelectorAll('.gallery-image');
-      let idx = parseInt(gallery.dataset.current || 0);
-      idx = (idx + 1) % imgs.length;
-      showImage(idx);
-    }
-    
-    function prevImage() {
-      const imgs = gallery.querySelectorAll('.gallery-image');
-      let idx = parseInt(gallery.dataset.current || 0);
-      idx = (idx - 1 + imgs.length) % imgs.length;
-      showImage(idx);
-    }
-    
-    function goToImage(idx) {
-      showImage(idx);
-    }
-    
-    // Event delegation for gallery controls
-    if (controls) {
-      controls.addEventListener('click', (e) => {
-        const btn = e.target.closest('.gallery-nav');
-        const dot = e.target.closest('.dot');
-        
-        if (btn) {
-          const action = btn.dataset.action;
-          if (action === 'next') nextImage();
-          else if (action === 'prev') prevImage();
-        } else if (dot) {
-          const idx = parseInt(dot.dataset.index, 10);
-          if (!isNaN(idx)) goToImage(idx);
-        }
-      });
-      
-      // Keyboard navigation for gallery controls
-      controls.addEventListener('keydown', (e) => {
-        const btn = e.target.closest('.gallery-nav');
-        const dot = e.target.closest('.dot');
-        
-        if (btn || dot) {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            if (btn) {
-              const action = btn.dataset.action;
-              if (action === 'next') nextImage();
-              else if (action === 'prev') prevImage();
-            } else if (dot) {
-              const idx = parseInt(dot.dataset.index, 10);
-              if (!isNaN(idx)) goToImage(idx);
-            }
-          }
-        }
-        
-        // Arrow key navigation
-        if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          nextImage();
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          prevImage();
-        }
-      });
-    }
-    
-    // Make gallery controls focusable for keyboard access
-    if (controls) {
-      controls.querySelectorAll('.gallery-nav, .dot').forEach(el => {
-        el.setAttribute('tabindex', '0');
-        el.setAttribute('role', 'button');
-        el.setAttribute('aria-label', el.classList.contains('prev-btn') ? 'Previous image' : 
-                                    el.classList.contains('next-btn') ? 'Next image' : 
-                                    `Go to image ${parseInt(el.dataset.index, 10) + 1}`);
-      });
-    }
-    
-    // Touch swipe support
-    let startX = 0;
-    gallery.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
-    gallery.addEventListener('touchend', e => {
-      const endX = e.changedTouches[0].clientX;
-      const diff = startX - endX;
-      if (Math.abs(diff) > 50) {
-        diff > 0 ? nextImage() : prevImage();
-      }
-    });
-  });
-  
-// Existing filter functions...
-   const searchInput = document.getElementById('productSearch');
-   const categoryFilter = document.getElementById('categoryFilter');
-   const brandFilter = document.getElementById('brandFilter');
-   const stockFilter = document.getElementById('stockFilter');
-   const minPriceInput = document.querySelector('input[name="min_price"]');
-   const maxPriceInput = document.querySelector('input[name="max_price"]');
-   const items = document.querySelectorAll('.product-item');
-   const countEl = document.getElementById('productCount');
-
-   function filterProducts() {
-     const q = searchInput.value.toLowerCase();
-     const cat = categoryFilter.value;
-     const brand = brandFilter.value;
-     const stock = stockFilter.value;
-     let visible = 0;
-     
-     items.forEach(item => {
-       const nameMatch = item.dataset.name.includes(q);
-       const stockStatus = item.dataset.stockStatus;
-       const stockMatch = stock === 'all'
-         || (stock === 'instock' && stockStatus === 'instock')
-         || (stock === 'outofstock' && stockStatus === 'outofstock');
-       
-       const catMatch = !cat || item.dataset.category === cat;
-       const brandMatch = !brand || item.dataset.brand === brand;
-       
-       const show = nameMatch && stockMatch && catMatch && brandMatch;
-       item.style.display = show ? '' : 'none';
-       if (show) visible++;
-     });
-     countEl.textContent = visible;
-   }
-   
-   function applyUrlFilters() {
-     const params = new URLSearchParams();
-     if (searchInput.value) params.set('q', searchInput.value);
-     if (categoryFilter.value) params.set('category', categoryFilter.value);
-     if (brandFilter.value) params.set('brand', brandFilter.value);
-     if (stockFilter.value !== 'all') params.set('stock', stockFilter.value);
-     if (minPriceInput && minPriceInput.value) params.set('min_price', minPriceInput.value);
-     if (maxPriceInput && maxPriceInput.value) params.set('max_price', maxPriceInput.value);
-     const url = params.toString() ? `?${params.toString()}` : window.location.pathname;
-     window.history.replaceState({}, '', url);
-   }
-
-   searchInput.addEventListener('input', () => { filterProducts(); applyUrlFilters(); });
-   categoryFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
-   brandFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
-   stockFilter.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
-   if (minPriceInput) minPriceInput.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
-   if (maxPriceInput) maxPriceInput.addEventListener('change', () => { filterProducts(); applyUrlFilters(); });
-
-    // Add to Cart AJAX handling
-    document.querySelectorAll('.add-to-cart-form').forEach(form => {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = form.querySelector('button[type="submit"]');
-        const originalHTML = btn.innerHTML;
-        
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
-        
-        try {
-          const formData = new FormData(form);
-          const response = await fetch(form.action, {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest',
-              'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value
-            }
-          });
-          
-          if (response.ok) {
-            const data = await response.json();
-            if (data.success && data.cart_count !== undefined) {
-              // Update total item quantity in the navbar, creating the badge
-              // when the cart was empty before this request.
-              const cartLink = document.querySelector('.cart-nav-link');
-              if (cartLink) {
-                let badge = cartLink.querySelector('.cart-count-badge');
-                const count = Number(data.cart_count);
-                if (count > 0) {
-                  if (!badge) {
-                    const newBadge = document.createElement('span');
-                    newBadge.id = 'cartCountBadge';
-                    newBadge.className = 'badge rounded-pill text-bg-primary position-absolute translate-middle ms-1 cart-count-badge';
-                    newBadge.style.top = '0.45rem';
-                    cartLink.appendChild(newBadge);
-                    badge = newBadge;
-                  }
-                  badge.textContent = count;
-                  badge.style.display = '';
-                } else if (badge) {
-                  badge.remove();
-                }
-              }
-              
-              // Visual feedback
-              btn.innerHTML = '<i class="bi bi-check"></i>';
-              btn.classList.remove('btn-outline-primary');
-              btn.classList.add('btn-success');
-              setTimeout(() => {
-                btn.innerHTML = originalHTML;
-                btn.classList.remove('btn-success');
-                btn.classList.add('btn-outline-primary');
-              }, 1500);
-            }
-          } else {
-            const error = await response.json();
-            alert(error.message || 'Failed to add to cart');
-            btn.innerHTML = originalHTML;
-          }
-        } catch (err) {
-          console.error('Add to cart error:', err);
-          alert('Failed to add to cart');
-          btn.innerHTML = originalHTML;
-        } finally {
-          btn.disabled = false;
-        }
-      });
-    });
-</script>
+<script src="{% static 'js/product-list.js' %}"></script>
 {% endblock %}

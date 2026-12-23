@@ -1,0 +1,1669 @@
+/* ==========================================================================
+   Locked-in theme — black #000, white #FFF, red #B81D38
+   Flat 1px borders, 4px radius, Inter Tight / Inter grotesque typography.
+   ========================================================================== */
+
+:root {
+  /* Palette */
+  --black: #000000;
+  --white: #ffffff;
+  --red: #B81D38;
+  --red-hover: #96172D;
+
+  /* Legacy token names kept so existing inline styles pick up the new theme */
+  --primary: #B81D38;
+  --primary-hover: #96172D;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --border: #000000;
+  --text: #000000;
+  --muted: #000000;
+
+  /* Semantic status colours stay unchanged */
+  --success: #81B29A;
+  --warning: #F2CC8F;
+  --danger: #EF4444;
+
+  /* Shape */
+  --radius: 4px;
+  --radius-sm: 2px;
+  --shadow: none;
+
+  /* Type */
+  --font-heading: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+body {
+  font-family: var(--font-body);
+  background-color: var(--white);
+  color: var(--black);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  color: var(--black);
+}
+
+a {
+  color: var(--red);
+}
+
+a:hover {
+  color: var(--red-hover);
+}
+
+strong, b {
+  color: var(--black);
+}
+
+::selection {
+  background: var(--red);
+  color: var(--white);
+}
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+.text-muted {
+  color: var(--black) !important;
+}
+
+.text-ink {
+  color: var(--black) !important;
+}
+
+.text-inherit {
+  color: inherit !important;
+}
+
+.min-w-0 {
+  min-width: 0 !important;
+}
+
+.fs-sm {
+  font-size: 0.875rem !important;
+}
+
+.fs-xs {
+  font-size: 0.8rem !important;
+}
+
+.fs-72 {
+  font-size: 0.72rem !important;
+}
+
+.flex-140 {
+  flex: 1 1 140px !important;
+}
+
+.ratio-square {
+  aspect-ratio: 1;
+}
+
+.bg-success-100 {
+  background: #D1FAE5 !important;
+}
+
+.bg-danger-100 {
+  background: #FEE2E2 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Inline-style replacements (CSP style-src-attr migration)
+   -------------------------------------------------------------------------- */
+.fs-65 { font-size: 0.65rem !important; }
+.fs-70 { font-size: 0.7rem !important; }
+.fs-78 { font-size: 0.78rem !important; }
+.fs-82 { font-size: 0.82rem !important; }
+.fs-100 { font-size: 1rem !important; }
+.fs-130 { font-size: 1.3rem !important; }
+.fs-175 { font-size: 1.75rem !important; }
+.fs-3rem { font-size: 3rem !important; }
+.fs-5rem { font-size: 5rem !important; }
+
+.fw-800 { font-weight: 800 !important; }
+.ls-05 { letter-spacing: 0.05em; }
+.lh-1 { line-height: 1 !important; }
+
+.mt-10 { margin-top: 10px !important; }
+.mb-10 { margin-bottom: 10px !important; }
+
+.w-30 { width: 30% !important; }
+.w-80 { width: 80px !important; }
+.w-86 { width: 86px !important; }
+.w-90 { width: 90px !important; }
+.h-80 { height: 80px !important; }
+.square-100 { width: 100px; height: 100px; }
+
+.top-045 { top: 0.45rem !important; }
+
+.mw-130 { max-width: 130px; }
+.mw-150 { max-width: 150px; }
+.mw-160 { max-width: 160px; }
+.mw-170 { max-width: 170px; }
+.mw-180 { max-width: 180px; }
+.mw-200 { max-width: 200px; }
+.mw-280 { max-width: 280px; }
+.mw-300 { max-width: 300px; }
+.mw-320 { max-width: 320px; }
+
+.flex-80 { flex: 1 1 80px; }
+.flex-110 { flex: 1 1 110px; }
+.flex-120 { flex: 1 1 120px; }
+.flex-130 { flex: 1 1 130px; }
+.flex-150 { flex: 1 1 150px; }
+.flex-180 { flex: 1 1 180px; }
+.flex-200 { flex: 1 1 200px; }
+.flex-240 { flex: 1 1 240px; }
+.flex-280 { flex: 1 1 280px; }
+
+.radius-4 { border-radius: 4px !important; }
+.radius-join-start { border-radius: 4px 0 0 4px !important; }
+.radius-join-end { border-radius: 0 4px 4px 0 !important; }
+
+.bg-inherit { background-color: inherit !important; }
+.bg-warning-100 { background: #FEF3C7 !important; }
+.border-warning-200 { border: 1px solid #FDE68A !important; }
+.text-warning-800 { color: #92400E !important; }
+.text-success-800 { color: #065F46 !important; }
+.text-danger-800 { color: #991B1B !important; }
+
+.brand-logo__img { height: 36px; width: auto; display: block; }
+.navbar-floating .brand-logo__img { height: 70px; }
+.site-footer .brand-logo__img { height: 32px; }
+.auth-logo .brand-logo__img { height: 64px; }
+#site-name .brand-logo__img { height: 30px; }
+.product-choice-thumb { height: 40px; width: auto; }
+
+.tips-list { padding-left: 1.2rem; margin: 0; line-height: 2; }
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cursor-pointer { cursor: pointer; }
+
+.product-thumb { width: 60px; height: 60px; border-radius: 0; margin-right: 12px; }
+.product-thumb--bordered { border: 1px solid #000000; display: flex; }
+.img-frame { border-radius: 4px; overflow: hidden; border: 1px solid #000000; }
+.delete-btn { top: 6px; right: 6px; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; }
+
+/* Muted copy on a red plate turns white; white surfaces keep black */
+.card-body .text-muted,
+.card-body .form-text {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.card-body .table .text-muted,
+.card-body .input-group .text-muted,
+.card-body .modal .text-muted,
+.card-body .table .form-text,
+.card.bg-white .card-body .text-muted,
+.card.bg-light .card-body .text-muted {
+  color: rgba(0, 0, 0, 0.65) !important;
+}
+
+.text-primary {
+  color: var(--red) !important;
+}
+
+.bg-white,
+.bg-light,
+.bg-body,
+.bg-body-tertiary {
+  background-color: var(--white) !important;
+}
+
+.bg-secondary {
+  background-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+.bg-info {
+  background-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+.text-bg-primary,
+.bg-primary {
+  background-color: var(--red) !important;
+  color: var(--white) !important;
+}
+
+.border,
+.border-top,
+.border-bottom,
+.border-start,
+.border-end {
+  border-color: var(--black) !important;
+}
+
+/* No soft shadows anywhere except the product-card hover lift */
+.shadow,
+.shadow-sm,
+.shadow-lg {
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Navbar — sticky floating white box, detached from the top
+   -------------------------------------------------------------------------- */
+.navbar-floating {
+  position: sticky;
+  top: 12px;
+  z-index: 1030;
+  margin-top: 12px;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--white);
+  border: 1px solid var(--black);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.navbar-floating .navbar-brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 1rem !important;
+  margin-left: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.navbar-floating .brand-logo__text {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.75rem;
+  color: var(--red);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.navbar-floating .nav-link {
+  color: var(--black) !important;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.4rem 0.7rem !important;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.navbar-floating .nav-link .bi {
+  color: var(--red);
+}
+
+.navbar-floating .nav-link:hover {
+  color: var(--red) !important;
+  background: transparent;
+}
+
+.navbar-floating .nav-link.active {
+  color: var(--red) !important;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--red);
+}
+
+.navbar-floating .nav-link:hover .bi,
+.navbar-floating .nav-link.active .bi {
+  color: var(--red);
+}
+
+.navbar-floating .navbar-collapse > div {
+  flex-wrap: wrap;
+}
+
+.navbar-floating .btn {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: var(--radius);
+  border: 1px solid var(--black);
+  background: var(--white);
+  color: var(--black);
+  padding: 0.4rem 0.75rem;
+}
+
+.navbar-floating .btn .bi {
+  color: var(--red);
+}
+
+.navbar-floating .btn:hover,
+.navbar-floating .btn:focus {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+
+.navbar-floating .btn:hover .bi,
+.navbar-floating .btn:focus .bi {
+  color: var(--white);
+}
+
+.navbar-floating .btn-primary {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.navbar-floating .btn-primary .bi {
+  color: var(--white);
+}
+
+.navbar-floating .btn-primary:hover,
+.navbar-floating .btn-primary:focus {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+
+.navbar-toggler {
+  border: 1px solid var(--black);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.55rem;
+  background: var(--white);
+  color: var(--red);
+  box-shadow: none !important;
+}
+
+.navbar-toggler .bi {
+  color: var(--red);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.navbar-toggler:focus {
+  box-shadow: none !important;
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+
+.cart-count-badge {
+  background-color: var(--red) !important;
+  color: var(--white) !important;
+  border-radius: var(--radius-sm) !important;
+  font-family: var(--font-heading);
+  font-weight: 700;
+}
+
+/* Mobile: keep the mark, hide the wordmark so the lockup never overflows */
+@media (max-width: 575.98px) {
+  .navbar-floating .brand-logo__text {
+    display: none;
+  }
+
+  .navbar-floating {
+    padding: 0.6rem 0.85rem;
+    top: 8px;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .navbar-floating .navbar-collapse.show {
+    background-color: var(--white);
+    border-top: 1px solid var(--black);
+    border-radius: 0;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0 0.25rem;
+  }
+
+  .navbar-floating .navbar-collapse.show .nav-link {
+    padding: 0.5rem 0 !important;
+    border-bottom: 1px solid var(--black);
+    box-shadow: none;
+  }
+
+  .navbar-floating .navbar-collapse.show .btn {
+    margin-top: 0.5rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+.main-content {
+  padding: 2rem;
+}
+
+.sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background: var(--white);
+  border-right: 1px solid var(--black);
+  padding: 1.5rem 1rem;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+.sidebar .nav-link {
+  color: var(--black);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+  background: var(--white);
+  color: var(--red);
+}
+
+.sidebar .nav-label {
+  font-family: var(--font-heading);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--black);
+  padding: 0.5rem 0.85rem;
+  margin-top: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
+.card {
+  border: 1px solid var(--black);
+  border-radius: var(--radius);
+  box-shadow: 3px 3px 0 var(--black);
+  background: var(--red);
+  color: var(--white);
+}
+
+.card-header {
+  background: var(--white);
+  color: var(--black);
+  border-bottom: 1px solid var(--black);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 0.9rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius) var(--radius) 0 0 !important;
+}
+
+.card-body {
+  background: var(--red);
+  color: var(--white);
+}
+
+/* Charts need a white canvas to stay legible on the red plate */
+.card-body:has(canvas) {
+  background: var(--white);
+  color: var(--black);
+}
+
+/* Form labels sitting straight on a red plate become red tags with white text */
+.card-body .form-label {
+  background: var(--red);
+  color: var(--white);
+}
+
+/* Headings inherit the surface colour instead of forcing black */
+.card-body h1,
+.card-body h2,
+.card-body h3,
+.card-body h4,
+.card-body h5,
+.card-body h6 {
+  color: inherit;
+}
+
+/* Primary actions on a red plate read as white buttons */
+.card-body .btn-primary {
+  background: var(--white) !important;
+  border-color: var(--black) !important;
+  color: var(--red) !important;
+}
+
+.card-body .btn-primary:hover,
+.card-body .btn-primary:focus,
+.card-body .btn-primary:active {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+.card-footer {
+  background: var(--white);
+  color: var(--black);
+  border-top: 1px solid var(--black);
+}
+
+/* Light cards keep their own white surface */
+.card.bg-light .card-body,
+.card.bg-white .card-body,
+.card.bg-body .card-body,
+.card.bg-body-tertiary .card-body {
+  background: var(--white);
+  color: var(--black);
+}
+
+.stat-card {
+  background: var(--white);
+  color: var(--black);
+  border: 1px solid var(--black);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: 3px 3px 0 var(--black);
+}
+
+.stat-card .stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--black);
+}
+
+.icon-shape {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  border: 1px solid var(--black);
+  color: var(--red);
+}
+
+.stat-card .stat-value {
+  font-family: var(--font-heading);
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--black);
+}
+
+.stat-card .stat-label {
+  font-size: 0.8rem;
+  color: var(--black);
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+.btn {
+  border-radius: var(--radius);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--red);
+  --bs-btn-border-color: var(--red);
+  --bs-btn-hover-bg: var(--black);
+  --bs-btn-hover-border-color: var(--black);
+  --bs-btn-active-bg: var(--black);
+  --bs-btn-active-border-color: var(--black);
+  --bs-btn-disabled-bg: var(--white);
+  --bs-btn-disabled-border-color: var(--black);
+  --bs-btn-disabled-color: rgba(0, 0, 0, 0.45);
+  --bs-btn-color: var(--white);
+  --bs-btn-hover-color: var(--white);
+  --bs-btn-active-color: var(--white);
+  background: var(--red);
+  border: 1px solid var(--red);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+  transform: none;
+}
+
+.btn-outline-primary {
+  color: var(--red);
+  border: 1px solid var(--red);
+  background: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+  color: var(--white) !important;
+}
+
+.btn-outline-secondary {
+  color: var(--black);
+  border: 1px solid var(--black);
+  background: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus,
+.btn-outline-secondary:active {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+.btn-outline-danger {
+  color: var(--red);
+  border: 1px solid var(--red);
+  background: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-outline-danger:hover,
+.btn-outline-danger:focus,
+.btn-outline-danger:active {
+  background: var(--red) !important;
+  border-color: var(--red) !important;
+  color: var(--white) !important;
+}
+
+.btn-danger {
+  background: var(--red);
+  border: 1px solid var(--red);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-danger:hover,
+.btn-danger:focus,
+.btn-danger:active {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+/* Clear-cart action sits on a red plate: keep it red, edged in white */
+.cart-total-card .btn-outline-danger {
+  background: var(--red);
+  border-color: var(--white);
+  color: var(--white);
+}
+
+.cart-total-card .btn-outline-danger:hover,
+.cart-total-card .btn-outline-danger:focus {
+  background: var(--white) !important;
+  border-color: var(--white) !important;
+  color: var(--red) !important;
+}
+
+.btn-secondary {
+  background: var(--black);
+  border: 1px solid var(--black);
+  color: var(--white);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.btn:disabled,
+.btn.disabled {
+  background: var(--white) !important;
+  border: 1px solid var(--black) !important;
+  color: rgba(0, 0, 0, 0.45) !important;
+  opacity: 1;
+}
+
+.btn-link {
+  color: var(--red);
+  text-decoration: none;
+}
+
+.btn-link:hover {
+  color: var(--red-hover);
+  text-decoration: underline;
+}
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+.form-label {
+  display: inline-block;
+  background: var(--red);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 2px;
+  margin-bottom: 0.45rem;
+}
+
+.form-label span {
+  color: inherit !important;
+}
+
+.form-control,
+.form-select {
+  border: 1px solid var(--black);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  padding: 0.55rem 0.9rem;
+  background-color: var(--white);
+  color: var(--black);
+  box-shadow: none;
+}
+
+.form-control::placeholder {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--red);
+  outline: 2px solid var(--red);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.input-group-text {
+  background: var(--white);
+  border: 1px solid var(--black);
+  color: var(--black);
+  border-radius: var(--radius);
+}
+
+.form-check-input {
+  border: 1px solid var(--black);
+  border-radius: var(--radius-sm);
+}
+
+.form-check-input:checked {
+  background-color: var(--red);
+  border-color: var(--red);
+}
+
+.form-check-input:focus {
+  border-color: var(--red);
+  box-shadow: none;
+  outline: 2px solid var(--red);
+  outline-offset: 1px;
+}
+
+.form-text {
+  color: var(--black);
+}
+
+/* Help text inside white field plates stays black */
+.product-form-page .field-box .form-text {
+  color: var(--black);
+}
+
+/* Password visibility toggle (storefront dashboard forms) */
+.password-toggle {
+  color: var(--black);
+  background: transparent;
+  border: none;
+  line-height: 1;
+  z-index: 2;
+}
+
+.password-toggle .bi {
+  position: static;
+  color: var(--black);
+  font-size: 1rem;
+}
+
+.password-toggle:hover,
+.password-toggle:focus {
+  color: var(--red);
+}
+
+.password-toggle:hover .bi,
+.password-toggle:focus .bi {
+  color: var(--red);
+}
+
+/* --------------------------------------------------------------------------
+   Tables
+   -------------------------------------------------------------------------- */
+.table {
+  --bs-table-bg: var(--white);
+  --bs-table-color: var(--black);
+  --bs-table-border-color: var(--black);
+  --bs-table-hover-bg: var(--white);
+  --bs-table-hover-color: var(--black);
+  color: var(--black);
+  border-color: var(--black);
+  font-size: 0.875rem;
+}
+
+.table thead th {
+  background: var(--white);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--black);
+  border-bottom: 1px solid var(--black);
+  padding: 0.85rem 1rem;
+}
+
+.table tbody td {
+  padding: 0.85rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--black);
+  color: var(--black);
+}
+
+.table tbody tr:hover {
+  background: var(--white);
+}
+
+/* --------------------------------------------------------------------------
+   Badges — semantic status colours untouched, non-semantic tags outlined
+   -------------------------------------------------------------------------- */
+.badge {
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.badge-status {
+  padding: 0.3em 0.75em;
+  border-radius: var(--radius);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-pending, .badge-Pending     { background: #FEF3C7; color: #92400E; }
+.badge-shipped, .badge-Shipped     { background: #DBEAFE; color: #1E40AF; }
+.badge-delivered, .badge-Delivered { background: #D1FAE5; color: #065F46; }
+.badge-cancelled, .badge-Cancelled { background: #FEE2E2; color: #991B1B; }
+.badge-completed, .badge-Completed { background: #D1FAE5; color: #065F46; }
+.badge-mpesa                       { background: #D1FAE5; color: #065F46; }
+.badge-cash                        { background: #FEF3C7; color: #92400E; }
+
+.badge-category {
+  background: var(--white);
+  color: var(--red);
+  border: 1px solid var(--red);
+}
+
+.badge-brand {
+  background: var(--white);
+  color: var(--black);
+  border: 1px solid var(--black);
+}
+
+.stock-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+}
+
+/* --------------------------------------------------------------------------
+   Alerts & pagination
+   -------------------------------------------------------------------------- */
+.alert {
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-width: 1px;
+  border-style: solid;
+  box-shadow: none;
+}
+
+.pagination .page-link {
+  color: var(--black);
+  background: var(--white);
+  border: 1px solid var(--black);
+  border-radius: var(--radius) !important;
+  margin: 0 2px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.pagination .page-link:hover {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+}
+
+.pagination .page-item.active .page-link {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.pagination .page-item.disabled .page-link {
+  background: var(--white);
+  border-color: var(--black);
+  color: rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Overlays
+   -------------------------------------------------------------------------- */
+.dropdown-menu,
+.modal-content,
+.popover,
+.tooltip-inner {
+  border: 1px solid var(--black);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.dropdown-menu {
+  background: var(--white);
+}
+
+.dropdown-item {
+  color: var(--black);
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background: var(--black);
+  color: var(--white);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--black);
+}
+
+/* --------------------------------------------------------------------------
+   Page header
+   -------------------------------------------------------------------------- */
+.page-header {
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-header h1 {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+
+.page-header p {
+  color: var(--white);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.page-header .btn-outline-primary {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--red);
+}
+
+.page-header .btn-outline-primary:hover {
+  background: var(--black) !important;
+  border-color: var(--black) !important;
+  color: var(--white) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Link hover effects
+   -------------------------------------------------------------------------- */
+.main-content a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):not(.dropdown-item):not(.gallery-nav):not(.card):not(.product-name),
+a.link-sweep {
+  color: var(--red);
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.25s ease, color 0.15s ease;
+}
+
+.main-content a:not(.btn):not(.nav-link):not(.navbar-brand):not(.page-link):not(.dropdown-item):not(.gallery-nav):not(.card):not(.product-name):hover,
+a.link-sweep:hover {
+  color: var(--red-hover);
+  background-position: 0 100%;
+  background-size: 100% 1px;
+}
+
+/* Product cards — flat and borderless, lift with shadow on hover only */
+.product-card {
+  background: var(--white);
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+}
+
+.product-card .product-info {
+  padding: 1rem 0.25rem 0.25rem;
+}
+
+.product-card .product-name,
+.main-content a.product-name {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--black);
+  margin-bottom: 4px;
+  text-decoration: none;
+  background-image: linear-gradient(var(--red), var(--red));
+  background-position: 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.25s ease, color 0.15s ease;
+}
+
+.main-content a.product-name:hover {
+  color: var(--red);
+  background-position: 0 100%;
+  background-size: 100% 1px;
+}
+
+/* Quick-link cards on dashboards should stay flat with a border, not a link sweep */
+.main-content a.card {
+  color: var(--white);
+  text-decoration: none;
+}
+
+.main-content a.card:hover {
+  border-color: var(--red);
+}
+
+.product-card .product-price {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--black);
+}
+
+.product-card .gallery-image,
+.product-card .placeholder-image {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-card:hover .gallery-image,
+.product-card:hover .placeholder-image {
+  transform: scale(1.05);
+}
+
+/* --------------------------------------------------------------------------
+   Footer — white, 1px black top border, black text
+   -------------------------------------------------------------------------- */
+.site-footer {
+  background: var(--white);
+  border-top: 1px solid var(--black);
+  color: var(--black);
+  margin-top: 3rem;
+  padding: 1.5rem 0;
+}
+
+.site-footer .footer-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.site-footer__copy {
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--black);
+}
+
+.site-footer__cursor-toggle {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-heading);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--black);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-footer__cursor-toggle:hover {
+  color: var(--red);
+}
+
+/* --------------------------------------------------------------------------
+   Custom cursor — desktop only, disabled for reduced motion (JS adds .cursor-ready)
+   -------------------------------------------------------------------------- */
+.cursor-dot,
+.cursor-ring {
+  display: none;
+}
+
+html.cursor-ready,
+html.cursor-ready * {
+  cursor: none !important;
+}
+
+html.cursor-ready input,
+html.cursor-ready textarea,
+html.cursor-ready select,
+html.cursor-ready [contenteditable="true"] {
+  cursor: auto !important;
+}
+
+html.cursor-ready .cursor-dot,
+html.cursor-ready .cursor-ring {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 10000;
+  transform: translate3d(-100px, -100px, 0);
+  will-change: transform;
+}
+
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 1.5px solid var(--red);
+  transition: width 0.2s ease, height 0.2s ease, margin 0.2s ease,
+              background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.cursor-ring.is-active {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  background: var(--white);
+  border-color: var(--white);
+  mix-blend-mode: difference;
+}
+
+.cursor-dot.is-active {
+  background: var(--white);
+  mix-blend-mode: difference;
+}
+
+.cursor-dot.is-hidden,
+.cursor-ring.is-hidden {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .product-card,
+  .product-card .gallery-image,
+  .product-card .placeholder-image {
+    transition: none !important;
+  }
+
+  .product-card:hover {
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .sidebar {
+    display: none;
+  }
+
+  .main-content {
+    padding: 1rem;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Product detail gallery (moved from template)
+   -------------------------------------------------------------------------- */
+  .product-gallery {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: 0;
+    border: 1px solid #000000;
+    background: #FFFFFF;
+  }
+  .gallery-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+  }
+  .gallery-image, .placeholder-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    flex-shrink: 0;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .product-gallery:hover .gallery-image {
+    transform: scale(1.04);
+  }
+  .hidden {
+    display: none;
+  }
+  .gallery-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+  }
+  .gallery-nav {
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid #000000;
+    border-radius: 2px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .gallery-nav:hover {
+    background: #000000;
+    color: #FFFFFF;
+  }
+  .gallery-dots {
+    display: flex;
+    gap: 8px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: #FFFFFF;
+    border: 1px solid #000000;
+    cursor: pointer;
+  }
+  .dot.active {
+    background: #B81D38;
+    border-color: #B81D38;
+    transform: scale(1.1);
+  }
+  .product-detail-price {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 800;
+    color: #000000;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .product-gallery:hover .gallery-image { transform: none; }
+  }
+
+
+/* --------------------------------------------------------------------------
+   Product list (moved from template)
+   -------------------------------------------------------------------------- */
+  /* HERO — product list only */
+  .hero {
+    background: #FFFFFF;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 2rem 0;
+  }
+  .hero__inner {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .hero-animation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-animation__logo {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(100svh - 4rem);
+    object-fit: contain;
+    opacity: 0;
+    transform: scale(0.82);
+    transform-origin: center;
+  }
+  .hero.is-playing .hero-animation__logo {
+    animation: heroLogoReveal 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes heroLogoReveal {
+    0% { opacity: 0; transform: scale(0.82); }
+    60% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @media (max-width: 767.98px) {
+    .hero { padding: 1.5rem 0 0; }
+    .hero__inner { width: 85vw; max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-animation__logo { opacity: 1; transform: none; animation: none !important; }
+  }
+
+  /* PRODUCTS HEADER + FILTERS */
+  .products-header { margin-top: 0.5rem; margin-bottom: 1rem; }
+  .products-count {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    color: #000000;
+  }
+  .products-count__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .product-filters { padding: 1rem !important; }
+  .product-filters__search .input-group-text { border-right: none; }
+  .product-filters__search .form-control { border-left: none; }
+
+  /* Product Grid - CSS Grid Layout */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  
+  /* Tablet: 3 columns */
+  @media (min-width: 768px) {
+    .product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  
+  /* Desktop: 4 columns */
+  @media (min-width: 992px) {
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  
+  /* XL: 4 columns (same as desktop) */
+  @media (min-width: 1200px) {
+    .product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .product-item {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .product-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 0.75rem;
+    min-height: 44px;
+    min-width: 0;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .product-action-btn .fw-bold {
+    font-size: 0.7rem !important;
+    line-height: 1 !important;
+  }
+  .product-action-btn span:last-child {
+    font-size: 0.65rem !important;
+    line-height: 1 !important;
+  }
+  .product-action-btn i {
+    font-size: 0.85rem;
+  }
+
+  .product-gallery {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1;
+    background: #FFFFFF;
+  }
+  .gallery-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+  }
+  .gallery-image, .placeholder-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .hidden {
+    display: none;
+  }
+  .gallery-controls {
+    position: absolute;
+    bottom: 8px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .product-gallery:hover .gallery-controls,
+  .product-gallery:focus-within .gallery-controls {
+    opacity: 1;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .gallery-controls { opacity: 1; }
+  }
+  .gallery-nav {
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid #000000;
+    border-radius: 2px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .gallery-nav:hover {
+    background: #000000;
+    color: #FFFFFF;
+  }
+  .gallery-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: #FFFFFF;
+    border: 1px solid #000000;
+    cursor: pointer;
+  }
+  .dot.active {
+    background: #B81D38;
+    border-color: #B81D38;
+    transform: scale(1.1);
+  }
+
+  .product-empty { grid-column: 1 / -1; }
+  .product-empty__title { font-weight: 600; font-size: 1rem; color: #000000; }
+  .product-empty__hint { font-size: 0.875rem; color: #000000; }
+
+
+/* --------------------------------------------------------------------------
+   Profile page (moved from template)
+   -------------------------------------------------------------------------- */
+  .profile-page .profile-banner .card-body {
+    background: #B81D38;
+    color: #FFFFFF;
+  }
+  .profile-page .profile-banner h2 { color: #FFFFFF; }
+  .profile-page .profile-banner .text-muted {
+    color: rgba(255, 255, 255, 0.8) !important;
+  }
+  .profile-page .profile-card-header {
+    background: #B81D38;
+    color: #FFFFFF;
+  }
+  .profile-page .profile-card-header h5 { color: #FFFFFF; }
+
+
+/* --------------------------------------------------------------------------
+   Admin products list (moved from template)
+   -------------------------------------------------------------------------- */
+  .product-gallery {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1;
+    background: #FFFFFF;
+  }
+  .gallery-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+  }
+  .gallery-image, .placeholder-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .hidden { display: none; }
+  .gallery-controls {
+    position: absolute;
+    bottom: 8px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .product-gallery:hover .gallery-controls,
+  .product-gallery:focus-within .gallery-controls {
+    opacity: 1;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .gallery-controls { opacity: 1; }
+  }
+  .gallery-nav {
+    background: #FFFFFF;
+    color: #000000;
+    border: 1px solid #000000;
+    border-radius: 2px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .gallery-nav:hover {
+    background: #000000;
+    color: #FFFFFF;
+  }
+  .gallery-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: #FFFFFF;
+    border: 1px solid #000000;
+    cursor: pointer;
+  }
+  .dot.active {
+    background: #B81D38;
+    border-color: #B81D38;
+    transform: scale(1.1);
+  }
+
+/* Hero logo stays visible when scripting is unavailable */
+@media (scripting: none) {
+  .hero-animation__logo { opacity: 1 !important; transform: none !important; }
+}

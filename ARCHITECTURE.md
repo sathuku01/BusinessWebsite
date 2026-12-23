@@ -391,8 +391,8 @@ MIDDLEWARE = [
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": ["'self'"],
-        "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-        "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
+        "script-src": ["'self'", "https://cdn.jsdelivr.net"],
+        "style-src": ["'self'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
         "connect-src": ["'self'", "https://api.cloudinary.com"],
@@ -402,6 +402,13 @@ CONTENT_SECURITY_POLICY = {
     }
 }
 ```
+
+**CSP status**
+
+- `script-src`: no inline scripts or inline event handlers remain; all page
+  JavaScript lives in `static/js/`.
+- `style-src`: no inline `<style>` elements or `style="..."` attributes remain;
+  all styling lives in `static/css/`.
 
 ### Session Security
 ```python

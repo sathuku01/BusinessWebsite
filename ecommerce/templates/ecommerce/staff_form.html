@@ -1,5 +1,6 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}{% if staff %}Edit Staff{% else %}Add Staff{% endif %} — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}{% if staff %}Edit Staff{% else %}Add Staff{% endif %} — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -45,7 +46,7 @@
             <option value="admin" {% if staff and staff.role == 'admin' %}selected{% endif %}>Admin</option>
           </select>
         </div>
-        <div class="col-md-6" id="storeField" style="display: none;">
+        <div class="col-md-6 d-none" id="storeField">
           <label class="form-label">Store</label>
           <select name="store" class="form-select">
             <option value="">Select store</option>
@@ -54,7 +55,7 @@
             {% endfor %}
           </select>
         </div>
-        <div class="col-md-6 form-check mt-2" style="margin-top: 1.5rem;">
+        <div class="col-md-6 form-check mt-2 mt-4">
           <input type="checkbox" name="is_active" class="form-check-input" id="id_is_active" {% if staff and staff.is_active %}checked{% elif not staff %}checked{% endif %}>
           <label class="form-check-label" for="id_is_active">Active</label>
         </div>
@@ -67,13 +68,5 @@
   </div>
 </div>
 
-<script>
-document.getElementById('id_role').addEventListener('change', function() {
-  document.getElementById('storeField').style.display = this.value === 'manager' ? 'block' : 'none';
-});
-// Initial check
-document.addEventListener('DOMContentLoaded', function() {
-  document.getElementById('id_role').dispatchEvent(new Event('change'));
-});
-</script>
+<script src="{% static 'js/staff-form.js' %}"></script>
 {% endblock %}

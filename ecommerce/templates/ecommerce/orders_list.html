@@ -1,5 +1,6 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}My Orders — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}My Orders — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center">
@@ -25,20 +26,20 @@
   <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Pending</div>
-      <div class="stat-value" style="color:#F59E0B;">{{ pending_orders }}</div>
+      <div class="stat-value text-warning-500">{{ pending_orders }}</div>
     </div>
   </div>
   <div class="col-12 {% if show_balance_ui %}col-md-3{% else %}col-md-4{% endif %}">
     <div class="stat-card">
       <div class="stat-label mb-1">Delivered</div>
-      <div class="stat-value" style="color:#10B981;">{{ delivered_orders }}</div>
+      <div class="stat-value text-success-500">{{ delivered_orders }}</div>
     </div>
   </div>
   {% if show_balance_ui %}
   <div class="col-12 col-md-3">
     <div class="stat-card">
       <div class="stat-label mb-1">Outstanding</div>
-      <div class="stat-value" style="color:#EF4444;">KSh {{ outstanding_total }}</div>
+      <div class="stat-value text-danger-500">KSh {{ outstanding_total }}</div>
     </div>
   </div>
   {% endif %}
@@ -47,24 +48,20 @@
 <!-- FILTER BAR -->
 <div class="card mb-4 p-3">
   <div class="d-flex flex-wrap gap-2 align-items-center">
-    <div class="input-group" style="max-width:280px;">
-      <span class="input-group-text bg-white"
-            style="border:1px solid #E5E7EB;border-right:none;border-radius:8px 0 0 8px;">
-        <i class="bi bi-search" style="color:#9CA3AF;"></i>
+    <div class="input-group mw-280">
+      <span class="input-group-text bg-white border-end-0 border radius-join-start">
+        <i class="bi bi-search text-ink"></i>
       </span>
-      <input type="text" id="orderSearch" class="form-control"
-             placeholder="Search by order ID..."
-             style="border-left:none;border-radius:0 8px 8px 0;">
+      <input type="text" id="orderSearch" class="form-control border-start-0 radius-join-end"
+             placeholder="Search by order ID...">
     </div>
     
     {% if is_admin or is_manager %}
-    <div class="input-group" style="max-width:200px;">
-      <span class="input-group-text bg-white"
-            style="border:1px solid #E5E7EB;border-right:none;border-radius:8px 0 0 8px;">
-        <i class="bi bi-person" style="color:#9CA3AF;"></i>
+    <div class="input-group mw-200">
+      <span class="input-group-text bg-white border-end-0 border radius-join-start">
+        <i class="bi bi-person text-ink"></i>
       </span>
-      <select id="customerFilter" class="form-select"
-              style="border-left:none;border-radius:0 8px 8px 0;">
+      <select id="customerFilter" class="form-select border-start-0 radius-join-end">
         <option value="all">All Customers</option>
         {% for c in customers %}
           <option value="{{ c.user.username }}">{{ c.user.get_full_name|default:c.user.username }}</option>
@@ -73,14 +70,14 @@
     </div>
     {% endif %}
     
-    <select id="statusFilter" class="form-select" style="max-width:160px;">
+    <select id="statusFilter" class="form-select mw-160">
       <option value="all">All Status</option>
       <option value="Pending">Pending</option>
       <option value="Shipped">Shipped</option>
       <option value="Delivered">Delivered</option>
       <option value="Cancelled">Cancelled</option>
     </select>
-    <span class="ms-auto" style="font-size:0.8rem;color:#6B7280;">
+    <span class="ms-auto text-white fs-xs">
       <span id="orderCount">{{ orders|length }}</span> orders
     </span>
   </div>
@@ -114,31 +111,31 @@
                  {{ order.customer.user.get_full_name|default:order.customer.user.username }}
                </td>{% endif %}
             <td>
-              <span style="font-weight:700;color:#4F46E5;">#{{ order.id }}</span>
+              <span class="fw-bold text-primary">#{{ order.id }}</span>
             </td>
-<td class="d-none d-md-table-cell" style="color:#6B7280;">
+<td class="d-none d-md-table-cell text-ink">
                {{ order.order_date|date:"M d, Y" }}
              </td>
              <td class="d-none d-md-table-cell">
-               <span style="font-weight:500;">
+               <span class="fw-medium">
                  {{ order.items.count }}
                  item{{ order.orderitem_set.count|pluralize }}
                </span>
              </td>
-            <td style="font-weight:700;">
+            <td class="fw-bold">
               KSh {{ order.get_total_amount }}
             </td>
-             <td class="d-none d-md-table-cell" style="color:#10B981;font-weight:600;">
+             <td class="d-none d-md-table-cell fw-semibold text-success-500">
                KSh {{ order.get_total_paid }}
              </td>
              {% if show_balance_ui %}
              <td class="d-none d-md-table-cell">
                {% if order.get_debt_outstanding_balance > 0 %}
-                 <span style="color:#EF4444;font-weight:700;">
+                 <span class="fw-bold text-danger-500">
                    KSh {{ order.get_debt_outstanding_balance }}
                  </span>
                {% else %}
-                 <span style="color:#10B981;font-weight:600;">
+                 <span class="fw-semibold text-success-500">
                    <i class="bi bi-check-circle-fill me-1"></i>Paid
                  </span>
                {% endif %}
@@ -162,12 +159,12 @@
           </tr>
           {% empty %}
            <tr>
-             <td colspan="{% if show_balance_ui %}9{% else %}8{% endif %}" class="text-center py-5" style="color:#6B7280;">
-               <i class="bi bi-inbox fs-1 d-block mb-3" style="color:#D1D5DB;"></i>
-               <div style="font-weight:600;font-size:1rem;margin-bottom:4px;">
+             <td colspan="{% if show_balance_ui %}9{% else %}8{% endif %}" class="text-center py-5 text-ink">
+               <i class="bi bi-inbox fs-1 d-block mb-3 text-ink"></i>
+               <div class="fw-semibold fs-100 mb-1">
                  No orders yet
                </div>
-               <div style="font-size:0.875rem;margin-bottom:1rem;">
+               <div class="fs-sm mb-3">
                  Place your first order to get started
                </div>
                {% if not is_admin %}
@@ -184,34 +181,6 @@
   </div>
 </div>
 
-<script>
-  const searchInput = document.getElementById('orderSearch');
-  const statusFilter = document.getElementById('statusFilter');
-  const customerFilter = document.getElementById('customerFilter');
-  const rows = document.querySelectorAll('.order-row');
-  const countEl = document.getElementById('orderCount');
-
-  function filterOrders() {
-    const q = searchInput.value.toLowerCase();
-    const status = statusFilter.value;
-    const customer = customerFilter ? customerFilter.value : 'all';
-    let visible = 0;
-    rows.forEach(row => {
-      const idMatch = row.dataset.id.includes(q);
-      const statusMatch = status === 'all' || row.dataset.status === status;
-      const customerMatch = customer === 'all' || (!customerFilter) || row.dataset.customer === customer;
-      const show = idMatch && statusMatch && customerMatch;
-      row.style.display = show ? '' : 'none';
-      if (show) visible++;
-    });
-    countEl.textContent = visible;
-  }
-
-  searchInput.addEventListener('input', filterOrders);
-  statusFilter.addEventListener('change', filterOrders);
-  if (customerFilter) {
-    customerFilter.addEventListener('change', filterOrders);
-  }
-</script>
+<script src="{% static 'js/orders-list.js' %}"></script>
 {% endblock %}
 

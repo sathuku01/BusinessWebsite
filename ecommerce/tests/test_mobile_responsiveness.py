@@ -81,9 +81,14 @@ class TestProductListMobileResponsiveness:
     """Test product list page mobile responsiveness."""
     
     def _get_style_content(self, soup):
-        """Extract and normalize style content from all style tags."""
+        """Extract and normalize style content from the page and the theme stylesheet."""
+        from pathlib import Path
+
+        from django.conf import settings
+
         style_tags = soup.find_all('style')
         content = ' '.join([tag.string for tag in style_tags if tag.string])
+        content += ' ' + Path(settings.BASE_DIR, 'static', 'css', 'theme.css').read_text()
         # Normalize whitespace for comparison
         import re
         return re.sub(r'\s+', '', content)

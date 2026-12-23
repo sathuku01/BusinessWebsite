@@ -1,5 +1,6 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}{% if payment %}Edit Payment{% else %}Add Payment{% endif %} — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}{% if payment %}Edit Payment{% else %}Add Payment{% endif %} — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex justify-content-between align-items-center">
@@ -25,17 +26,14 @@
         <div class="card-body p-4">
           <div class="mb-3">
             <label class="form-label">
-              Order <span style="color:#EF4444;">*</span>
+              Order <span class="text-danger-500">*</span>
             </label>
             <div class="input-group">
-              <span class="input-group-text"
-                    style="background:#F9FAFB;border:1px solid #E5E7EB;
-                           border-right:none;border-radius:8px 0 0 8px;
-                           font-weight:600;color:#6B7280;">
+              <span class="input-group-text bg-white fw-semibold text-ink border-end-0 border radius-join-start">
                 #
               </span>
-              <select name="order" id="orderSelect" class="form-select"
-                      style="border-radius:0 8px 8px 0;" required>
+              <select name="order" id="orderSelect" class="form-select radius-join-end"
+                      required>
                 <option value="">Select an order with balance...</option>
                 {% for o in orders %}
                 <option value="{{ o.id }}"
@@ -53,36 +51,31 @@
 
           <!-- BALANCE DISPLAY BOX -->
           <div id="balanceBox"
-               style="display:{% if order %}block{% else %}none{% endif %};
-                      background:#FEF3C7;border:1px solid #FDE68A;
-                      border-radius:10px;padding:1rem;margin-top:0.5rem;">
+               class="{% if order %}d-block{% else %}d-none{% endif %} bg-warning-100 border-warning-200 radius-4 p-3 mt-2">
             <div class="row g-2 text-center">
               <div class="col-12 col-md-4">
-                <div style="font-size:0.72rem;color:#92400E;font-weight:600;
-                            text-transform:uppercase;letter-spacing:0.05em;">
+                <div class="fw-semibold text-uppercase fs-72 text-warning-800 ls-05">
                   Order Total
                 </div>
-                <div style="font-weight:800;color:#111827;"
+                <div class="text-ink fw-800"
                      id="displayTotal">
                   {% if order %}KSh {{ order.get_total_amount }}{% endif %}
                 </div>
               </div>
               <div class="col-12 col-md-4">
-                <div style="font-size:0.72rem;color:#92400E;font-weight:600;
-                            text-transform:uppercase;letter-spacing:0.05em;">
+                <div class="fw-semibold text-uppercase fs-72 text-warning-800 ls-05">
                   Already Paid
                 </div>
-                <div style="font-weight:800;color:#10B981;"
+                <div class="text-success-500 fw-800"
                      id="displayPaid">
                   {% if order %}KSh {{ order.get_total_paid }}{% endif %}
                 </div>
               </div>
               <div class="col-12 col-md-4">
-                <div style="font-size:0.72rem;color:#92400E;font-weight:600;
-                            text-transform:uppercase;letter-spacing:0.05em;">
+                <div class="fw-semibold text-uppercase fs-72 text-warning-800 ls-05">
                   Outstanding
                 </div>
-                <div style="font-weight:800;color:#EF4444;"
+                <div class="text-danger-500 fw-800"
                      id="displayBalance">
                   {% if order %}KSh {{ order.get_outstanding_balance }}{% endif %}
                 </div>
@@ -101,12 +94,9 @@
         <div class="card-body p-4">
            <div class="row g-3">
              <div class="col-12 col-md-6">
-              <label class="form-label">Amount (KSh) <span style="color:#EF4444;">*</span></label>
+              <label class="form-label">Amount (KSh) <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text"
-                      style="background:#F9FAFB;border:1px solid #E5E7EB;
-                             border-right:none;border-radius:8px 0 0 8px;
-                             font-weight:600;color:#6B7280;">
+                <span class="input-group-text bg-white fw-semibold text-ink border-end-0 border radius-join-start">
                   KSh
                 </span>
                 <input type="number" name="amount" class="form-control"
@@ -116,7 +106,7 @@
                <div id="amountWarning" class="alert alert-warning d-none mt-2">Amount exceeds outstanding balance. Admin override allowed.</div>
              </div>
             <div class="col-12 col-md-6">
-              <label class="form-label">Payment Method <span style="color:#EF4444;">*</span></label>
+              <label class="form-label">Payment Method <span class="text-danger-500">*</span></label>
               <select name="payment_method" class="form-select" required>
                 <option value="">Select method...</option>
                 <option value="cash" {% if payment and payment.payment_method == 'cash' %}selected{% endif %}>Cash</option>
@@ -127,7 +117,7 @@
           </div>
           
           <div class="mb-3">
-            <label class="form-label">Payment Date <span style="color:#EF4444;">*</span></label>
+            <label class="form-label">Payment Date <span class="text-danger-500">*</span></label>
             <input type="date" name="payment_date" class="form-control"
                    value="{{ payment.payment_date|date:'Y-m-d' }}" required>
           </div>
@@ -142,12 +132,12 @@
 
       <!-- SUBMIT -->
       <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary px-4" style="flex: 1 1 200px; min-width: 0;">
+        <button type="submit" class="btn btn-primary px-4 min-w-0 flex-200">
           <i class="bi bi-{% if payment %}check-lg{% else %}plus-lg{% endif %} me-1"></i>
           {% if payment %}Update Payment{% else %}Add Payment{% endif %}
         </button>
         <a href="{% url 'payment_list' %}"
-           class="btn btn-outline-secondary px-4" style="flex: 1 1 150px; min-width: 0;">
+           class="btn btn-outline-secondary px-4 min-w-0 flex-150">
           Cancel
         </a>
       </div>
@@ -161,8 +151,7 @@
         <i class="bi bi-lightbulb me-2"></i>Tips
       </div>
       <div class="card-body p-4">
-        <ul style="font-size:0.875rem;color:#6B7280;
-                   padding-left:1.2rem;margin:0;line-height:2;">
+        <ul class="text-white fs-sm tips-list">
           <li>Amount should not exceed the order's outstanding balance</li>
           <li>Payment date defaults to today if left blank</li>
           <li>Notes are optional but helpful for reference</li>
@@ -177,30 +166,29 @@
         <i class="bi bi-bar-chart me-2"></i>Payment Summary
       </div>
       <div class="card-body p-4">
-        <div class="d-flex justify-content-between mb-2"
-             style="font-size:0.875rem;">
-          <span style="color:#6B7280;">Order Total</span>
-          <span style="font-weight:700;">KSh {{ payment.order.get_total_amount }}</span>
+        <div class="d-flex justify-content-between mb-2 fs-sm"
+            >
+          <span class="text-white">Order Total</span>
+          <span class="fw-bold">KSh {{ payment.order.get_total_amount }}</span>
         </div>
-        <div class="d-flex justify-content-between mb-2"
-             style="font-size:0.875rem;">
-          <span style="color:#6B7280;">Already Paid</span>
-          <span style="font-weight:700; color:#10B981;">
+        <div class="d-flex justify-content-between mb-2 fs-sm"
+            >
+          <span class="text-white">Already Paid</span>
+          <span class="fw-bold text-success-500">
             KSh {{ payment.order.get_total_paid }}
           </span>
         </div>
-        <div class="d-flex justify-content-between mb-2"
-             style="font-size:0.875rem;">
-          <span style="color:#6B7280;">This Payment</span>
-          <span style="font-weight:700;">
+        <div class="d-flex justify-content-between mb-2 fs-sm"
+            >
+          <span class="text-white">This Payment</span>
+          <span class="fw-bold">
             KSh {{ payment.amount|default:0 }}
           </span>
         </div>
-          <div class="d-flex justify-content-between"
-             style="font-size:0.875rem;">
-          <span style="color:#6B7280;">New Balance</span>
-          <span style="font-weight:700; 
-                  color:{% if payment.order.get_outstanding_balance <= 0 %}#10B981;{% else %}#EF4444;{% endif %}">
+          <div class="d-flex justify-content-between fs-sm"
+            >
+          <span class="text-white">New Balance</span>
+          <span class="fw-bold {% if payment.order.get_outstanding_balance <= 0 %}text-success-500{% else %}text-danger-500{% endif %}">
             KSh {{ payment.order.get_outstanding_balance }}
           </span>
         </div>
@@ -210,57 +198,5 @@
    </div>
  </div>
 
- <script>
-  const orderSelect = document.getElementById('orderSelect');
-  const balanceBox = document.getElementById('balanceBox');
-  const displayTotal = document.getElementById('displayTotal');
-  const displayPaid = document.getElementById('displayPaid');
-  const displayBalance = document.getElementById('displayBalance');
-  const amountInput = document.querySelector('input[name="amount"]');
-  const amountWarning = document.getElementById('amountWarning');
-
-  function updateBalanceBox() {
-    const selected = orderSelect.options[orderSelect.selectedIndex];
-    if (!selected || !selected.value) {
-      balanceBox.style.display = 'none';
-      return;
-    }
-    const balance = parseFloat(selected.dataset.balance) || 0;
-    const total = parseFloat(selected.dataset.total) || 0;
-    const paid = parseFloat(selected.dataset.paid) || 0;
-
-    displayTotal.textContent = 'KSh ' + total.toLocaleString();
-    displayPaid.textContent = 'KSh ' + paid.toLocaleString();
-    displayBalance.textContent = 'KSh ' + balance.toLocaleString();
-    balanceBox.style.display = 'block';
-
-    // Pre-fill amount with outstanding balance
-    if (amountInput && !amountInput.value) {
-      amountInput.value = balance;
-    }
-  }
-
-  if (orderSelect) {
-    orderSelect.addEventListener('change', function() {
-      if (amountInput) amountInput.value = '';
-      updateBalanceBox();
-    });
-    // Run on page load if order is pre-selected
-    if (orderSelect.value) updateBalanceBox();
-  }
-
-  if (amountInput) {
-    amountInput.addEventListener('input', function() {
-      const selected = orderSelect.options[orderSelect.selectedIndex];
-      if (!selected || !selected.value) return;
-      const balance = parseFloat(selected.dataset.balance) || 0;
-      const amount = parseFloat(this.value) || 0;
-      if (amount > balance && balance > 0) {
-        amountWarning.classList.remove('d-none');
-      } else {
-        amountWarning.classList.add('d-none');
-      }
-    });
-  }
-</script>
+ <script src="{% static 'js/payment-form.js' %}"></script>
 {% endblock %}

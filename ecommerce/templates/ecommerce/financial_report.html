@@ -1,5 +1,5 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}Financial Report — Revive Enterprises{% endblock %}
+{% block title %}Financial Report — {{ brand.name }}{% endblock %}
 
 {% block content %}
 <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -8,14 +8,14 @@
     <p>Inventory and sales performance</p>
   </div>
   <form method="get" class="d-flex flex-wrap gap-2">
-    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control" style="width:auto; flex: 1 1 140px;" aria-label="Start date">
-    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control" style="width:auto; flex: 1 1 140px;" aria-label="End date">
-    <select name="product_status" class="form-select" style="width:auto; flex: 1 1 180px;" aria-label="Current product status">
+    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control w-auto flex-140" aria-label="Start date">
+    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control w-auto flex-140" aria-label="End date">
+    <select name="product_status" class="form-select w-auto flex-180" aria-label="Current product status">
       <option value="all" {% if product_status == 'all' %}selected{% endif %}>All Current Statuses</option>
       <option value="active" {% if product_status == 'active' %}selected{% endif %}>Active Products</option>
       <option value="inactive" {% if product_status == 'inactive' %}selected{% endif %}>Inactive Products</option>
     </select>
-    <button type="submit" class="btn btn-primary" style="flex: 1 1 80px;">Go</button>
+    <button type="submit" class="btn btn-primary flex-80">Go</button>
   </form>
 </div>
 
@@ -74,9 +74,9 @@
       <div class="card-body">
         <p class="mb-2"><strong>{% if product_status == 'all' %}Current{% else %}Filtered Current{% endif %} Stock Value:</strong> KSh {{ filtered_stock_value|floatformat:0 }}</p>
         {% if product_status != 'all' %}
-        <p class="small text-muted">All-product current stock value: KSh {{ current_stock_value|floatformat:0 }}</p>
+        <p class="small text-white">All-product current stock value: KSh {{ current_stock_value|floatformat:0 }}</p>
         {% endif %}
-        <p class="small text-muted">The current-status filter affects this inventory section only. Historical sales, purchases, and profit remain transaction-based.</p>
+        <p class="small text-white">The current-status filter affects this inventory section only. Historical sales, purchases, and profit remain transaction-based.</p>
         {% if low_stock_products %}
         <p class="mb-2 text-warning"><strong>Low Stock Alerts:</strong></p>
         <ul class="mb-0">
@@ -85,7 +85,7 @@
           {% endfor %}
         </ul>
         {% else %}
-        <p class="text-muted mb-0">No low stock alerts</p>
+        <p class="text-white mb-0">No low stock alerts</p>
         {% endif %}
       </div>
     </div>

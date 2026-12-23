@@ -1,6 +1,18 @@
+from django.conf import settings
+
 from .access import get_staff_flags
 from .cart import get_cart_summary
 from .models import Debt
+
+
+def brand(request):
+    """Expose the configured brand name and hero wordmark to every template."""
+    return {
+        'brand': {
+            'name': getattr(settings, 'BRAND_NAME', 'Revive Enterprises'),
+            'hero_logo': getattr(settings, 'BRAND_HERO_LOGO', 'img/revive-logo.jpeg'),
+        }
+    }
 
 
 def cart_summary(request):

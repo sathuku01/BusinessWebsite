@@ -1,10 +1,16 @@
 {% extends "ecommerce/base.html" %}
-{% block title %}{% if product %}Edit Product{% else %}Add Product{% endif %} — Revive Enterprises{% endblock %}
+{% load static %}
+{% block title %}{% if product %}Edit Product{% else %}Add Product{% endif %} — {{ brand.name }}{% endblock %}
 
 {% block content %}
+<div class="product-form-page">
+<link href="{% static 'css/product-form.css' %}" rel="stylesheet">
+
 <div class="page-header d-flex justify-content-between align-items-center">
+  <span class="page-header__ghost" aria-hidden="true">{{ brand.name|slice:":1" }}</span>
   <div>
-    <h1>{% if product %}Edit Product{% else %}Add Product{% endif %}</h1>
+    <div class="page-header__overline">Catalog / Products / Edit</div>
+    <h1><span data-scramble-load>{% if product %}EDIT{% else %}ADD{% endif %}</span> <span class="page-header__outline" data-scramble-load>PRODUCT</span></h1>
     <p>{% if product %}Update product details and images{% else %}Add a new product to your store{% endif %}</p>
   </div>
   <a href="{% url 'admin_products_list' %}" class="btn btn-outline-primary">
@@ -14,19 +20,20 @@
 
 <div class="row g-4">
   <div class="col-lg-8">
-    <form method="POST" enctype="multipart/form-data">
+    <form method="POST" enctype="multipart/form-data" data-cancel-url="{% url 'admin_products_list' %}">
       {% csrf_token %}
 
-      <div class="card mb-4">
+      <div class="card product-form-card--primary mb-4">
         <div class="card-header">
-          <i class="bi bi-info-circle me-2"></i>Product Information
+          <span class="card-header__index">01</span>
+          <span class="card-header__title"><i class="bi bi-info-circle me-2"></i><span data-scramble>Product Information</span></span>
         </div>
         <div class="card-body p-4">
           {% if form.non_field_errors %}
             <div class="alert alert-danger">{{ form.non_field_errors }}</div>
           {% endif %}
           <div class="mb-3">
-            <label class="form-label">Product Name <span style="color:#EF4444;">*</span></label>
+            <label class="form-label">Product Name <span class="text-danger-500">*</span></label>
             {{ form.name }}
             {% if form.name.errors %}<div class="text-danger small">{{ form.name.errors }}</div>{% endif %}
           </div>
@@ -37,17 +44,17 @@
           </div>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Price (KSh) <span style="color:#EF4444;">*</span></label>
+              <label class="form-label">Price (KSh) <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text" style="background:#F9FAFB;border:1px solid #E5E7EB;border-right:none;border-radius:8px 0 0 8px;font-weight:600;color:#6B7280;">KSh</span>
+                <span class="input-group-text fw-semibold border-end-0 radius-join-start">KSh</span>
                 {{ form.price }}
               </div>
               {% if form.price.errors %}<div class="text-danger small">{{ form.price.errors }}</div>{% endif %}
             </div>
             <div class="col-12 col-md-6">
-              <label class="form-label">Stock Quantity <span style="color:#EF4444;">*</span></label>
+              <label class="form-label">Stock Quantity <span class="text-danger-500">*</span></label>
               <div class="input-group">
-                <span class="input-group-text" style="background:#F9FAFB;border:1px solid #E5E7EB;border-right:none;border-radius:8px 0 0 8px;font-weight:600;color:#6B7280;"><i class="bi bi-box-seam"></i></span>
+                <span class="input-group-text fw-semibold border-end-0 radius-join-start"><i class="bi bi-box-seam"></i></span>
                 {{ form.stock }}
               </div>
               {% if form.stock.errors %}<div class="text-danger small">{{ form.stock.errors }}</div>{% endif %}
@@ -65,7 +72,7 @@
               {% if form.brand.errors %}<div class="text-danger small">{{ form.brand.errors }}</div>{% endif %}
             </div>
           </div>
-          <div class="mt-3" {% if not is_admin %}hidden{% endif %}>
+          <div class="mt-3 field-box" {% if not is_admin %}hidden{% endif %}>
             <label for="{{ form.store.id_for_label }}" class="form-label">Store</label>
             {{ form.store }}
             {% if form.store.errors %}<div class="text-danger small">{{ form.store.errors }}</div>{% endif %}
@@ -75,16 +82,17 @@
 
       <div class="card mb-4">
         <div class="card-header">
-          <i class="bi bi-diagram-3 me-2"></i>Variation Configuration
+          <span class="card-header__index">02</span>
+          <span class="card-header__title"><i class="bi bi-diagram-3 me-2"></i><span data-scramble>Variation Configuration</span></span>
         </div>
         <div class="card-body p-4">
-          <p class="small text-muted">Leave the parent empty for a standalone or parent product. Select a parent to create a variation with its own price, stock, and publication status.</p>
+          <p class="small text-white">Leave the parent empty for a standalone or parent product. Select a parent to create a variation with its own price, stock, and publication status.</p>
           <div class="mb-3">
             <label for="{{ form.parent.id_for_label }}" class="form-label">Parent Product</label>
             {{ form.parent }}
             {% if form.parent.errors %}<div class="text-danger small">{{ form.parent.errors }}</div>{% endif %}
           </div>
-          <div>
+          <div class="field-block field-box">
             <label for="{{ form.variant_attributes.id_for_label }}" class="form-label">Variation Attributes</label>
             {{ form.variant_attributes }}
             <div class="form-text">{{ form.variant_attributes.help_text }}</div>
@@ -95,7 +103,8 @@
 
       <div class="card mb-4">
         <div class="card-header">
-          <i class="bi bi-images me-2"></i>Product Images
+          <span class="card-header__index">03</span>
+          <span class="card-header__title"><i class="bi bi-images me-2"></i><span data-scramble>Product Images</span></span>
         </div>
         <div class="card-body p-4">
           {% if product and product.images.all %}
@@ -104,46 +113,71 @@
 <div class="row g-2">
                {% for image in product.images.all %}
                <div class="col-4 col-md-3 position-relative">
-                 <div style="border-radius:10px;overflow:hidden;border:1px solid #E5E7EB;">
-                   <img src="{{ image.image.url }}" style="width:100%;aspect-ratio:1;object-fit:cover;">
+                 <div class="radius-4 overflow-hidden border">
+                   <img class="ratio-square object-fit-cover w-100" src="{{ image.image.url }}">
                  </div>
-                 <button type="button" onclick="toggleDelete(this, {{ image.id }})" class="btn btn-sm btn-danger position-absolute delete-btn" style="top:6px;right:6px;padding:4px 8px;border-radius:6px;font-size:0.7rem;cursor:pointer;" title="Mark for deletion" data-image-id="{{ image.id }}">
+                 <button type="button" data-delete-image="{{ image.id }}" class="btn btn-sm btn-danger position-absolute delete-btn" title="Mark for deletion" data-image-id="{{ image.id }}">
                    <i class="bi bi-trash"></i>
                  </button>
                  <input type="checkbox" name="delete_images" value="{{ image.id }}" class="d-none delete-checkbox" id="del_{{ image.id }}">
                </div>
                {% endfor %}
              </div>
-            <div style="font-size:0.78rem;color:#6B7280;margin-top:8px;"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
+            <div class="text-white fs-78 mt-2"><i class="bi bi-info-circle me-1"></i>Click the trash icon to mark images for deletion.</div>
           </div>
           {% endif %}
 
           <label class="form-label">{% if product %}Add More Images{% else %}Upload Images{% endif %}</label>
-          <div id="dropZone" style="border:2px dashed #E5E7EB;border-radius:12px;padding:1.5rem;text-align:center;cursor:pointer;transition:all 0.2s ease;background:#FAFAFA;">
-            <i class="bi bi-cloud-upload fs-3" style="color:#D1D5DB;display:block;margin-bottom:8px;"></i>
-            <div style="font-weight:600;color:#374151;margin-bottom:4px;">Click or drag to upload images</div>
-            <div style="font-size:0.8rem;color:#9CA3AF;">PNG, JPG, WEBP up to 5MB each</div>
+          <div id="dropZone" class="drop-zone">
+            <i class="bi bi-cloud-upload fs-3"></i>
+            <div class="drop-zone__title">Click or drag to upload images</div>
+            <div class="drop-zone__hint">PNG, JPG, WEBP up to 5MB each</div>
           </div>
-          <input type="file" name="images" id="imageInput" multiple accept="image/*" style="display:none;">
+          <input class="d-none" type="file" name="images" id="imageInput" multiple accept="image/*">
           <div id="imagePreviews" class="row g-2 mt-3"></div>
         </div>
       </div>
 
-      <div class="d-flex gap-3">
+      <div class="product-form-actions d-flex gap-3">
         <button type="submit" class="btn btn-primary px-4">
           <i class="bi bi-{% if product %}check-lg{% else %}plus-lg{% endif %} me-1"></i>
           {% if product %}Save Changes{% else %}Add Product{% endif %}
         </button>
         <a href="{% url 'admin_products_list' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+        <span class="action-dirty" id="dirtyIndicator"><span class="action-dirty__dot"></span>Unsaved changes</span>
+        <span class="action-keys ms-auto d-none d-md-flex align-items-center gap-2">
+          <kbd>Ctrl</kbd><kbd>S</kbd> Save
+          <kbd>Esc</kbd> Cancel
+        </span>
       </div>
     </form>
   </div>
 
   <div class="col-lg-4">
+    <div class="product-form-aside">
     <div class="card mb-3">
-      <div class="card-header"><i class="bi bi-lightbulb me-2"></i>Tips</div>
+      <div class="card-header">
+        <span class="card-header__title"><i class="bi bi-eye me-2"></i><span data-scramble>Live Preview</span></span>
+        <span class="live-dot ms-auto" aria-hidden="true"></span>
+      </div>
       <div class="card-body p-4">
-        <ul style="font-size:0.875rem;color:#6B7280;padding-left:1.2rem;margin:0;line-height:2;">
+        <div class="product-preview">
+          <div class="product-preview__media"><i class="bi bi-image"></i></div>
+          <div class="product-preview__body">
+            <div class="product-preview__name" id="previewName">{{ form.name.value|default:"Product name" }}</div>
+            <div class="product-preview__price" id="previewPrice">KSh {{ form.price.value|default:"0.00" }}</div>
+            <div class="product-preview__stock" id="previewStock">{{ form.stock.value|default:"0" }} in stock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card mb-3 product-tips-card">
+      <div class="card-header card-header--red">
+        <span class="card-header__index">04</span>
+        <span class="card-header__title"><i class="bi bi-lightbulb me-2"></i><span data-scramble>Tips</span></span>
+      </div>
+      <div class="card-body p-4">
+        <ul class="product-tips-list">
           <li>Use a clear descriptive product name</li>
           <li>Add detailed specs in the description</li>
           <li>Upload at least one high quality image</li>
@@ -153,75 +187,23 @@
       </div>
     </div>
     {% if product %}
-    <div class="card">
-      <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Product Stats</div>
+    <div class="card product-stats-card">
+      <div class="card-header card-header--red">
+        <span class="card-header__index">05</span>
+        <span class="card-header__title"><i class="bi bi-bar-chart me-2"></i><span data-scramble>Product Stats</span></span>
+      </div>
       <div class="card-body p-4">
-        <div class="d-flex justify-content-between mb-2" style="font-size:0.875rem;"><span style="color:#6B7280;">Publication Status</span><span class="badge {% if product.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ product.get_status_display }}</span></div>
-        <div class="d-flex justify-content-between mb-2" style="font-size:0.875rem;"><span style="color:#6B7280;">Current Stock</span><span style="font-weight:700;">{{ product.stock }} units</span></div>
-        <div class="d-flex justify-content-between mb-2" style="font-size:0.875rem;"><span style="color:#6B7280;">Price</span><span style="font-weight:700;">KSh {{ product.price }}</span></div>
-        <div class="d-flex justify-content-between" style="font-size:0.875rem;"><span style="color:#6B7280;">Images</span><span style="font-weight:700;">{{ product.images.count }} uploaded</span></div>
+        <div class="product-stats-row"><span>Publication Status</span><span class="badge {% if product.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ product.get_status_display }}</span></div>
+        <div class="product-stats-row"><span>Current Stock</span><span>{{ product.stock }} units</span></div>
+        <div class="product-stats-row"><span>Price</span><span>KSh {{ product.price }}</span></div>
+        <div class="product-stats-row"><span>Images</span><span>{{ product.images.count }} uploaded</span></div>
       </div>
     </div>
     {% endif %}
+    </div>
   </div>
 </div>
+</div>
 
-<script>
-  const dropZone = document.getElementById('dropZone');
-  const imageInput = document.getElementById('imageInput');
-  const previews = document.getElementById('imagePreviews');
-
-  dropZone.addEventListener('click', () => imageInput.click());
-
-  dropZone.addEventListener('dragover', e => {
-    e.preventDefault();
-    dropZone.style.borderColor = '#4F46E5';
-    dropZone.style.background = '#EEF2FF';
-  });
-
-  dropZone.addEventListener('dragleave', () => {
-    dropZone.style.borderColor = '#E5E7EB';
-    dropZone.style.background = '#FAFAFA';
-  });
-
-  dropZone.addEventListener('drop', e => {
-    e.preventDefault();
-    dropZone.style.borderColor = '#E5E7EB';
-    dropZone.style.background = '#FAFAFA';
-    handleFiles(e.dataTransfer.files);
-  });
-
-  imageInput.addEventListener('change', () => handleFiles(imageInput.files));
-
-  function handleFiles(files) {
-    const fileArray = Array.from(files);
-    fileArray.forEach((file, i) => {
-      const reader = new FileReader();
-      reader.onload = e => {
-        const col = document.createElement('div');
-        col.className = 'col-4 col-md-3';
-        col.innerHTML = '<div style="border-radius:10px;overflow:hidden;border:1px solid #4F46E5;"><img src="'+e.target.result+'" style="width:100%;aspect-ratio:1;object-fit:cover;"></div>';
-        previews.appendChild(col);
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  window.toggleDelete = function(btn, imageId) {
-    const imgWrapper = btn.closest('.position-relative');
-    const checkbox = document.getElementById('del_' + imageId);
-    const isMarked = btn.dataset.marked === 'true';
-    if (isMarked) {
-      checkbox.checked = false;
-      imgWrapper.style.opacity = '1';
-      btn.innerHTML = '<i class="bi bi-trash"></i>';
-      btn.dataset.marked = 'false';
-    } else {
-      checkbox.checked = true;
-      imgWrapper.style.opacity = '0.4';
-      btn.innerHTML = '<i class="bi bi-arrow-counterclockwise"></i>';
-      btn.dataset.marked = 'true';
-    }
-  };
-</script>
+<script src="{% static 'js/product-form.js' %}"></script>
 {% endblock %}

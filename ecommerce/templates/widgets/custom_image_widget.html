@@ -1,11 +1,11 @@
 {% if widget.value %}
-  <div style="margin-bottom:10px;">
+  <div class="mb-10">
     <p><strong>Current image:</strong></p>
-    <img src="{{ widget.value.url }}" style="height:80px;width:auto;" alt="Existing image">
+    <img class="w-auto h-80" src="{{ widget.value.url }}" alt="Existing image">
   </div>
 {% endif %}
 
-<div style="margin-top:10px;">
+<div class="mt-10">
   <p><strong>Upload new image:</strong></p>
   <input type="file" name="{{ widget.name }}" id="{{ widget.attrs.id }}">
 </div>

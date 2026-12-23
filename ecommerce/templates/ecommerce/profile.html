@@ -1,22 +1,24 @@
 {% extends "ecommerce/base.html" %}
 
-{% block title %}Profile{% endblock %}
+{% block title %}Profile — {{ brand.name }}{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm rounded-3 mb-4 bg-light">
+<div class="profile-page">
+
+<div class="card mb-4 profile-banner">
   <div class="card-body p-4">
     <div class="row align-items-center">
       <div class="col-auto">
         {% if user.customer.profile_picture.public_id %}
-          <img src="{{ user.customer.profile_picture.url }}" class="rounded-circle" style="width:100px;height:100px;object-fit:cover;">
+          <img class="object-fit-cover square-100" src="{{ user.customer.profile_picture.url }}">
         {% else %}
-          <i class="bi bi-person-circle" style="font-size: 5rem; color: #6c757d;"></i>
+          <i class="bi bi-person-circle text-white fs-5rem"></i>
         {% endif %}
         <form method="post" enctype="multipart/form-data" class="mt-2">
           {% csrf_token %}
           <label class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-camera"></i> Change Photo
-            <input type="file" name="profile_picture" accept="image/*" class="d-none" onchange="this.form.submit()">
+            <input type="file" name="profile_picture" accept="image/*" class="d-none" data-auto-submit>
           </label>
         </form>
       </div>
@@ -31,15 +33,15 @@
   </div>
 </div>
 
-<div class="card shadow-sm rounded-3 mb-4">
-  <div class="card-header bg-white">
+<div class="card mb-4">
+  <div class="card-header profile-card-header">
     <h5 class="mb-0 fw-bold">Account Details</h5>
   </div>
   <div class="card-body p-0">
     <table class="table table-borderless mb-0">
       <tbody>
         <tr>
-          <td class="text-muted small text-uppercase fw-medium px-4" style="width: 30%;">Username</td>
+          <td class="text-muted small text-uppercase fw-medium px-4 w-30">Username</td>
           <td class="px-4">{{ user.username }}</td>
         </tr>
         <tr>
@@ -65,15 +67,15 @@
   </div>
 </div>
 
-<div class="card shadow-sm rounded-3">
-  <div class="card-header bg-white">
+<div class="card">
+  <div class="card-header profile-card-header">
     <h5 class="mb-0 fw-bold">Security</h5>
   </div>
   <div class="card-body p-0">
     <table class="table table-borderless mb-0">
       <tbody>
         <tr>
-          <td class="text-muted small text-uppercase fw-medium px-4" style="width: 30%;">Password</td>
+          <td class="text-muted small text-uppercase fw-medium px-4 w-30">Password</td>
           <td class="px-4">
             <span class="text-muted">••••••••</span>
             <a href="{% url 'change_password' %}" class="ms-2">Change Password</a>
@@ -82,11 +84,12 @@
         <tr>
           <td class="text-muted small text-uppercase fw-medium px-4">Account Status</td>
           <td class="px-4">
-            <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill">Active</span>
+            <span class="badge bg-success-subtle text-success px-3 py-1 ">Active</span>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
+</div>
 </div>
 {% endblock %}

@@ -171,8 +171,8 @@ MIDDLEWARE = [
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": ["'self'"],
-        "script-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-        "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
+        "script-src": ["'self'", "https://cdn.jsdelivr.net"],
+        "style-src": ["'self'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
         "img-src": ["'self'", "data:", "https://res.cloudinary.com", "https://*.cloudinary.com"],
         "font-src": ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
         "connect-src": ["'self'", "https://api.cloudinary.com", "https://accounts.google.com", "https://oauth2.googleapis.com", "https://www.googleapis.com"],
@@ -189,7 +189,7 @@ ROOT_URLCONF = 'ecommerce_manager.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -198,6 +198,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'ecommerce.context_processors.cart_summary',
                 'ecommerce.context_processors.staff_context',
+                'ecommerce.context_processors.brand',
             ],
         },
     },
@@ -290,6 +291,12 @@ USE_TZ = True
 
 # Low stock threshold for alerts
 LOW_STOCK_THRESHOLD = int(os.getenv('LOW_STOCK_THRESHOLD', '5'))
+
+# Brand name shown in page titles, templates, emails and the footer.
+BRAND_NAME = os.getenv('BRAND_NAME', 'Revive Enterprises')
+
+# Wordmark used by the product-list hero (path under static/).
+BRAND_HERO_LOGO = os.getenv('BRAND_HERO_LOGO', 'img/revive-logo.jpeg')
 
 
 # Static files (CSS, JavaScript, Images)

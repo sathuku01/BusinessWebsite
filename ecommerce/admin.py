@@ -77,7 +77,7 @@ class ProductImageInline(admin.TabularInline):
 
     def image_preview(self, obj):
         if obj.image:
-            return format_html('<img src="{}" style="height:80px;width:auto;" />', obj.image.url)
+            return format_html('<img src="{}" class="admin-thumb" />', obj.image.url)
         return "No image"
     image_preview.short_description = "Preview"
 
@@ -97,7 +97,7 @@ class ProductAdmin(admin.ModelAdmin):
         # Show first image preview if exists
         first_image = obj.images.first()
         if first_image and first_image.image:
-            return format_html('<img src="{}" style="max-height:200px;" />', first_image.image.url)
+            return format_html('<img src="{}" class="admin-thumb-lg" />', first_image.image.url)
         return "No image uploaded"
     image_preview.short_description = "Current Image"
 
